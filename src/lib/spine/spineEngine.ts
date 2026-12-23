@@ -25,21 +25,24 @@ interface SkeletonEntry {
 }
 
 // WebGL blend factor constants (WebGLRenderingContext enum values)
+const GL_ZERO = 0
 const GL_ONE = 1
 const GL_ONE_MINUS_SRC_COLOR = 0x0301
 const GL_ONE_MINUS_SRC_ALPHA = 0x0303
 
+const patchedContexts = new WeakSet<WebGLRenderingContext>()
+
 /**
  * Override spine-webgl's blend modes so Multiply/Screen compositing works on a
  * transparent canvas. The patched blendFuncSeparate values match PixiJS's blend
- * table:
+ * table, except for the alpha of Screen:
  *
  *   Normal:   (SRC_ALPHA, ONE_MINUS_SRC_ALPHA, ONE, ONE_MINUS_SRC_ALPHA)
  *   Additive: (SRC_ALPHA, ONE,                 ONE, ONE_MINUS_SRC_ALPHA)
  *   Multiply: (DST_COLOR, ONE_MINUS_SRC_ALPHA, ONE, ONE_MINUS_SRC_ALPHA)
- *   Screen:   (ONE,       ONE_MINUS_SRC_COLOR, ONE, ONE_MINUS_SRC_ALPHA)
+ *   Screen:   (ONE,       ONE_MINUS_SRC_COLOR, ZERO, ONE)
  *
- * Alpha channel always uses Porter-Duff "over" (srcA=ONE, dstA=ONE_MINUS_SRC_ALPHA)
+ * Apart from Screen, the alpha channel uses Porter-Duff "over" (srcA=ONE, dstA=ONE_MINUS_SRC_ALPHA)
  * so shadow/shading overlays never destroy framebuffer alpha. Screen's color
  * equation uses dst×(1-src.rgb) (true Photoshop Screen) instead of dst×(1-src.a).
  *
@@ -50,11 +53,16 @@ const GL_ONE_MINUS_SRC_ALPHA = 0x0303
  * Lost on WebGL context restore (silent degradation). Would need full re-creation.
  */
 function patchBlendModes(gl: WebGLRenderingContext): void {
+  // A canvas keeps its context when it switches character. Patching it twice would hide Screen from the first patch.
+  if (patchedContexts.has(gl)) return
+  patchedContexts.add(gl)
+
   const orig = gl.blendFuncSeparate.bind(gl)
   gl.blendFuncSeparate = (srcRGB: number, dstRGB: number, srcAlpha: number, _dstAlpha: number) => {
     if (srcAlpha === GL_ONE_MINUS_SRC_COLOR) {
-      // Screen: fix dstRGB to ONE_MINUS_SRC_COLOR for correct Screen formula
-      orig(srcRGB, GL_ONE_MINUS_SRC_COLOR, GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
+      // Screen: fix dstRGB to ONE_MINUS_SRC_COLOR for correct Screen formula. These glows are drawn on opaque black,
+      // so their alpha is left out, or the black would show as a box on the transparent canvas.
+      orig(srcRGB, GL_ONE_MINUS_SRC_COLOR, GL_ZERO, GL_ONE)
     } else {
       // Normal / Additive / Multiply: color unchanged, alpha fixed to Porter-Duff
       orig(srcRGB, dstRGB, GL_ONE, GL_ONE_MINUS_SRC_ALPHA)

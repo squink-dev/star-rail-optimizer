@@ -348,7 +348,11 @@ const display = {
     y: 975,
     z: 1,
   },
-  disableSpine: true,
+  spineCenter: {
+    x: 1190,
+    y: 886,
+    z: 1.31,
+  },
   showcaseColor: '#b88fb2',
 }
 

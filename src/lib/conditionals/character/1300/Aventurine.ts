@@ -411,7 +411,11 @@ const display = {
     y: 1000,
     z: 1.05,
   },
-  disableSpine: true,
+  spineCenter: {
+    x: 1168,
+    y: 900,
+    z: 1.42,
+  },
   showcaseColor: '#bae2d6',
   showcaseScoringOrder: [
     ScoringType.SUBSTAT_SCORE,
