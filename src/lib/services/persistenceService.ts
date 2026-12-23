@@ -2,6 +2,7 @@ import {
   Constants,
   Parts,
 } from 'lib/constants/constants'
+import { SavedSessionKeys } from 'lib/constants/constantsSession'
 import {
   DefaultSettingOptions,
   SettingOptions,
@@ -21,6 +22,7 @@ import {
   hashRelic,
   partialHashRelic,
 } from 'lib/relics/relicUtils'
+import { normalizeSalvagerSession } from 'lib/relics/salvage/salvagerSession'
 import { migrateBuild } from 'lib/services/buildMigration'
 import * as equipmentService from 'lib/services/equipmentService'
 import { migrateNovaflare } from 'lib/services/migrations/novaflare'
@@ -173,6 +175,8 @@ export function loadSaveData(saveData: HsrOptimizerSaveFormat, autosave = true, 
         }
       }
 
+      overriddenSavedSessionDefaults.relicSalvager = normalizeSalvagerSession(session.relicSalvager, (id) => !!dbCharacters[id])
+
       useGlobalStore.getState().setSavedSession(overriddenSavedSessionDefaults)
 
       // Restore sidebar collapsed state
@@ -298,6 +302,9 @@ export function mergeRelics(newRelics: Relic[], newCharacters: ImportedCharacter
         }
       }
 
+      // A rescan can change flags without changing the stats used to match the relic.
+      const locked = newRelic.locked ?? found.locked
+      const discarded = newRelic.discarded ?? found.discarded
       // Save ageIndex before equippedBy branch aliases newRelic to found
       const newAgeIndex = newRelic.ageIndex
 
@@ -306,8 +313,8 @@ export function mergeRelics(newRelics: Relic[], newCharacters: ImportedCharacter
         newRelic = found
       }
 
-      if (newAgeIndex !== undefined && found.ageIndex !== newAgeIndex) {
-        found = { ...found, ageIndex: newAgeIndex }
+      if (locked !== found.locked || discarded !== found.discarded || (newAgeIndex !== undefined && found.ageIndex !== newAgeIndex)) {
+        found = { ...found, locked, discarded, ageIndex: newAgeIndex ?? found.ageIndex }
       }
 
       replacementRelics.push(found)
@@ -357,6 +364,15 @@ export function mergeRelics(newRelics: Relic[], newCharacters: ImportedCharacter
         })
       }
       characters[idx] = { ...character, equipped: newEquipped ?? character.equipped, builds: newSavedBuilds ?? character.builds }
+    })
+  }
+
+  // Manual keeps in the salvager follow relics whose id changed
+  const { relicSalvager } = useGlobalStore.getState().savedSession
+  if (relicSalvager.keptRelicIds.some((id) => relicIdMapping[id])) {
+    useGlobalStore.getState().setSavedSessionKey(SavedSessionKeys.relicSalvager, {
+      ...relicSalvager,
+      keptRelicIds: relicSalvager.keptRelicIds.map((id) => relicIdMapping[id] ?? id),
     })
   }
 

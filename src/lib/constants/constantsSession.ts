@@ -11,4 +11,5 @@ export enum SavedSessionKeys {
   sidebarCollapsed = 'sidebarCollapsed',
   characterGridDensity = 'characterGridDensity',
   teamShowcaseSavedTeams = 'teamShowcaseSavedTeams',
+  relicSalvager = 'relicSalvager',
 }

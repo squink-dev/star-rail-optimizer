@@ -1,0 +1,99 @@
+Views:
+  Relics: Relics
+  Farming: Farming priority
+  Teams: Teams and sets
+Verdict:
+  LEVEL: Level up
+  KEEP: Keep
+  REVIEW: Review
+  SALVAGE: Salvage
+  All: All
+Options:
+  Strictness: Strictness
+  StrictnessHint: Raises or lowers every bar. Higher salvages more.
+  MinChance: Minimum chance to level
+  MinChanceHint: A relic is worth leveling if it has at least this chance to reach its target.
+  ProtectLocked: Keep locked relics
+  ProtectLockedHint: "{{lockedCount}} of {{looseCount}} loose relics are locked in game."
+  NoLockData: Your import has no lock data. Import a new scan to use this.
+  ProtectLastUsable: Keep the last usable piece
+  ProtectLastUsableHint: For characters on a team or planned, keeps their best piece for a slot they have not filled with a wanted set and main stat.
+  SuggestDuplicates: Salvage duplicates
+  SuggestDuplicatesHint: Suggests a relic if at least 3 others with the same set, slot and main stat are as good for everyone.
+Empty:
+  NoRelics: Import your relics to see what to keep, level and salvage.
+  NoCharacters: Add characters or a team so relics can be judged for someone.
+  NoMatches: No relics with this verdict.
+  Error: The relics could not be evaluated. Change a setting or reload the page to try again.
+Columns:
+  Verdict: Verdict
+  Set: Set
+  Part: Part
+  MainStat: Main stat
+  Fit: Fit
+  Reason: Why
+Reason:
+  Fit: "{{character}}: {{fit}}%, needs {{bar}}%"
+  Level: "{{character}}: {{chance}}% chance to reach {{target}}%"
+  Review: "{{character}}: {{chance}}% chance to reach {{bar}}%"
+  MANUAL: You marked it to keep
+  LOCKED: Locked in game
+  SAVED_BUILD: Used in a saved build
+  LAST_USABLE: "Best piece {{character}} has for this slot"
+  EXCEPTIONAL: Exceptional rolls
+  DUPLICATE: 3 or more others are as good
+  LOW_RARITY: 3★ or lower
+  NoCharacters: No characters to judge it for
+Detail:
+  SelectRelic: Select a relic to see who it fits and when to stop leveling.
+  Keep: Always keep
+  Unkeep: Stop keeping
+  StopTitle: When to stop
+  StopTarget: "Goal: {{target}}% for {{character}}, {{chance}}% chance"
+  NoStops: No stop points. Level it to the maximum.
+  StopRolls: "At +{{level}}: continue if the score is {{score}}% or more"
+  StopHits: "about {{hits}} of {{rolls}} rolls in {{stats}}"
+  StopReveal: "At +{{level}}: continue if the new substat is {{stats}}, then import again"
+  StopRevealNone: "At +{{level}}: import again to see the new substat"
+  FitsTitle: Best characters
+  Character: Character
+  Now: Now
+  Average: Expected
+  Bar: Keep at
+  Chance: Chance
+  OffSet: off-set
+  TwoPiece: 2-piece
+Farming:
+  Intro: Average improvement per 40 Trailblaze Power for your teams. Only drops from sets they want count.
+  NoTeams: Add a team, or equip relics on your characters, to see what to farm.
+  Domain: Domain
+  Gain: Gain per run
+  Upgrade: Runs per upgrade
+  For: Helps most
+  Never: No upgrades
+  Cavern: Relics
+  Planar: Ornaments
+Teams:
+  Title: Your teams
+  Fallback: "No teams yet, so characters wearing relics count as used: {{names}}"
+  Add: Add team
+  CopySaved: Copy from Team Showcase
+  Remove: Remove team
+  Planned: Planned pulls
+  PlannedHint: Characters you want. Relics are kept for them as if you owned them.
+  Ignored: Ignored characters
+  IgnoredHint: Characters you own but won't build. Relics are not kept for them.
+  AddCharacter: Add character
+  RemoveCharacter: "Remove {{character}}"
+Sets:
+  Title: Wanted sets
+  FourPiece: 4-piece sets
+  TwoPiece: 2-piece sets
+  Ornaments: Ornaments
+  Reset: Use defaults
+  Factors: Wanted sets count in full, 2-piece sets at 85% and off-set pieces at 50%.
+  Source:
+    USER: Your choice
+    PRYDWEN: "From Prydwen's guide, updated {{date}}"
+    OPTIMIZER: From this optimizer's defaults
+    NONE: No list for this character, so every set counts as wanted

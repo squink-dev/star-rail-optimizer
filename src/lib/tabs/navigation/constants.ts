@@ -27,6 +27,7 @@ export type PageHash =
   | '#metadata'
   | '#characters'
   | '#relics'
+  | '#salvager'
   | '#import'
   | '#teams'
 
@@ -39,6 +40,7 @@ export enum AppPages {
   OPTIMIZER = 'OPTIMIZER',
   CHARACTERS = 'CHARACTERS',
   RELICS = 'RELICS',
+  SALVAGER = 'SALVAGER',
   IMPORT = 'IMPORT',
 
   CHANGELOG = 'CHANGELOG',
@@ -62,6 +64,7 @@ export const PageToHash = {
   [AppPages.OPTIMIZER]: '#main',
   [AppPages.CHARACTERS]: CHARACTERS_HASH,
   [AppPages.RELICS]: '#relics',
+  [AppPages.SALVAGER]: '#salvager',
   [AppPages.IMPORT]: '#import',
 
   [AppPages.HOME]: '',

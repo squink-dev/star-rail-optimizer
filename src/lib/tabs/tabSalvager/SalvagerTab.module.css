@@ -1,0 +1,109 @@
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 1260px;
+  margin-bottom: 100px;
+}
+
+.panel {
+  padding: 14px;
+  background: var(--layer-1);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card-flat);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: 220px 220px 1fr 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.hint {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 12px;
+  align-items: start;
+}
+
+.grid {
+  height: 640px;
+  overflow: hidden;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.detailCard {
+  display: flex;
+  justify-content: center;
+}
+
+.empty {
+  padding: 48px 16px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.stops {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.teamSlots {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.setIcon {
+  width: 32px;
+  height: 32px;
+}

@@ -19,6 +19,10 @@ import {
 import { ReliquaryArchiverParser } from 'lib/importer/importConfig'
 import { getDefaultForm } from 'lib/optimization/defaultForm'
 import {
+  DEFAULT_SALVAGER_SESSION,
+  type RelicSalvagerSession,
+} from 'lib/relics/salvage/salvageTypes'
+import {
   loadSaveData,
   mergePartialRelics,
   mergeRelics,
@@ -46,6 +50,7 @@ import {
 } from 'lib/stores/scoring/scoringStore'
 import { useScannerState } from 'lib/tabs/tabImport/scannerStore'
 import { OptimizerMenuIds } from 'lib/tabs/tabOptimizer/optimizerForm/layout/optimizerMenuIds'
+import type { ShowcaseTabSavedSession } from 'lib/tabs/tabShowcase/useShowcaseTabStore'
 import type {
   Character,
   CharacterId,
@@ -624,6 +629,48 @@ describe('mergeRelics — hash collision drops relics', () => {
     const ids = relics.map((r) => r.id)
     expect(ids).toContain(RELIC_HEAD_OLD)
     expect(ids).toContain(RELIC_HEAD_DUP)
+  })
+})
+
+describe('mergeRelics — in-game relic state', () => {
+  it.each([true, false])('refreshes lock and discard flags on matching relics (verified=%s)', (verified) => {
+    const old = makeRelic({ locked: true, discarded: false })
+    useRelicStore.getState().setRelics([old])
+
+    mergeRelics([makeRelic({ verified, locked: false, discarded: true })], [])
+    expect(getRelics()).toMatchObject([{ locked: false, discarded: true }])
+    mergeRelics([makeRelic({ verified, locked: false, discarded: false })], [])
+    expect(getRelics()).toMatchObject([{ locked: false, discarded: false }])
+  })
+
+  it('preserves known flags if an import has no state information', () => {
+    useRelicStore.getState().setRelics([makeRelic({ locked: true, discarded: false })])
+    mergeRelics([makeRelic()], [])
+    expect(getRelics()).toMatchObject([{ locked: true, discarded: false }])
+  })
+})
+
+describe('salvager session', () => {
+  it('fills in missing settings and drops unknown characters on load', () => {
+    const relicSalvager = {
+      teams: [[STALE_CHARACTER_ID, Kafka.id]],
+      plannedCharacters: [STALE_CHARACTER_ID, Pela.id],
+      options: { strictness: 5 },
+    } as unknown as RelicSalvagerSession
+    loadSaveData(emptySaveData({ savedSession: { showcaseTab: {} as ShowcaseTabSavedSession, global: { ...savedSessionDefaults, relicSalvager } } }))
+
+    expect(useGlobalStore.getState().savedSession.relicSalvager).toEqual({
+      ...DEFAULT_SALVAGER_SESSION,
+      teams: [[null, Kafka.id, null, null]],
+      plannedCharacters: [Pela.id],
+      options: { ...DEFAULT_SALVAGER_SESSION.options, strictness: 5 },
+    })
+  })
+
+  it('uses defaults for saves made before the salvager existed', () => {
+    const { relicSalvager: _, ...session } = savedSessionDefaults
+    loadSaveData(emptySaveData({ savedSession: { showcaseTab: {} as ShowcaseTabSavedSession, global: session as typeof savedSessionDefaults } }))
+    expect(useGlobalStore.getState().savedSession.relicSalvager).toEqual(DEFAULT_SALVAGER_SESSION)
   })
 })
 

@@ -7,6 +7,7 @@ import {
   IconLayoutGrid,
   IconLink,
   IconList,
+  IconRecycle,
   IconSettings,
   IconStarFilled,
   IconTrendingUp,
@@ -62,6 +63,7 @@ export function navigationGroups(t: TFunction<'sidebar'>): NavGroup[] {
         pageMenuItem(AppPages.OPTIMIZER, t(($) => $.Optimization.Optimizer), <IconTrendingUp size={16} />),
         pageMenuItem(AppPages.CHARACTERS, t(($) => $.Optimization.Characters), <IconUser size={16} />),
         pageMenuItem(AppPages.RELICS, t(($) => $.Optimization.Relics), <IconChartRadar size={16} />),
+        pageMenuItem(AppPages.SALVAGER, t(($) => $.Optimization.Salvager), <IconRecycle size={16} />),
         pageMenuItem(AppPages.IMPORT, t(($) => $.Optimization.Import), <IconUpload size={16} />),
         {
           key: OpenCloseIDs.SETTINGS_DRAWER,

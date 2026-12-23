@@ -31,6 +31,7 @@ const namespaces = [
   'optimizerTab',
   'relicScorerTab',
   'relicsTab',
+  'salvagerTab',
   'settings',
   'sidebar',
   'teamShowcaseTab',

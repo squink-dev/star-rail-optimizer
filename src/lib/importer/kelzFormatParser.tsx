@@ -247,7 +247,7 @@ function generateBuffedCharacterIdMap() {
     const unbuffedId = id.replace(/b\d+/g, '') as CharacterId
     record[unbuffedId] = id
     return record
-  }, {} as Partial<Record<CharacterId, CharacterId>>);
+  }, {} as Partial<Record<CharacterId, CharacterId>>)
 }
 
 export const buffedCharacters = generateBuffedCharacterIdMap()
@@ -344,6 +344,8 @@ function readRelic(parserRelic: V4ParserRelic, substatList: V4ParserSubstat[], s
     verified: scanner.config.speedVerified,
     id: parserRelic._uid,
     ageIndex: parseInt(parserRelic._uid),
+    locked: parserRelic.lock,
+    discarded: parserRelic.discard,
   }
 
   return relic

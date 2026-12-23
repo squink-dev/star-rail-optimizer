@@ -5,6 +5,7 @@ import {
 } from 'lib/constants/constants'
 import { SavedSessionKeys } from 'lib/constants/constantsSession'
 import { DefaultSettingOptions } from 'lib/constants/settingsConstants'
+import { DEFAULT_SALVAGER_SESSION } from 'lib/relics/salvage/salvageTypes'
 import { ScoringType } from 'lib/scoring/scoringConfig'
 import { getDefaultActiveKey } from 'lib/tabs/navigation/constants'
 import type {
@@ -26,6 +27,7 @@ export const savedSessionDefaults: GlobalSavedSession = {
   [SavedSessionKeys.sidebarCollapsed]: false,
   [SavedSessionKeys.characterGridDensity]: 'default',
   [SavedSessionKeys.teamShowcaseSavedTeams]: [],
+  [SavedSessionKeys.relicSalvager]: DEFAULT_SALVAGER_SESSION,
 }
 
 export const useGlobalStore = create<HsrOptimizerStore>()((set) => ({

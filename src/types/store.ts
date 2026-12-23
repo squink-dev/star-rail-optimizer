@@ -2,6 +2,7 @@ import type { ShowcasePreset } from 'lib/characterPreview/debugVisualConfigStore
 import type {
   ComputeEngine,
 } from 'lib/constants/constants'
+import type { RelicSalvagerSession } from 'lib/relics/salvage/salvageTypes'
 import type { ScoringType } from 'lib/scoring/scoringConfig'
 import type { AhaForm } from 'lib/stores/ahaTuningStore'
 import type { AppPages } from 'lib/tabs/navigation/constants'
@@ -54,6 +55,7 @@ export type GlobalSavedSession = {
   sidebarCollapsed: boolean,
   characterGridDensity: CharacterGridDensity,
   teamShowcaseSavedTeams: TeamShowcaseSavedTeam[],
+  relicSalvager: RelicSalvagerSession,
 }
 
 /** A user-created saved team. Unlike CharacterId these are generated uuids, not game data keys. */
