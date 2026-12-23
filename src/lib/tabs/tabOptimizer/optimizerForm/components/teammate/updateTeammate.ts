@@ -74,6 +74,12 @@ export function updateTeammate(changedValues: Partial<Form>) {
     } else {
       lightConeSuperimposition = 1
       characterEidolon = 0
+      if (characterChanged) {
+        // Nothing is known about this character's gear, so don't keep what the previous teammate wore
+        lightCone = undefined
+        teamRelicSet = undefined
+        teamOrnamentSet = undefined
+      }
     }
 
     const charController = CharacterConditionalsResolver.get({

@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { Kafka } from 'lib/conditionals/character/1000/Kafka'
 import { JingYuan } from 'lib/conditionals/character/1200/JingYuan'
+import { Sets } from 'lib/constants/constants'
 import { getDefaultForm } from 'lib/optimization/defaultForm'
 import { Metadata } from 'lib/state/metadataInitializer'
 import { useCharacterStore } from 'lib/stores/character/characterStore'
 import { useOptimizerRequestStore } from 'lib/stores/optimizerForm/useOptimizerRequestStore'
 import { updateTeammate } from 'lib/tabs/tabOptimizer/optimizerForm/components/teammate/updateTeammate'
 import { ExEidolon } from 'types/character'
+import type { Form } from 'types/form'
 import {
   beforeEach,
   expect,
@@ -37,4 +39,19 @@ test('selection of a supported character absent from the roster clears a previou
   useOptimizerRequestStore.getState().setTeammate(0, { characterId: JingYuan.id, characterEx: ExEidolon.EX1 })
   updateTeammate({ teammate0: getDefaultForm(JingYuan) })
   expect(useOptimizerRequestStore.getState().teammates[0].characterEx).toBe(0)
+})
+
+test('a character absent from the roster does not inherit the gear of the previous teammate', () => {
+  useOptimizerRequestStore.getState().setTeammate(0, {
+    characterId: Kafka.id,
+    lightCone: Kafka.defaultLightCone,
+    teamRelicSet: Sets.WatchmakerMasterOfDreamMachinations,
+    teamOrnamentSet: Sets.BrokenKeel,
+  })
+  updateTeammate({ teammate0: { characterId: JingYuan.id } as Form['teammate0'] })
+  const teammate = useOptimizerRequestStore.getState().teammates[0]
+  expect(teammate.characterId).toBe(JingYuan.id)
+  expect(teammate.lightCone).toBeUndefined()
+  expect(teammate.teamRelicSet).toBeUndefined()
+  expect(teammate.teamOrnamentSet).toBeUndefined()
 })
