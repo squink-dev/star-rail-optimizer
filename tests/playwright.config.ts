@@ -27,7 +27,7 @@ export default defineConfig({
 
   use: {
     actionTimeout: 10000,
-    baseURL: 'http://127.0.0.1:3000/hsr-optimizer',
+    baseURL: 'http://127.0.0.1:3000/star-rail-optimizer',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'on-first-retry',
@@ -40,7 +40,7 @@ export default defineConfig({
 
   webServer: {
     command: process.env.CI ? 'npm run preview' : 'npm run start',
-    url: 'http://127.0.0.1:3000/hsr-optimizer',
+    url: 'http://127.0.0.1:3000/star-rail-optimizer',
     reuseExistingServer: !process.env.CI,
     timeout: 60 * 1000,
   },

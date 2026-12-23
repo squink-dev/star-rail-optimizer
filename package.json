@@ -2,7 +2,7 @@
   "name": "hsr-optimizer",
   "version": "1.0.0",
   "private": true,
-  "homepage": "https://fribbels.github.io/hsr-optimizer",
+  "homepage": "https://squink-dev.github.io/star-rail-optimizer",
   "type": "module",
   "packageManager": "npm@11.13.0",
   "engines": {
@@ -25,7 +25,7 @@
     "vitest:silent": "vitest --no-watch --pool=threads --silent",
     "vitest:watch": "vitest --watch",
     "test": "npx playwright test --config tests/playwright.config.ts",
-    "test:generate": "npx playwright codegen localhost:3000/hsr-optimizer",
+    "test:generate": "npx playwright codegen localhost:3000/star-rail-optimizer",
     "test:ui": "npm run test -- --ui",
     "test:report": "npx playwright show-report",
     "typecheck": "npm run update-resources && tsc --noEmit -p ./tsconfig.json",

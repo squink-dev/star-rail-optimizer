@@ -2,6 +2,8 @@
 
 Find the best relics for your Honkai: Star Rail characters, and decide which ones to salvage. Everything runs in the browser and is stored there.
 
+**[Open the app](https://squink-dev.github.io/star-rail-optimizer/)**
+
 - **Optimizer**: searches your relics for the best build for a character and team, on the GPU when available. It can start from the recommended stats and Prydwen's recommended sets.
 - **Characters**: your roster, with builds, scores and a DPS benchmark for each character.
 - **Relics**: every relic you own, with filters and a score per character.

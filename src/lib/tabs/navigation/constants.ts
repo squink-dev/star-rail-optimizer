@@ -6,7 +6,7 @@ import {
 import { flipStringMapping } from 'lib/utils/objectUtils'
 
 export enum BasePath {
-  MAIN = '/hsr-optimizer',
+  MAIN = '/star-rail-optimizer',
   BETA = '/dreary-quibbles',
 }
 

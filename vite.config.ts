@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
-  base: '/hsr-optimizer',
+  base: '/star-rail-optimizer',
   plugins: [
     i18nextHMRPlugin({ localesDir: 'public/locales' }),
     react(),
