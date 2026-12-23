@@ -259,7 +259,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: false,
   parts: {
     [Parts.Body]: [
       Stats.CR,
@@ -322,15 +321,6 @@ const simulation = (): SimulationMetadata => ({
       lightConeSuperimposition: 1,
     },
   ],
-  leaderboardTeams: [
-    {
-      teammates: [
-        { characterId: Fugue.id, lightCones: [LongRoadLeadsHome.id] },
-        { characterId: TheDahlia.id, lightCones: [NeverForgetHerFlame.id] },
-        { characterId: Lingsha.id, lightCones: [ScentAloneStaysTrue.id] },
-      ],
-    },
-  ],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -375,7 +365,6 @@ const scoring = (): ScoringMetadata => ({
   sortOption: SortOption.FUA,
   hiddenColumns: [],
   simulation: simulation(),
-  eidolonImage: 4,
 })
 
 const display = {

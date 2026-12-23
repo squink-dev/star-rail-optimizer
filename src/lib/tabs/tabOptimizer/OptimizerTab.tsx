@@ -1,8 +1,5 @@
 import { Flex } from '@mantine/core'
-import 'ag-grid-community/styles/ag-grid.css'
-import 'ag-grid-community/styles/ag-theme-balham.css'
 import { SettingOptions } from 'lib/constants/settingsConstants'
-import { ExpandedDataPanel } from 'lib/tabs/tabOptimizer/analysis/ExpandedDataPanel'
 import { OptimizerBuildPreview } from 'lib/tabs/tabOptimizer/OptimizerBuildPreview'
 import { OptimizerGrid } from 'lib/tabs/tabOptimizer/optimizerForm/grid/OptimizerGrid'
 
@@ -19,12 +16,17 @@ import {
   DeferCreateProvider,
 } from 'lib/ui/DeferredRender'
 import {
+  lazy,
+  Suspense,
   useContext,
   useEffect,
   useState,
 } from 'react'
 import type { CharacterId } from 'types/character'
 import { useShallow } from 'zustand/react/shallow'
+
+// Brings in the chart library, which nothing above the results needs
+const ExpandedDataPanel = lazy(() => import('lib/tabs/tabOptimizer/analysis/ExpandedDataPanel').then((m) => ({ default: m.ExpandedDataPanel })))
 
 export function OptimizerTab() {
   const expandedPanelPosition = useGlobalStore((s) => s.settings.ExpandedInfoPanelPosition)
@@ -71,7 +73,9 @@ export function OptimizerTab() {
               style={{ flexDirection: expandedPanelPosition === SettingOptions.ExpandedInfoPanelPosition.Below ? 'column' : 'column-reverse' }}
             >
               <OptimizerBuildPreview />
-              <ExpandedDataPanel />
+              <Suspense>
+                <ExpandedDataPanel />
+              </Suspense>
             </Flex>
           </DeferCreate>
         </Flex>

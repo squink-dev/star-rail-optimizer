@@ -272,3 +272,12 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+.landingText {
+  max-width: 52ch;
+  margin: 16px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text-secondary);
+}

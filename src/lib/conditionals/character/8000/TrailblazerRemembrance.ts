@@ -450,7 +450,6 @@ ${p_containerActionVal(memoEntityIndex, StatKey.CD, config)} += finalBuffCd;
 }
 
 const supportSimulation = (): SimulationMetadata => ({
-  leaderboardEnabled: false,
   parts: {
     [Parts.Body]: [Stats.CD],
     [Parts.Feet]: [Stats.SPD],
@@ -539,7 +538,6 @@ const scoring = (): ScoringMetadata => ({
   hiddenColumns: [SortOption.SKILL, SortOption.FUA, SortOption.DOT],
   addedColumns: [SortOption.MEMO_SKILL],
   supportSimulation: supportSimulation(),
-  eidolonImage: 4,
 })
 
 const displayCaelus = {

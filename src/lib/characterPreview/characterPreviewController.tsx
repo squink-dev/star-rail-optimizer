@@ -27,12 +27,8 @@ import {
 import { Assets } from 'lib/rendering/assets'
 import { DEFAULT_LC_IMAGE_OFFSET } from 'lib/rendering/lcImageTransform'
 import {
-  CONFIG_DISPLAY_ORDER,
-  hasConfig,
   type MetadataFieldKey,
-  SCORING_CONFIG_REGISTRY,
 } from 'lib/scoring/scoringConfig'
-import { ScoringType } from 'lib/scoring/scoringConfig'
 import * as equipmentService from 'lib/services/equipmentService'
 import * as persistenceService from 'lib/services/persistenceService'
 import { simulateBuild } from 'lib/simulations/simulateBuild'
@@ -44,10 +40,7 @@ import {
   useCharacterStore,
 } from 'lib/stores/character/characterStore'
 import { normalizeForm } from 'lib/stores/optimizerForm/optimizerFormConversions'
-import {
-  getDefaultScoringMetadata,
-  getScoringMetadata,
-} from 'lib/stores/scoring/scoringStore'
+import { getScoringMetadata } from 'lib/stores/scoring/scoringStore'
 import {
   clone,
   objectHash,
@@ -69,7 +62,6 @@ import type {
   DBMetadataLightCone,
   ElementalDamageType,
   ImageCenter,
-  ScoringMetadata,
 } from 'types/metadata'
 import type { Relic } from 'types/relic'
 
@@ -125,10 +117,8 @@ export function getPreviewRelics(
   let relics: RelicScoringResult[]
   let scoringResults: ScoringResults
   let displayRelics: PreviewRelics
-  const scorer = source === ShowcaseSource.LEADERBOARD
-    ? new RelicScorer({ metadataResolver: getDefaultScoringMetadata })
-    : new RelicScorer()
-  if (source !== ShowcaseSource.SHOWCASE_TAB && source !== ShowcaseSource.LEADERBOARD) {
+  const scorer = new RelicScorer()
+  if (source !== ShowcaseSource.SHOWCASE_TAB) {
     displayRelics = {
       Head: getRelic(relicsById, character, Parts.Head, buildOverride),
       Hands: getRelic(relicsById, character, Parts.Hands, buildOverride),
@@ -156,28 +146,6 @@ function getRelic(relicsById: Partial<Record<string, Relic>>, character: Charact
     return relicsById[character.equipped[part]] ?? null
   }
   return null
-}
-
-export function resolveScoringType(
-  storedScoringType: ScoringType | undefined,
-  scoringMetadata: ScoringMetadata,
-) {
-  if (storedScoringType === ScoringType.NONE || storedScoringType === ScoringType.SUBSTAT_SCORE) {
-    return storedScoringType
-  }
-  if (storedScoringType != null) {
-    for (const configType of CONFIG_DISPLAY_ORDER) {
-      if (SCORING_CONFIG_REGISTRY[configType].scoringType === storedScoringType && hasConfig(scoringMetadata, configType)) {
-        return storedScoringType
-      }
-    }
-  }
-  for (const configType of CONFIG_DISPLAY_ORDER) {
-    if (hasConfig(scoringMetadata, configType)) {
-      return SCORING_CONFIG_REGISTRY[configType].scoringType
-    }
-  }
-  return ScoringType.SUBSTAT_SCORE
 }
 
 export function getArtistName(character: Character) {
@@ -251,7 +219,7 @@ export function showcaseOnAddOk(relic: Relic, setSelectedRelic: (r: Relic) => vo
   setSelectedRelic(relic)
   SaveState.delayedSave()
 
-  Message.success(t($ => $.CharacterPreview.Messages.AddedRelic) /* Successfully added relic */)
+  Message.success(t(($) => $.CharacterPreview.Messages.AddedRelic) /* Successfully added relic */)
 }
 
 export function showcaseOnEditPortraitOk(
@@ -271,7 +239,7 @@ export function showcaseOnEditPortraitOk(
         char = persistenceService.upsertCharacterFromForm({ characterId: character.id })
       }
       useCharacterStore.getState().setCharacter({ ...char, portrait: config })
-      Message.success(t($ => $.CharacterPreview.Messages.SavedPortrait) /* Successfully saved portrait */)
+      Message.success(t(($) => $.CharacterPreview.Messages.SavedPortrait) /* Successfully saved portrait */)
       SaveState.delayedSave()
       break
     }
@@ -283,7 +251,7 @@ export function showcaseOnEditPortraitOk(
       }
       useCharacterStore.getState().setCharacter({ ...charToDelete, portrait: undefined })
       setCustomPortrait(undefined)
-      Message.success(t($ => $.CharacterPreview.Messages.RevertedPortrait) /* Successfully reverted portrait */)
+      Message.success(t(($) => $.CharacterPreview.Messages.RevertedPortrait) /* Successfully reverted portrait */)
       SaveState.delayedSave()
       break
     }
@@ -306,7 +274,7 @@ export function handleTeamSelection(
 
     const hasCustom = scoringMetadata[simulationKey]?.teammates
       && objectHash(scoringMetadata[simulationKey]!.teammates)
-      !== objectHash(defaultScoringMetadata[simulationKey]!.teammates)
+        !== objectHash(defaultScoringMetadata[simulationKey]!.teammates)
 
     if (hasCustom && currentSelection !== DEFAULT_TEAM) {
       currentSelection = CUSTOM_TEAM
@@ -323,14 +291,14 @@ export function getShowcaseMetadata(character: Character, t: TFunction<'gameData
   const characterLevel = 80
   const characterEidolon = character.form.characterEidolon
   const characterEx = character.form.characterEx
-  const characterName = characterId ? t($ => $.Characters[characterId].Name) : ''
+  const characterName = characterId ? t(($) => $.Characters[characterId].Name) : ''
   const characterPath = characterMetadata.path
 
   const lightConeId = character.form.lightCone
   const lightConeLevel = 80
   const lightConeSuperimposition = character.form.lightConeSuperimposition
   const lightConeMetadata = getGameMetadata().lightCones[lightConeId]
-  const lightConeName = lightConeId ? t($ => $.Lightcones[lightConeId].Name) : ''
+  const lightConeName = lightConeId ? t(($) => $.Lightcones[lightConeId].Name) : ''
   const lightConeSrc = Assets.getLightConePortrait(lightConeMetadata) || ''
 
   const elementalDmgType = ElementToDamage[characterElement]

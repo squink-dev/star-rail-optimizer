@@ -71,7 +71,6 @@ export const ShowcaseSimScorePanel = memo(function ShowcaseSimScorePanel({
   configType?: ScoringConfigType,
 }) {
   const readonly = source === ShowcaseSource.BUILDS_MODAL
-    || source === ShowcaseSource.LEADERBOARD
     || source === ShowcaseSource.TEAM
   const teamSelection = readonly ? CUSTOM_TEAM : teamSelectionProp
 
@@ -90,7 +89,7 @@ export const ShowcaseSimScorePanel = memo(function ShowcaseSimScorePanel({
         ))}
       </div>
 
-      {source !== ShowcaseSource.LEADERBOARD && source !== ShowcaseSource.TEAM && (
+      {source !== ShowcaseSource.TEAM && (
         <ShowcaseTeamSelectPanel
           compact={compact}
           characterId={characterId}

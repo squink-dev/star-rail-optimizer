@@ -1,7 +1,6 @@
 import { Hyacine } from 'lib/conditionals/character/1400/Hyacine'
 import { AeonAha } from 'lib/conditionals/character/1500/AeonAha'
 import { Ashveil } from 'lib/conditionals/character/1500/Ashveil'
-import { MortenaxBlade } from 'lib/conditionals/character/1500/MortenaxBlade'
 import {
   getYaoguangAhaPunchlineValue,
   Yaoguang,
@@ -469,7 +468,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.CR,
@@ -536,13 +534,6 @@ const simulation = (): SimulationMetadata => ({
       lightConeSuperimposition: 1,
     },
   ],
-  leaderboardTeams: [{
-    teammates: [
-      { characterId: Ashveil.id, lightCones: [Ashveil.defaultLightCone] },
-      { characterId: MortenaxBlade.id, lightCones: [MortenaxBlade.defaultLightCone] },
-      { characterId: Hyacine.id, lightCones: [Hyacine.defaultLightCone] },
-    ],
-  }],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -580,7 +571,6 @@ const scoring = (): ScoringMetadata => ({
   sortOption: SortOption.ELATION_SKILL,
   hiddenColumns: [SortOption.FUA, SortOption.DOT],
   simulation: simulation(),
-  eidolonImage: 4,
 })
 
 const display = {

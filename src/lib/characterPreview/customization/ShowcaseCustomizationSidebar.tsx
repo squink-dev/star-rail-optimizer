@@ -112,7 +112,7 @@ export const ShowcaseCustomizationSidebar = memo(function ShowcaseCustomizationS
   onEditPortrait,
 }: ShowcaseCustomizationSidebarProps) {
   const { t } = useTranslation('charactersTab', { keyPrefix: 'CharacterPreview' })
-  if (source === ShowcaseSource.BUILDS_MODAL || source === ShowcaseSource.LEADERBOARD || source === ShowcaseSource.TEAM) return null
+  if (source === ShowcaseSource.BUILDS_MODAL || source === ShowcaseSource.TEAM) return null
 
   return (
     <Flex

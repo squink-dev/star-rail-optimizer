@@ -9,7 +9,6 @@ type AvailableSimulationConfigs = Readonly<Partial<Record<ScoringConfigType, unk
 
 interface RequestedShowcaseScoringTypeParams {
   forceDebug: boolean | undefined
-  injectedScoringType: ScoringType | undefined
   buildScoringType: ScoringType | undefined
   storedScoringType: ScoringType | undefined
 }
@@ -21,12 +20,11 @@ export interface ShowcaseScoringOption {
 
 export function resolveRequestedShowcaseScoringType({
   forceDebug,
-  injectedScoringType,
   buildScoringType,
   storedScoringType,
 }: RequestedShowcaseScoringTypeParams): ScoringType | undefined {
   if (forceDebug) return ScoringType.SUBSTAT_SCORE
-  return injectedScoringType ?? buildScoringType ?? storedScoringType
+  return buildScoringType ?? storedScoringType
 }
 
 export function resolveShowcaseScoringOrder(

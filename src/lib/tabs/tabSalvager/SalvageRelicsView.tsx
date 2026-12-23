@@ -10,7 +10,6 @@ import type {
   GridOptions,
   SelectionChangedEvent,
 } from 'ag-grid-community'
-import { AgGridReact } from 'ag-grid-react'
 import type { TFunction } from 'i18next'
 import type {
   MainStats,
@@ -23,16 +22,16 @@ import {
   SalvageVerdict,
   type StopPoint,
 } from 'lib/relics/salvage/salvageTypes'
-import {
-  OFF_SET_FACTOR,
-  TWO_PIECE_SET_FACTOR,
-} from 'lib/relics/salvage/setPreferences'
 import { Assets } from 'lib/rendering/assets'
 import {
   AnySetCellRenderer,
   GradeCellRenderer,
 } from 'lib/rendering/gridRenderers'
 import { ScoringType } from 'lib/scoring/scoringConfig'
+import {
+  OFF_SET_FACTOR,
+  TWO_PIECE_SET_FACTOR,
+} from 'lib/sets/recommendations/setPreferences'
 import {
   useRelicById,
   useRelicStore,
@@ -45,6 +44,7 @@ import {
 } from 'lib/tabs/tabSalvager/salvagerController'
 import classes from 'lib/tabs/tabSalvager/SalvagerTab.module.css'
 import { useSalvagerNames } from 'lib/tabs/tabSalvager/useSalvagerNames'
+import { AgGridReact } from 'lib/ui/agGrid'
 import { HeaderText } from 'lib/ui/HeaderText'
 import {
   useMemo,

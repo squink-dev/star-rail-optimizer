@@ -252,7 +252,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const supportSimulation = (): SimulationMetadata => ({
-  leaderboardEnabled: false,
   parts: {
     [Parts.Body]: [Stats.HP_P, Stats.DEF_P],
     [Parts.Feet]: [Stats.SPD],
@@ -334,7 +333,6 @@ const scoring = (): ScoringMetadata => ({
   sortOption: SortOption.BE,
   hiddenColumns: [SortOption.ULT, SortOption.FUA, SortOption.DOT],
   supportSimulation: supportSimulation(),
-  eidolonImage: 4,
 })
 
 const display = {

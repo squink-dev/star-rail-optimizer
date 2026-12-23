@@ -15,7 +15,6 @@ import {
 import {
   showcaseOnEditPortraitOk,
 } from 'lib/characterPreview/characterPreviewController'
-import { useInjectedScoringInput } from 'lib/characterPreview/CharacterPreviewScoringContext'
 import type { SimulationMetadataOverrides } from 'lib/characterPreview/characterPreviewTypes'
 import { extractPaletteInWorker } from 'lib/characterPreview/color/colorExtractionService'
 import { DEFAULT_CONFIG } from 'lib/characterPreview/color/colorPipelineConfig'
@@ -119,7 +118,7 @@ const EMPTY_SCORED: RelicScoringResult[] = []
 function getPreviewMinHeight(source: ShowcaseSource, forceDebug: boolean | undefined) {
   if (forceDebug) return 'auto'
   if (source === ShowcaseSource.BUILDS_MODAL) return 900
-  if (source === ShowcaseSource.LEADERBOARD || source === ShowcaseSource.TEAM) return undefined
+  if (source === ShowcaseSource.TEAM) return undefined
   return 2000
 }
 
@@ -355,7 +354,6 @@ const CharacterPreviewInner = memo(function CharacterPreviewInner({
   editorOverrides,
   simulationMetadataOverrides,
 }: CharacterPreviewInnerProps) {
-  const injectedScoring = useInjectedScoringInput()
   // Safe narrowing: ShowcaseTabCharacter is structurally compatible with Character for all
   // downstream usage. The source-aware branching in useCharacterPreviewState and getPreviewRelics
   // handles the equipped field difference (Relic objects vs string IDs).
@@ -397,12 +395,8 @@ const CharacterPreviewInner = memo(function CharacterPreviewInner({
   const buildScoringType = savedBuildOverride?.scoringConfigType != null
     ? SCORING_CONFIG_REGISTRY[savedBuildOverride.scoringConfigType].scoringType
     : undefined
-  const injectedScoringType = injectedScoring
-    ? SCORING_CONFIG_REGISTRY[injectedScoring.configType].scoringType
-    : undefined
   const requestedScoringType = resolveRequestedShowcaseScoringType({
     forceDebug,
-    injectedScoringType,
     buildScoringType,
     storedScoringType: state.storedScoringType,
   })
@@ -421,13 +415,7 @@ const CharacterPreviewInner = memo(function CharacterPreviewInner({
         savedBuildOverride,
         t,
         simulationMetadataOverrides,
-        simulationMetadataOverride: injectedScoring?.simulationMetadataOverride,
-        overrideConfigType: injectedScoring?.configType,
       })
-      if (source === ShowcaseSource.LEADERBOARD) {
-        baseLayout.portraitToUse = undefined
-        baseLayout.portraitUrl = baseLayout.defaultPortraitUrl
-      }
       if (forceDebug) {
         return { ...baseLayout, displayDimensions: { ...baseLayout.displayDimensions, disableSpine: true } }
       }
@@ -443,7 +431,6 @@ const CharacterPreviewInner = memo(function CharacterPreviewInner({
       _storePortrait,
       t,
       forceDebug,
-      injectedScoring,
       simulationMetadataOverrides,
     ],
   )
@@ -468,7 +455,6 @@ const CharacterPreviewInner = memo(function CharacterPreviewInner({
   )
 
   useEffect(() => {
-    if (source === ShowcaseSource.LEADERBOARD) return
     const imgSrc = portraitImageUrl ?? Assets.getCharacterPortraitById(character.id)
     let aborted = false
 
@@ -537,7 +523,6 @@ const CharacterPreviewInner = memo(function CharacterPreviewInner({
       configMetadata={layout.configMetadata}
       showcaseTemporaryOptions={tempOptions}
       singleRelicByPart={displayRelics}
-      injectedScoring={injectedScoring}
     >
       <div
         className={compact ? styles.responsivePreview : styles.preview}

@@ -4,10 +4,6 @@ import {
   type IRowNode,
   type IsExternalFilterPresentParams,
 } from 'ag-grid-community'
-import {
-  AgGridReact,
-  type AgGridReactProps,
-} from 'ag-grid-react'
 import { RELICS_TAB_WIDTH } from 'lib/constants/constantsUi'
 import {
   useGridLocale,
@@ -28,6 +24,10 @@ import {
   useRelicsTabStore,
   type ValueColumnField,
 } from 'lib/tabs/tabRelics/useRelicsTabStore'
+import {
+  AgGridReact,
+  type AgGridReactProps,
+} from 'lib/ui/agGrid'
 import { scoreRelicsAsync } from 'lib/worker/scoreRelicsWorkerRunner'
 import {
   startTransition,

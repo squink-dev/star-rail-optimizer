@@ -5,7 +5,6 @@ import {
 } from 'lib/conditionals/ashblazingCompute'
 import { Saber } from 'lib/conditionals/character/1000/Saber'
 import { HuohuoB1 } from 'lib/conditionals/character/1200/HuohuoB1'
-import { MortenaxBlade } from 'lib/conditionals/character/1500/MortenaxBlade'
 import { RobinSummeretto } from 'lib/conditionals/character/1500/RobinSummeretto'
 import {
   boostAshblazingAtkContainer,
@@ -23,7 +22,6 @@ import { HitDefinitionBuilder } from 'lib/conditionals/hitDefinitionBuilder'
 import { AThanklessCoronation } from 'lib/conditionals/lightcone/5star/AThanklessCoronation'
 import { IAmAsYouBehold } from 'lib/conditionals/lightcone/5star/IAmAsYouBehold'
 import { NightOfFright } from 'lib/conditionals/lightcone/5star/NightOfFright'
-import { ReforgedInHellfire } from 'lib/conditionals/lightcone/5star/ReforgedInHellfire'
 import {
   Parts,
   Sets,
@@ -325,7 +323,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.CR,
@@ -361,16 +358,6 @@ const simulation = (): SimulationMetadata => ({
   ],
   errRopeEidolon: 0,
   deprioritizeBuffs: true,
-  leaderboardTeams: [
-    {
-      deprioritizeBuffs: true,
-      teammates: [
-        { characterId: Saber.id, lightCones: [AThanklessCoronation.id] },
-        { characterId: MortenaxBlade.id, lightCones: [ReforgedInHellfire.id] },
-        { characterId: HuohuoB1.id, lightCones: [NightOfFright.id] },
-      ],
-    },
-  ],
   relicSets: [
     [Sets.ScholarLostInErudition, Sets.ScholarLostInErudition],
     ...SPREAD_RELICS_4P_GENERAL_CONDITIONALS,
@@ -438,7 +425,6 @@ const scoring = (): ScoringMetadata => ({
   presets: [
     PresetEffects.fnMortenaxAshblazingSet(8),
   ],
-  eidolonImage: 4,
   defaultDamageType: DamageTag.SKILL,
   sortOption: SortOption.SKILL,
   addedColumns: [

@@ -4,6 +4,10 @@ import { CHARACTERS_TAB_WIDTH } from 'lib/constants/constantsUi'
 import { NestedTabVisibilityProvider } from 'lib/hooks/NestedTabVisibilityProvider'
 import { TabVisibilityContext } from 'lib/hooks/useTabVisibility'
 import { useGlobalStore } from 'lib/stores/app/appStore'
+import {
+  getCharacterById,
+  useCharacterStore,
+} from 'lib/stores/character/characterStore'
 import { useOptimizerDisplayStore } from 'lib/stores/optimizerUI/useOptimizerDisplayStore'
 import { useHashNavigation } from 'lib/tabs/navigation/useHashNavigation'
 import {
@@ -11,6 +15,7 @@ import {
   hashToCharactersPanel,
   pushCharactersHash,
   replaceCharactersHash,
+  resolveCharactersPanel,
   toCharactersPanel,
 } from 'lib/tabs/tabCharacters/characterPanels'
 import { CharactersPanelContent } from 'lib/tabs/tabCharacters/CharactersPanelContent'
@@ -35,7 +40,7 @@ export function CharacterTab() {
   const activePanel = useCharacterTabStore((state) => state.activePanel)
   /** The team cards are expensive, so Teams only mounts once visited and then stays mounted. */
   const [teamsMounted, setTeamsMounted] = useState(() => activePanel === CharactersPanel.TEAMS)
-  const { addActivationListener } = useContext(TabVisibilityContext)
+  const { isActiveRef, addActivationListener } = useContext(TabVisibilityContext)
   const savedCharacterId = useGlobalStore.getState().savedSession[SavedSessionKeys.optimizerCharacterId]
   const lastSyncedFocusRef = useRef<CharacterId | undefined>(savedCharacterId)
   const charactersPanel = useMemo(() => <CharactersPanelContent />, [])
@@ -54,16 +59,30 @@ export function CharacterTab() {
   useHashNavigation(updateActivePanel)
 
   useEffect(() => {
-    return addActivationListener(() => {
+    function syncWithOptimizer() {
       replaceCharactersHash(useCharacterTabStore.getState().activePanel)
+
+      // Open on a character rather than an empty preview
+      if (!useCharacterTabStore.getState().focusCharacter) {
+        const saved = useGlobalStore.getState().savedSession[SavedSessionKeys.optimizerCharacterId]
+        const first = getCharacterById(saved ?? undefined) ?? useCharacterStore.getState().characters[0]
+        if (first) useCharacterTabStore.getState().setFocusCharacter(first.id)
+      }
 
       const optimizerFocus = useOptimizerDisplayStore.getState().focusCharacterId
       if (!optimizerFocus || optimizerFocus === lastSyncedFocusRef.current) return
 
       lastSyncedFocusRef.current = optimizerFocus
       useCharacterTabStore.getState().setFocusCharacter(optimizerFocus)
-    })
-  }, [addActivationListener])
+    }
+
+    // The page mounts on its first visit, which fires no activation event
+    if (isActiveRef.current) {
+      activatePanel(resolveCharactersPanel())
+      syncWithOptimizer()
+    }
+    return addActivationListener(syncWithOptimizer)
+  }, [activatePanel, addActivationListener, isActiveRef])
 
   function handleTabChange(value: string | null) {
     const panel = toCharactersPanel(value)

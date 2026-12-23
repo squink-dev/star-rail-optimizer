@@ -23,19 +23,18 @@ import {
   type FarmingResult,
   type SalvageDemand,
 } from 'lib/relics/salvage/salvageTypes'
-import {
-  getSetFactor,
-  OFF_SET_FACTOR,
-} from 'lib/relics/salvage/setPreferences'
 import { GRADE_CONFIG } from 'lib/relics/scoring/scoringConstants'
 import {
   getEffectiveSubstatAccessors,
   hasMainStat,
 } from 'lib/relics/scoring/substatScoring'
 import type { ScorerMetadata } from 'lib/relics/scoring/types'
+import {
+  getSetFactor,
+  OFF_SET_FACTOR,
+} from 'lib/sets/recommendations/setPreferences'
 import type { CharacterId } from 'types/character'
 
-export const POWER_PER_RUN = 40
 // Same average the optimizer already uses for its farming estimates
 const RELICS_PER_RUN = 2.1
 const UPGRADE_POINTS = 5

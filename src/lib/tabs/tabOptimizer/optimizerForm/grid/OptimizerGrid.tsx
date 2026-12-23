@@ -6,7 +6,6 @@ import type {
   NavigateToNextCellParams,
 } from 'ag-grid-community'
 import { TooltipModule } from 'ag-grid-community'
-import { AgGridReact } from 'ag-grid-react'
 import {
   useGridLocale,
   useGridLocaleRebuild,
@@ -40,6 +39,7 @@ import {
 } from 'lib/tabs/tabOptimizer/optimizerForm/grid/optimizerGridColumns'
 import { OptimizerTabController } from 'lib/tabs/tabOptimizer/optimizerTabController'
 import { isRemembrance } from 'lib/tabs/tabOptimizer/sidebar/MemoViewSelect'
+import { AgGridReact } from 'lib/ui/agGrid'
 import { getUniqueAbilityName } from 'lib/utils/displayUtils'
 import {
   useCallback,

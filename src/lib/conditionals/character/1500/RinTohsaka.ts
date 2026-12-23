@@ -5,8 +5,6 @@ import {
 import { Archer } from 'lib/conditionals/character/1000/Archer'
 import { HuohuoB1 } from 'lib/conditionals/character/1200/HuohuoB1'
 import { SparkleB1 } from 'lib/conditionals/character/1300/SparkleB1'
-import { Cerydra } from 'lib/conditionals/character/1400/Cerydra'
-import { PermansorTerrae } from 'lib/conditionals/character/1400/PermansorTerrae'
 import { MortenaxBlade } from 'lib/conditionals/character/1500/MortenaxBlade'
 import {
   boostAshblazingAtkContainer,
@@ -23,12 +21,10 @@ import { HitDefinitionBuilder } from 'lib/conditionals/hitDefinitionBuilder'
 import { DanceDanceDance } from 'lib/conditionals/lightcone/4star/DanceDanceDance'
 import { AStarThatLightsTheNight } from 'lib/conditionals/lightcone/5star/AStarThatLightsTheNight'
 import { ButTheBattleIsntOver } from 'lib/conditionals/lightcone/5star/ButTheBattleIsntOver'
-import { EarthlyEscapade } from 'lib/conditionals/lightcone/5star/EarthlyEscapade'
 import { FlickeringStars } from 'lib/conditionals/lightcone/5star/FlickeringStars'
 import { NightOfFright } from 'lib/conditionals/lightcone/5star/NightOfFright'
 import { ReforgedInHellfire } from 'lib/conditionals/lightcone/5star/ReforgedInHellfire'
 import { TheHellWhereIdealsBurn } from 'lib/conditionals/lightcone/5star/TheHellWhereIdealsBurn'
-import { ThoughWorldsApart } from 'lib/conditionals/lightcone/5star/ThoughWorldsApart'
 import {
   Parts,
   Sets,
@@ -351,7 +347,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.CR,
@@ -386,25 +381,6 @@ const simulation = (): SimulationMetadata => ({
   ],
   errRopeEidolon: 0,
   deprioritizeBuffs: true,
-  leaderboardTeams: [
-    {
-      deprioritizeBuffs: true,
-      teammates: [
-        { characterId: Archer.id, lightCones: [TheHellWhereIdealsBurn.id] },
-        { characterId: SparkleB1.id, lightCones: [EarthlyEscapade.id, DanceDanceDance.id] },
-        { characterId: HuohuoB1.id, lightCones: [NightOfFright.id] },
-      ],
-    },
-    {
-      // Rin is the main DPS on this team, so she receives the single-target buffs.
-      deprioritizeBuffs: false,
-      teammates: [
-        { characterId: Cerydra.id, lightCones: [Cerydra.defaultLightCone, DanceDanceDance.id] },
-        { characterId: SparkleB1.id, lightCones: [EarthlyEscapade.id, DanceDanceDance.id] },
-        { characterId: PermansorTerrae.id, lightCones: [ThoughWorldsApart.id] },
-      ],
-    },
-  ],
   relicSets: [
     [Sets.GeniusOfBrilliantStars, Sets.GeniusOfBrilliantStars],
     ...SPREAD_RELICS_4P_GENERAL_CONDITIONALS,
@@ -473,7 +449,6 @@ const scoring = (): ScoringMetadata => ({
   presets: [
     PresetEffects.TENGOKU_SET,
   ],
-  eidolonImage: 3,
   defaultDamageType: DamageTag.SKILL,
   sortOption: SortOption.SKILL,
   hiddenColumns: [

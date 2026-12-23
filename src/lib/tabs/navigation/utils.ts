@@ -28,12 +28,3 @@ export function setHashParams(pairs: Array<[string, string]>, replaceState = tru
     history.pushState({}, '', path)
   }
 }
-
-export function clearHashParams(replaceState = true) {
-  const route = BASE_PATH + parseHash().hash
-  if (replaceState) {
-    history.replaceState({}, '', route)
-  } else {
-    history.pushState({}, '', route)
-  }
-}

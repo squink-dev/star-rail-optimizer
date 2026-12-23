@@ -52,7 +52,6 @@ export type GlobalSavedSession = {
   showcaseUID: boolean,
   showcaseL2D: boolean,
   showcasePreciseSpd: boolean,
-  sidebarCollapsed: boolean,
   characterGridDensity: CharacterGridDensity,
   teamShowcaseSavedTeams: TeamShowcaseSavedTeam[],
   relicSalvager: RelicSalvagerSession,
@@ -120,7 +119,6 @@ export type HsrOptimizerSaveFormat = {
     customUrl: boolean,
   },
   completedMigrations?: Record<string, number>,
-  seenFeatures?: string[],
 }
 
 export type StatDisplay = 'combat' | 'base'

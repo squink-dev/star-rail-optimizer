@@ -58,10 +58,9 @@ export function LanguageSelector() {
           })
       }}
       size='xs'
-      classNames={{ root: classes.selector, input: classes.input, section: classes.section }}
-      style={{ '--language-width': isBeta ? '200px' : '150px' } as CSSProperties}
+      classNames={{ root: classes.selector, input: classes.input }}
       maxDropdownHeight={400}
-      comboboxProps={{ keepMounted: false, width: 210, position: 'bottom-end' }}
+      comboboxProps={{ keepMounted: false }}
       allowDeselect={false}
       defaultValue={i18n.resolvedLanguage}
       leftSection={<img width={18} alt='' src={Assets.getGlobe()} />}

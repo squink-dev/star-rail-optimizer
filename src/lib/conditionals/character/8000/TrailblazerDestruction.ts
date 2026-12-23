@@ -196,7 +196,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: false,
   parts: {
     [Parts.Body]: [
       Stats.CR,
@@ -255,15 +254,6 @@ const simulation = (): SimulationMetadata => ({
       lightCone: NightOfFright.id,
       characterEidolon: 0,
       lightConeSuperimposition: 1,
-    },
-  ],
-  leaderboardTeams: [
-    {
-      teammates: [
-        { characterId: RobinSummeretto.id, lightCones: [RiseAndSing.id] },
-        { characterId: MortenaxBlade.id, lightCones: [ReforgedInHellfire.id] },
-        { characterId: HuohuoB1.id, lightCones: [NightOfFright.id] },
-      ],
     },
   ],
 })

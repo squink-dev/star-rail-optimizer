@@ -68,12 +68,6 @@
   color: var(--text-secondary);
 }
 
-.external {
-  flex: none;
-  margin-inline-start: auto;
-  color: var(--text-tertiary);
-}
-
 .item[aria-current] {
   color: var(--primary-light);
   background: var(--primary-light-alpha);

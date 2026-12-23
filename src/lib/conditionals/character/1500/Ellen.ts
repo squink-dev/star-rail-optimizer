@@ -115,9 +115,9 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
     sharkBiteCharges: {
       id: 'sharkBiteCharges',
       formItem: 'slider',
-      text: t(($) =>$.sharkBiteCharges.text),
+      text: t(($) => $.sharkBiteCharges.text),
       content: t(($) => $.sharkBiteCharges.content, {
-        EBARandomScaling: precisionRound(100 * enhancedBasicRandomScaling)
+        EBARandomScaling: precisionRound(100 * enhancedBasicRandomScaling),
       }),
       min: 0,
       max: 6,
@@ -125,16 +125,16 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
     biteMark: {
       id: 'biteMark',
       formItem: 'switch',
-      text: t(($) =>$.biteMark.text),
+      text: t(($) => $.biteMark.text),
       content: t(($) => $.biteMark.content, {
         BiteMarkVulnerability: precisionRound(100 * skillVulnerability),
-        BiteMarkScaling: precisionRound(100 * ultMarkedScaling)
+        BiteMarkScaling: precisionRound(100 * ultMarkedScaling),
       }),
     },
     roamingModeBuffProviders: {
       id: 'roamingModeBuffProviders',
       formItem: 'slider',
-      text: t(($) =>$.roamingModeBuffProviders.text),
+      text: t(($) => $.roamingModeBuffProviders.text),
       content: t(($) => $.roamingModeBuffProviders.content),
       min: 0,
       max: 2,
@@ -142,28 +142,28 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
     e1ResPen: {
       id: 'e1ResPen',
       formItem: 'switch',
-      text: t(($) =>$.e1ResPen.text),
+      text: t(($) => $.e1ResPen.text),
       content: t(($) => $.e1ResPen.content),
       disabled: e < 1,
     },
     e2CritDmg: {
       id: 'e2CritDmg',
       formItem: 'switch',
-      text: t(($) =>$.e2CritDmg.text),
+      text: t(($) => $.e2CritDmg.text),
       content: t(($) => $.e2CritDmg.content),
       disabled: e < 2,
     },
     e4DefPen: {
       id: 'e4DefPen',
       formItem: 'switch',
-      text: t(($) =>$.e4DefPen.text),
+      text: t(($) => $.e4DefPen.text),
       content: t(($) => $.e4DefPen.content),
       disabled: e < 4,
     },
     e6Buffs: {
       id: 'e6Buffs',
       formItem: 'switch',
-      text: t(($) =>$.e6Buffs.text),
+      text: t(($) => $.e6Buffs.text),
       content: t(($) => $.e6Buffs.content),
       disabled: e < 6,
     },
@@ -346,7 +346,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [Stats.CR, Stats.CD],
     [Parts.Feet]: [Stats.ATK_P, Stats.SPD],

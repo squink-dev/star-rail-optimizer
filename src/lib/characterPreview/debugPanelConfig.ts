@@ -33,12 +33,6 @@ export function useDebugPanelConfig() {
   return buildDebugPanelConfig(store)
 }
 
-// Non-reactive version for one-time reads
-export function getDebugPanelConfig() {
-  const store = useDebugVisualConfigStore.getState()
-  return buildDebugPanelConfig(store)
-}
-
 // Shared config builder
 function buildDebugPanelConfig(store: ReturnType<typeof useDebugVisualConfigStore.getState>) {
   const savedPresetGroups: PresetGroup[] = [

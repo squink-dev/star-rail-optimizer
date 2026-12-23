@@ -32,10 +32,6 @@ import { Hint } from 'lib/interactions/hint'
 import { useCharacterModalStore } from 'lib/overlays/modals/characterModalStore'
 import { SaveState } from 'lib/state/saveState'
 import { useGlobalStore } from 'lib/stores/app/appStore'
-import {
-  AppPages,
-} from 'lib/tabs/navigation/constants'
-import { navigateTo } from 'lib/tabs/navigation/utils'
 import { submitForm } from 'lib/tabs/tabShowcase/showcaseApi'
 import { ShowcasePortraitRow } from 'lib/tabs/tabShowcase/ShowcasePortraitRow'
 import styles from 'lib/tabs/tabShowcase/ShowcaseTab.module.css'
@@ -43,7 +39,6 @@ import {
   handleCharacterModalOk,
   importShowcaseCharacters,
   initializeShowcaseOnMount,
-  parseShowcaseUrlId,
   type Preset,
   syncShowcaseUrl,
 } from 'lib/tabs/tabShowcase/showcaseTabController'
@@ -103,45 +98,22 @@ export function ShowcaseTab() {
       className={`${styles.tab} ${compact ? styles.compact : ''}`}
       style={{ '--showcase-desktop-width': `${DESKTOP_SHOWCASE_WIDTH}px` } as React.CSSProperties}
     >
-      {screen === ShowcaseScreen.Landing && <RedirectToHome />}
       {screen === ShowcaseScreen.Loading && <ShowcaseLoading />}
 
       {
         /*
-         * Mount ShowcaseLoaded when data exists or screen is Loaded (e.g. after fetch failure). Wait for the first width
-         * measurement, because compact reads true until then and desktop would first render the compact layout.
+         * ShowcaseLoaded holds the UID field, so it shows whenever nothing is being fetched, and prerenders during a fetch
+         * once there is data. Wait for the first width measurement, because compact reads true until then and desktop
+         * would first render the compact layout.
          */
       }
-      {layout !== WidthLayout.UNMEASURED && (hasData || screen === ShowcaseScreen.Loaded) && (
-        <div className={styles.loadedWrapper} style={screen !== ShowcaseScreen.Loaded ? PRERENDER_HIDDEN : undefined}>
-          <ShowcaseLoaded isLoaded={screen === ShowcaseScreen.Loaded} compact={compact} />
+      {layout !== WidthLayout.UNMEASURED && (hasData || screen !== ShowcaseScreen.Loading) && (
+        <div className={styles.loadedWrapper} style={screen === ShowcaseScreen.Loading ? PRERENDER_HIDDEN : undefined}>
+          <ShowcaseLoaded isLoaded={screen !== ShowcaseScreen.Loading} compact={compact} />
         </div>
       )}
     </Flex>
   )
-}
-
-function RedirectToHome() {
-  const { isActiveRef, addActivationListener } = useContext(TabVisibilityContext)
-
-  useEffect(() => {
-    const doRedirect = () => {
-      // Don't redirect if there's a UID in the URL or a saved session —
-      // initializeShowcaseOnMount will handle transitioning to Loading
-      const urlId = parseShowcaseUrlId()
-      const savedScorerId = useShowcaseTabStore.getState().savedSession.scorerId
-      if (urlId || savedScorerId) return
-
-      navigateTo(AppPages.HOME)
-    }
-
-    // Re-run on every tab activation, not just first mount — this component
-    // stays mounted across tab switches (display:none), so dep-based re-fires
-    // would miss subsequent sidebar navigations back to Showcase.
-    if (isActiveRef.current) doRedirect()
-    return addActivationListener(doRedirect)
-  }, [addActivationListener, isActiveRef])
-  return null
 }
 
 function ShowcaseLoading() {
@@ -178,6 +150,7 @@ function ShowcaseLoaded({ isLoaded, compact }: { isLoaded: boolean, compact: boo
     })),
   )
   const hasCharacters = !!availableCharacters?.length
+  const isLanding = useShowcaseTabStore((s) => s.screen === ShowcaseScreen.Landing)
 
   const setScoringAlgorithmFocusCharacter = useGlobalStore((s) => s.setScoringAlgorithmFocusCharacter)
 
@@ -252,7 +225,7 @@ function ShowcaseLoaded({ isLoaded, compact }: { isLoaded: boolean, compact: boo
         <ShowcaseUidForm compact={compact} hasCharacters={hasCharacters} />
 
         {/* DPS Score Disclaimer */}
-        {hasCharacters && <DPSScoreDisclaimer collapsible={compact} />}
+        {hasCharacters && <DPSScoreDisclaimer />}
 
         {/* Portrait row */}
         {hasCharacters && (
@@ -264,27 +237,30 @@ function ShowcaseLoaded({ isLoaded, compact }: { isLoaded: boolean, compact: boo
         )}
 
         {/* Card area with simulation sidebar */}
-        <div className={styles.cardArea}>
-          {hasCharacters && (
-            <SimulationSidebar
-              open={sidebarOpen}
+        {(hasCharacters || !isLanding) && (
+          <div className={styles.cardArea}>
+            {hasCharacters && (
+              <SimulationSidebar
+                open={sidebarOpen}
+                compact={compact}
+                onToggle={onSidebarToggle}
+                onPresetClick={presetClicked}
+              />
+            )}
+            <CharacterPreview
+              character={selectedCharacter}
+              source={ShowcaseSource.SHOWCASE_TAB}
+              id={SHOWCASE_PREVIEW_ID}
+              cardScrollRef={compact ? cardZoom.viewportRef : undefined}
+              cardScale={compact ? cardZoom.scale : 1}
+              zoomControl={zoomControl}
               compact={compact}
-              onToggle={onSidebarToggle}
-              onPresetClick={presetClicked}
+              setOriginalCharacterModalOpen={setOriginalCharacterModalOpen}
+              setOriginalCharacterModalInitialCharacter={setOriginalCharacterModalInitialCharacter}
             />
-          )}
-          <CharacterPreview
-            character={selectedCharacter}
-            source={ShowcaseSource.SHOWCASE_TAB}
-            id={SHOWCASE_PREVIEW_ID}
-            cardScrollRef={compact ? cardZoom.viewportRef : undefined}
-            cardScale={compact ? cardZoom.scale : 1}
-            zoomControl={zoomControl}
-            compact={compact}
-            setOriginalCharacterModalOpen={setOriginalCharacterModalOpen}
-            setOriginalCharacterModalInitialCharacter={setOriginalCharacterModalInitialCharacter}
-          />
-        </div>
+          </div>
+        )}
+        {!hasCharacters && isLanding && <p className={styles.landingText}>{t(($) => $.Landing) /* Enter a UID */}</p>}
       </Flex>
     </Flex>
   )

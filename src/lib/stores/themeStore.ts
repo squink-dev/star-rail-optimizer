@@ -1,8 +1,7 @@
 import chroma from 'chroma-js'
+import { DEFAULT_SEED } from 'lib/ui/themeColors'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-
-const DEFAULT_SEED = '#1668DC'
 
 function isValidColor(color: string): boolean {
   try {
@@ -35,7 +34,7 @@ export const useThemeStore = create<ThemeStore>()(
         }),
     }),
     {
-      name: 'theme-store-v1',
+      name: 'theme-store-v2',
       merge: (persisted, current) => {
         const p = persisted as Partial<ThemeState> | undefined
         const seedColor = p?.seedColor && isValidColor(p.seedColor) ? p.seedColor : current.seedColor

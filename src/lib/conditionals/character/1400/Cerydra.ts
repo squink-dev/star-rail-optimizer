@@ -389,7 +389,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const supportSimulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [Stats.ATK_P],
     [Parts.Feet]: [Stats.ATK_P, Stats.SPD],
@@ -403,11 +402,6 @@ const supportSimulation = (): SimulationMetadata => ({
     Stats.RES,
     Stats.HP_P,
   ],
-  // The ATK buff doesn't scale with crit, so rank buffer builds without the character's crit weights
-  prefilterWeights: {
-    [Stats.ATK_P]: 1,
-    [Stats.RES]: 0.25,
-  },
   buffStat: StatKey.ATK,
   errRopeEidolon: 0,
   comboTurnAbilities: [
@@ -483,7 +477,6 @@ const scoring = (): ScoringMetadata => ({
   sortOption: SortOption.ULT,
   hiddenColumns: [SortOption.DOT],
   supportSimulation: supportSimulation(),
-  eidolonImage: 3,
 })
 
 const display = {

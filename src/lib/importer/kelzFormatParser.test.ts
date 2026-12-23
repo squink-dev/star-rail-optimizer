@@ -77,6 +77,10 @@ describe('kelzFormatParser', () => {
     })
   })
 
+  it('reads the scan order from a relic_N uid', () => {
+    expect(makeParser().parseRelic(makeParserRelic({ _uid: 'relic_12' }), {})!.ageIndex).toBe(12)
+  })
+
   it.each([[true, false], [false, true], [false, false]])('keeps lock=%s and discard=%s on imported relics', (lock, discard) => {
     const relic = makeParser().parseRelic(makeParserRelic({ lock, discard }), {})
     expect(relic).toMatchObject({ locked: lock, discarded: discard })

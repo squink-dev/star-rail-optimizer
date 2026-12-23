@@ -18,14 +18,14 @@ import {
   type SalvageResult,
   SalvageVerdict,
 } from 'lib/relics/salvage/salvageTypes'
-import {
-  getSetFactor,
-  WANTED_SET_FACTOR,
-} from 'lib/relics/salvage/setPreferences'
 import { computeFutureScores } from 'lib/relics/scoring/futureScore'
 import { computeOptimalScore } from 'lib/relics/scoring/optimalScore'
 import { GRADE_CONFIG } from 'lib/relics/scoring/scoringConstants'
 import type { ScorerMetadata } from 'lib/relics/scoring/types'
+import {
+  getSetFactor,
+  WANTED_SET_FACTOR,
+} from 'lib/sets/recommendations/setPreferences'
 import type {
   Relic,
   RelicId,
@@ -85,7 +85,15 @@ export function computeBar(group: DemandGroup, equippedFit: number | undefined, 
   return Math.min(MAX_USED_BAR, Math.max(MIN_USED_BAR, bar)) + strictness
 }
 
-type EvaluatedFit = RelicFit & { outlook: RollOutlook }
+// floorFit is the fit the relic ends with even if every remaining roll is the worst one
+type EvaluatedFit = RelicFit & { outlook: RollOutlook, floorFit: number }
+
+function floorOutcome(outlook: RollOutlook): number {
+  return outlook.toPct(Math.min(...outlook.branches.map((branch) => {
+    const worstRoll = branch.lines.length ? Math.min(...branch.lines.map((line) => line.low)) : 0
+    return branch.base + outlook.rolls * worstRoll
+  })))
+}
 
 /** Judges every relic that nobody is wearing. Results are in the same order as the input. */
 export function evaluateSalvage(input: SalvageInput): SalvageResult[] {
@@ -119,6 +127,7 @@ export function evaluateSalvage(input: SalvageInput): SalvageResult[] {
         setFactor,
         currentFit: (known == null ? currentPotential(relic, demand.meta, ideals) : outlook.toPct(known)) * setFactor,
         averageFit: averageOutcome(outlook) * setFactor,
+        floorFit: floorOutcome(outlook) * setFactor,
         bar,
         target,
         keepChance: chanceToReach(outlook, bar / setFactor),
@@ -152,7 +161,7 @@ function currentPotential(relic: Relic, meta: ScorerMetadata, ideals: IdealScore
 }
 
 function judge(relic: Relic, fits: EvaluatedFit[], options: SalvageOptions): SalvageResult {
-  const strip = ({ outlook, ...fit }: EvaluatedFit): RelicFit => fit
+  const strip = ({ outlook, floorFit, ...fit }: EvaluatedFit): RelicFit => fit
   const ranked = fits.slice().sort((a, b) => (b.averageFit - b.bar) - (a.averageFit - a.bar))
   const result = (verdict: SalvageVerdict, fit?: EvaluatedFit, reason = SalvageReason.FIT): SalvageResult => ({
     relicId: relic.id,
@@ -195,7 +204,7 @@ function isExceptional(relic: Relic, metadata: ScorerMetadata[], ideals: IdealSc
   return metadata.some((meta) => computeFutureScores(relic, meta, ideals.get(relic, meta), false).average >= EXCEPTIONAL_PCT)
 }
 
-/** A relic is a duplicate if enough others like it are at least as good for every character. */
+/** A relic is a duplicate if enough others like it are sure to be at least as good for every character. */
 function markDuplicates(relics: Relic[], fitsByRelic: Map<RelicId, EvaluatedFit[]>, results: Map<RelicId, SalvageResult>) {
   const groups = new Map<string, Relic[]>()
   for (const relic of relics) {
@@ -210,10 +219,10 @@ function markDuplicates(relics: Relic[], fitsByRelic: Map<RelicId, EvaluatedFit[
     const remaining = group.slice().sort((a, b) => total(a) - total(b))
     for (const relic of remaining.slice()) {
       const fits = fitsByRelic.get(relic.id)!
-      const better = remaining.filter((other) => other !== relic && fitsByRelic.get(other.id)!.every((fit, i) => fit.averageFit >= fits[i].averageFit))
-      if (!fits.length || better.length < DUPLICATE_COUNT) continue
-      remaining.splice(remaining.indexOf(relic), 1)
+      const better = remaining.filter((other) => other !== relic && fitsByRelic.get(other.id)!.every((fit, i) => fit.floorFit >= fits[i].averageFit))
       const result = results.get(relic.id)!
+      if (result.verdict === SalvageVerdict.LEVEL || !fits.length || better.length < DUPLICATE_COUNT) continue
+      remaining.splice(remaining.indexOf(relic), 1)
       result.verdict = SalvageVerdict.SALVAGE
       result.reason = SalvageReason.DUPLICATE
       result.stopPoints = []

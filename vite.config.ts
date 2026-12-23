@@ -1,40 +1,11 @@
 import react from '@vitejs/plugin-react'
 import { i18nextHMRPlugin } from 'i18next-hmr/vite'
-import { readFileSync } from 'node:fs'
-import {
-  join,
-  resolve,
-} from 'node:path'
-import type { Plugin } from 'vite'
+import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
-
-function serveLeaderboardJson(): Plugin {
-  return {
-    name: 'serve-leaderboard-json',
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        if (req.url?.startsWith('/hsr-optimizer/leaderboard/') && req.url.endsWith('.json')) {
-          const filename = req.url.replace('/hsr-optimizer/leaderboard/', '')
-          const filePath = join(server.config.root, 'public', 'leaderboard', filename)
-          try {
-            const content = readFileSync(filePath, 'utf-8')
-            res.setHeader('Content-Type', 'application/json')
-            res.end(content)
-          } catch {
-            next()
-          }
-          return
-        }
-        next()
-      })
-    },
-  }
-}
 
 export default defineConfig({
   base: '/hsr-optimizer',
   plugins: [
-    serveLeaderboardJson(),
     i18nextHMRPlugin({ localesDir: 'public/locales' }),
     react(),
   ],
@@ -60,12 +31,12 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'react-vendor', test: /node_modules[\\/](react|react-dom)[\\/]/, priority: 20 },
-            { name: 'ag-grid', test: /node_modules[\\/]ag-grid/, priority: 15 },
+            // Scripts only: the styles load at startup, and in one group they would bring the library along
+            { name: 'ag-grid', test: /node_modules[\\/]ag-grid.*\.m?js$/, priority: 15 },
             { name: 'recharts', test: /node_modules[\\/](recharts|d3-)/, priority: 15 },
             { name: 'mantine', test: /node_modules[\\/]@mantine/, priority: 15 },
             { name: 'spine', test: /node_modules[\\/]@esotericsoftware/, priority: 15 },
             { name: 'i18n', test: /node_modules[\\/](i18next|js-yaml|react-i18next)/, priority: 15 },
-            { name: 'vendor-misc', test: /node_modules/, priority: 1 },
           ],
         },
         minify: {
@@ -99,7 +70,6 @@ export default defineConfig({
       ignored: [
         '**/plans/**',
         '**/public/assets/**',
-        '**/public/leaderboard/**',
         '**/.*/**',
       ],
     },

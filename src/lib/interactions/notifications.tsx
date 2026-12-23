@@ -1,28 +1,8 @@
 import { Flex } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
 import i18next from 'i18next'
-import { CURRENT_OPTIMIZER_VERSION } from 'lib/constants/constants'
-import {
-  OpenCloseIDs,
-  setOpen,
-} from 'lib/hooks/useOpenClose'
 import { ColorizedLinkWithIcon } from 'lib/ui/ColorizedLink'
-import { isVersionOutdated } from 'lib/utils/miscUtils'
 import { Trans } from 'react-i18next'
-
-export function checkForUpdatesNotification(version: string) {
-  try {
-    const isOutOfDate = !version || isVersionOutdated(version, CURRENT_OPTIMIZER_VERSION)
-    console.log(`Is out of date? ${isOutOfDate}`, version, CURRENT_OPTIMIZER_VERSION)
-    if (!isOutOfDate) {
-      return
-    }
-
-    setOpen(OpenCloseIDs.CHANGELOG_MODAL)
-  } catch (e) {
-    console.error(e)
-  }
-}
 
 export function webgpuNotSupportedNotification() {
   const t = i18next.getFixedT(null, 'notifications', 'GPU')
@@ -38,7 +18,7 @@ export function webgpuNotSupportedNotification() {
               <li>
                 <Trans
                   ns='notifications'
-                  i18nKey={$ => $.GPU.Description.l3}
+                  i18nKey={($) => $.GPU.Description.l3}
                   components={{ CustomLink: <ColorizedLinkWithIcon url='https://github.com/gpuweb/gpuweb/wiki/Implementation-Status' linkIcon={true} /> }}
                 />
               </li>
@@ -48,7 +28,7 @@ export function webgpuNotSupportedNotification() {
           <p>
             <Trans
               ns='notifications'
-              i18nKey={$ => $.GPUCrash.Description.l2}
+              i18nKey={($) => $.GPUCrash.Description.l2}
               components={{
                 CustomLink: (
                   <ColorizedLinkWithIcon url='https://github.com/fribbels/hsr-optimizer/blob/main/docs/guides/en/troubleshooting.md#gpu' linkIcon={true} />
@@ -77,7 +57,7 @@ export function webgpuCrashNotification() {
           <div>
             <Trans
               ns='notifications'
-              i18nKey={$ => $.GPUCrash.Description.l2}
+              i18nKey={($) => $.GPUCrash.Description.l2}
               components={{
                 CustomLink: (
                   <ColorizedLinkWithIcon url='https://github.com/fribbels/hsr-optimizer/blob/main/docs/guides/en/troubleshooting.md#gpu' linkIcon={true} />

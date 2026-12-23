@@ -14,7 +14,6 @@ import {
 import { relicCardH } from 'lib/constants/constantsUi'
 import type { SingleRelicByPart } from 'lib/gpu/webgpuTypes'
 import {
-  useDefaultScoringEnabled,
   useScoringMetadata,
 } from 'lib/hooks/useScoringMetadata'
 import {
@@ -22,7 +21,6 @@ import {
   ScoringCache,
 } from 'lib/relics/scoring/relicScorer'
 import { Assets } from 'lib/rendering/assets'
-import { getDefaultScoringMetadata } from 'lib/stores/scoring/scoringStore'
 import { RelicPreview } from 'lib/tabs/tabRelics/RelicPreview'
 import { DeferCreate } from 'lib/ui/DeferredRender'
 import { HorizontalDivider } from 'lib/ui/Dividers'
@@ -64,7 +62,6 @@ export const EstimatedTbpRelicsDisplay = memo(function EstimatedTbpRelicsDisplay
   compact: boolean,
 }) {
   const scoringMetadata = useScoringMetadata(showcaseMetadata.characterId)
-  const useDefaultScoring = useDefaultScoringEnabled()
   const { t } = useTranslation('common')
   const { t: tShowcase } = useTranslation('relicScorerTab')
   const gridRef = useRef<HTMLDivElement>(null)
@@ -86,9 +83,7 @@ export const EstimatedTbpRelicsDisplay = memo(function EstimatedTbpRelicsDisplay
     return () => observer.disconnect()
   }, [compact])
 
-  const scorer = useDefaultScoring
-    ? new ScoringCache({ metadataResolver: getDefaultScoringMetadata })
-    : new ScoringCache()
+  const scorer = new ScoringCache()
 
   function renderRelic(part: Parts) {
     const slotLabels = compact

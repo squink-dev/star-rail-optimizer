@@ -1,3 +1,28 @@
+/* Confirm buttons: pale with dark text. Gold is kept for selected states. */
+.mantine-Button-root[data-variant='filled']:not([data-disabled]):not(:disabled):not([style*='color-red']) {
+    background: var(--confirm-bg);
+    color: var(--confirm-text);
+}
+.mantine-Button-root[data-variant='filled']:not([data-disabled]):not(:disabled):not([style*='color-red']):hover {
+    background: var(--confirm-bg-hover);
+}
+
+/* Secondary buttons sit back */
+.mantine-Button-root[data-variant='default'] {
+    background: rgba(236, 230, 216, 0.05);
+    border-color: rgba(236, 230, 216, 0.16);
+    color: var(--text-primary);
+}
+.mantine-Button-root[data-variant='default']:hover:not([data-disabled]):not(:disabled) {
+    background: rgba(236, 230, 216, 0.11);
+    border-color: rgba(236, 230, 216, 0.32);
+}
+
+:where(button, a, input, [tabindex]):focus-visible {
+    outline: 2px solid var(--primary-default);
+    outline-offset: 2px;
+}
+
 /* Disable Mantine Button loading slide-in animation */
 .mantine-Button-root .mantine-Button-section,
 .mantine-Button-root .mantine-Button-label,

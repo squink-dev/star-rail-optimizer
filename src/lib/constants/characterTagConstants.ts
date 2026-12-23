@@ -28,7 +28,6 @@ import {
   TrailblazerRemembranceCaelus,
   TrailblazerRemembranceStelle,
 } from 'lib/conditionals/character/8000/TrailblazerRemembrance'
-import type { OptimizerContext } from 'types/optimizer'
 
 export const TRAILBLAZE_COMPANION_IDS = new Set([
   March7th.id,
@@ -53,10 +52,3 @@ export const TRAILBLAZE_COMPANION_IDS = new Set([
   TrailblazerRemembranceCaelus.id,
   TrailblazerRemembranceStelle.id,
 ])
-
-export function countTeamTrailblazeCompanion(context: OptimizerContext) {
-  return (TRAILBLAZE_COMPANION_IDS.has(context.characterId) ? 1 : 0)
-    + (TRAILBLAZE_COMPANION_IDS.has(context.teammate0Metadata?.characterId) ? 1 : 0)
-    + (TRAILBLAZE_COMPANION_IDS.has(context.teammate1Metadata?.characterId) ? 1 : 0)
-    + (TRAILBLAZE_COMPANION_IDS.has(context.teammate2Metadata?.characterId) ? 1 : 0)
-}

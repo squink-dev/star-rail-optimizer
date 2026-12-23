@@ -1,93 +1,64 @@
 .app {
+  --rail-width: 78px;
+  --rail-bg: rgba(14, 16, 24, 0.94);
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  min-height: 100%;
-}
-
-.pageContent {
-  --page-gutter: 10px;
-  display: flex;
-  justify-content: space-around;
-  padding: 10px var(--page-gutter) 0;
-  margin: 0 auto;
-  min-height: 280px;
-  width: 100%;
+  min-height: 100vh;
+  padding-left: var(--rail-width);
 }
 
 .header {
   display: flex;
   align-items: center;
-  width: 100%;
-  background-color: var(--mantine-color-dark-9);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.headerInner {
-  width: 100%;
-}
-
-.brandGroup,
-.brandLink {
-  min-width: 0;
-}
-
-.brandLink {
-  color: inherit;
-  text-decoration: none;
-}
-
-.menuButton {
-  font-size: 16px;
-}
-
-.logo {
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  margin-right: 15px;
+  gap: 28px;
+  box-sizing: border-box;
+  height: 64px;
+  /* Pages can be wider than the window. The title and roster stay with the visible part. */
+  max-width: calc(100vw - var(--rail-width));
+  padding: 0 20px;
 }
 
 .title {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: none;
+  margin: 0;
+  font-size: 24px;
   font-weight: 500;
-  font-size: 18px;
-  color: rgba(255, 255, 255, 0.9);
-  letter-spacing: -0.01em;
+  color: var(--text-primary);
 }
 
-/* LayoutSider */
-
-.siderBackground {
-  background: var(--layer-1);
-  border-right: 1px solid var(--layer-1);
-  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
-  backdrop-filter: blur(12px);
-  transition: width 0.2s;
-}
-
-.siderPanel {
-  height: 100vh;
-  height: 100dvh;
-  position: sticky;
-  top: 0;
-  overflow: hidden;
-}
-
-.scrollContainer {
-  height: 100%;
-  overflow-y: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+.pageContent {
+  /* Pages start on the same left edge as their title */
+  --page-gutter: 20px;
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 280px;
+  margin: 0 auto;
+  /* The widest pages end right at the window edge, so the right side keeps no gutter */
+  padding: 0 0 0 var(--page-gutter);
 }
 
 @media (max-width: $mantine-breakpoint-sm) {
   .app {
+    --rail-width: 0px;
     contain: inline-size;
   }
 
+  .header {
+    height: 56px;
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  .title {
+    font-size: 19px;
+  }
+
   .pageContent {
+    --page-gutter: 8px;
+    padding-right: 8px;
     display: block;
     min-width: 0;
     overflow-x: auto;
@@ -96,22 +67,5 @@
   /* Showcase scrolls its wide content locally. Keep sticky build controls relative to the page. */
   .pageContent:has(> [data-active-tab="SHOWCASE"]) {
     overflow-x: clip;
-  }
-
-  .desktopMenu,
-  .discordLink,
-  .siderBackground {
-    display: none;
-  }
-
-  .logo {
-    width: 24px;
-    height: 24px;
-    margin-right: 8px;
-  }
-
-  .title {
-    font-size: 14px;
-    line-height: 1.2;
   }
 }

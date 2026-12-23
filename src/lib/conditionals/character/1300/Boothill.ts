@@ -362,7 +362,6 @@ ${p_containerActionVal(SELF_ENTITY_INDEX, StatKey.CD, action.config)} += cdBuffV
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.CR,
@@ -427,15 +426,6 @@ const simulation = (): SimulationMetadata => ({
       lightConeSuperimposition: 1,
     },
   ],
-  leaderboardTeams: [
-    {
-      teammates: [
-        { characterId: Fugue.id, lightCones: [LongRoadLeadsHome.id] },
-        { characterId: TheDahlia.id, lightCones: [NeverForgetHerFlame.id] },
-        { characterId: Lingsha.id, lightCones: [ScentAloneStaysTrue.id] },
-      ],
-    },
-  ],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -474,7 +464,6 @@ const scoring = (): ScoringMetadata => ({
     SortOption.DOT,
   ],
   simulation: simulation(),
-  eidolonImage: 3,
 })
 
 const display = {

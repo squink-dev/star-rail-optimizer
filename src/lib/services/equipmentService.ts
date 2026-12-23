@@ -1,6 +1,7 @@
 import { Constants } from 'lib/constants/constants'
 import { SettingOptions } from 'lib/constants/settingsConstants'
 import { Message } from 'lib/interactions/message'
+import { SaveState } from 'lib/state/saveState'
 import { useGlobalStore } from 'lib/stores/app/appStore'
 import {
   getCharacterById,
@@ -162,6 +163,10 @@ export function removeRelic(relicId: RelicId): void {
 export function removeCharacter(characterId: CharacterId): void {
   unequipCharacter(characterId)
   useCharacterStore.getState().removeCharacter(characterId)
+  // Deleting the last character is deliberate, so the empty-save guard must not block it
+  if (!useCharacterStore.getState().characters.length) {
+    SaveState.permitEmptySave()
+  }
 }
 
 /**

@@ -1,42 +1,40 @@
-# About
+# Star Rail Optimizer
 
-Tools for optimizing your Honkai Star Rail builds, including the Character Optimizer and Relic Scorer.
+Find the best relics for your Honkai: Star Rail characters, and decide which ones to salvage. Everything runs in the browser and is stored there.
 
-### Optimizer https://fribbels.github.io/hsr-optimizer/
+- **Optimizer**: searches your relics for the best build for a character and team, on the GPU when available. It can start from the recommended stats and Prydwen's recommended sets.
+- **Characters**: your roster, with builds, scores and a DPS benchmark for each character.
+- **Relics**: every relic you own, with filters and a score per character.
+- **Salvager**: which relics to salvage, level or keep, when to stop leveling, and which domains to farm first.
+- **Showcase, Benchmarks, Calculators, Warps**: look up a player, generate benchmark builds, and plan stats and warps.
 
-![image](https://github.com/user-attachments/assets/fccde7c3-c2ec-4d26-bd94-ed36b6f4c231)
+## Getting your relics in
 
-### Relic scorer https://fribbels.github.io/hsr-optimizer/#showcase
+Scan your account with [Reliquary Archiver](https://github.com/IceDynamix/reliquary-archiver) and open the file on the Import page. The page lists the other options too.
 
-![image](https://github.com/user-attachments/assets/08729229-da7d-459f-b969-538b07672d50)
+## Running it
 
-### Relic organizer and recommendations
-
-<img width="1367" alt="image" src="https://github.com/fribbels/hsr-optimizer/assets/7908525/1274f519-7df7-413d-b97a-4f0e202d67fb">
-
-# Contact and development
-
-Please [open a GitHub issue](https://github.com/fribbels/hsr-optimizer/issues/new/choose) to report a bug or suggest a feature.
-If there's already an issue, please add your findings there.
-Wait for a maintainer to verify the bug or confirm the proposed change **before writing code**.
-We only accept pull requests from vouched contributors.
-
-For questions or general discussion, join us on [Discord](https://discord.gg/fribbels).
-See [CONTRIBUTING.md](https://github.com/fribbels/hsr-optimizer/blob/main/CONTRIBUTING.md) for full setup instructions.
+Needs Node 26 (see `.nvmrc`).
 
 ```
-git clone --filter=blob:none https://github.com/fribbels/hsr-optimizer.git
+npm install
+npm start
 ```
 
-# Credits
+| Command             | What it does                                    |
+| ------------------- | ----------------------------------------------- |
+| `npm run typecheck` | Rebuilds the translation types and checks types |
+| `npm run vitest`    | Unit tests                                      |
+| `npm run lint`      | Lint                                            |
+| `npm test`          | Browser tests                                   |
+| `npm run build`     | Production build in `dist`                      |
 
-Shout outs to:
+The recommended sets live in `src/lib/sets/recommendations/prydwenBuilds.ts`. They were collected from Prydwen's character guides by hand, so they need updating when new characters or guides come out.
 
-- All the code contributors that made this project possible! You guys are the best!
-- Floods - for adding i18n support, various features and maintenance
-- IceDynamix - for Reliquary Archiver and Estimated TBP
-- Emma - for Reliquary Archiver and live import
-- Dim - for providing the data files
-- Jingna Zhang - for UI design and direction
-- Kel-Z - for building & maintaining the relic scanner
-- Enka.Network - for the relic scorer API
+## Credits
+
+This is a modified version of [Fribbels' Star Rail Optimizer](https://github.com/fribbels/hsr-optimizer), used under the MIT license (see `LICENSE.md`). The optimizer, the scoring and the damage calculations are theirs and their contributors' work.
+
+Upstream credits: Floods (i18n, features and maintenance), IceDynamix (Reliquary Archiver and Estimated TBP), Emma (Reliquary Archiver and live import), Dim (data files), Jingna Zhang (UI design and direction), Kel-Z (relic scanner), Enka.Network (showcase API).
+
+Recommended sets come from [Prydwen](https://www.prydwen.gg/star-rail/). Honkai: Star Rail and its artwork belong to HoYoverse. This project isn't affiliated with any of them.

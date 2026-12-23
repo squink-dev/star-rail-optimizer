@@ -1,0 +1,38 @@
+.apply.apply {
+  flex: 1;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.options.options {
+  padding: 0 8px;
+  border-inline-start: 0;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.dropdown {
+  max-width: 360px;
+}
+
+.set {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icons {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  max-width: 140px;
+}
+
+.unchecked {
+  display: block;
+  width: 16px;
+}
+
+.source {
+  max-width: 300px;
+}

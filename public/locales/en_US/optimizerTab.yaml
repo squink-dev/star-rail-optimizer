@@ -7,7 +7,7 @@ ValidationMessages:
     MissingTarget: Missing optimization target fields
     MissingCharacter: Missing character fields
     MissingLightCone: Missing light cone fields
-    GPUNotAvailable: 'GPU acceleration is not available on this browser - only desktop Chrome and Opera are supported. If you are on a supported browser, report a bug to the Discord server'
+    GPUNotAvailable: 'GPU acceleration is not available on this browser - only desktop Chrome and Opera are supported. If you are on a supported browser, report a bug as a GitHub issue'
 CharacterSelector:
   Character: Character
   Lightcone: Light cone
@@ -525,6 +525,21 @@ Presets:
   StandardLabel: 'Standard $t(gameData:Characters.{{id}}.Name)'
   RecommendedPresets: Recommended presets
   PresetNotAvailable: Preset not available, please select another option
+RecommendedSets:
+  Button: Recommended sets
+  OptionsLabel: Choose recommended sets
+  Source:
+    PRYDWEN: 'Prydwen guide, updated {{date}}'
+    USER: Your own list from the salvager
+    OPTIMIZER: Sets the optimizer simulates for this character
+  FourPiece: 4-piece
+  TwoPiece: 2-piece mix
+  TwoPieceAny: Any two of these
+  Ornaments: Planar ornaments
+  MainStats: Main stats
+  ApplyMainStats: Use the guide's main stats
+  Clear: Clear sets
+  NoneAvailable: No recommended sets for this character yet
 CombatBuffs:
   ATK: ATK
   ATK_P: ATK %

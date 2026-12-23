@@ -4,13 +4,13 @@ import {
   Pill,
 } from '@mantine/core'
 import { IconTrash } from '@tabler/icons-react'
-import { PRYDWEN_SETS } from 'lib/relics/salvage/prydwenSets'
 import { groupCharacters } from 'lib/relics/salvage/salvageDemands'
+import { DemandGroup } from 'lib/relics/salvage/salvageTypes'
 import {
-  DemandGroup,
+  getPrydwenBuild,
+  resolveSetPreference,
   type SetPreference,
-} from 'lib/relics/salvage/salvageTypes'
-import { resolveSetPreference } from 'lib/relics/salvage/setPreferences'
+} from 'lib/sets/recommendations/setPreferences'
 import {
   SetsOrnamentsNames,
   SetsRelicsNames,
@@ -164,7 +164,7 @@ function SetsPanel() {
     )
   }
 
-  const prydwen = id ? PRYDWEN_SETS[id] ?? PRYDWEN_SETS[id.slice(0, 4) as CharacterId] : undefined
+  const prydwen = id ? getPrydwenBuild(id) : undefined
 
   return (
     <div className={`${classes.panel} ${classes.stack}`}>

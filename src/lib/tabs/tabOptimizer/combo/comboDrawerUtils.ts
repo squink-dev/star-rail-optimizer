@@ -19,6 +19,8 @@ import {
 
 // ─── Teammate Helpers ────────────────────────────────────────
 
+export type TeammateKey = 'comboTeammate0' | 'comboTeammate1' | 'comboTeammate2'
+
 export function getTeammateIndex(sourceKey: string) {
   if (sourceKey.includes('Teammate0')) return 0
   if (sourceKey.includes('Teammate1')) return 1
@@ -28,13 +30,6 @@ export function getTeammateIndex(sourceKey: string) {
 
 export function elementToDataKey(element: HTMLElement | SVGElement) {
   return element.getAttribute('data-key') ?? '{}' // Get the data-key attribute
-}
-
-export type TeammateKey = 'comboTeammate0' | 'comboTeammate1' | 'comboTeammate2'
-const TEAMMATE_KEY_LENGTH = 'comboTeammate0'.length
-
-export function extractTeammateKey(sourceKey: string): TeammateKey {
-  return sourceKey.substring(0, TEAMMATE_KEY_LENGTH) as TeammateKey
 }
 
 // ─── Activation Tree Walkers ─────────────────────────────────

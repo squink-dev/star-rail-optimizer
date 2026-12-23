@@ -42,11 +42,7 @@ import {
   type SimulationMetadata,
 } from 'types/metadata'
 
-import { Bronya } from 'lib/conditionals/character/1100/Bronya'
-import { Robin } from 'lib/conditionals/character/1300/Robin'
 import { PermansorTerrae } from 'lib/conditionals/character/1400/PermansorTerrae'
-import { ButTheBattleIsntOver } from 'lib/conditionals/lightcone/5star/ButTheBattleIsntOver'
-import { FlowingNightglow } from 'lib/conditionals/lightcone/5star/FlowingNightglow'
 import { SleepLikeTheDead } from 'lib/conditionals/lightcone/5star/SleepLikeTheDead'
 import { ThoughWorldsApart } from 'lib/conditionals/lightcone/5star/ThoughWorldsApart'
 import {
@@ -298,7 +294,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: false,
   parts: {
     [Parts.Body]: [
       Stats.CD,
@@ -361,15 +356,6 @@ const simulation = (): SimulationMetadata => ({
       lightConeSuperimposition: 1,
     },
   ],
-  leaderboardTeams: [
-    {
-      teammates: [
-        { characterId: Bronya.id, lightCones: [ButTheBattleIsntOver.id] },
-        { characterId: Robin.id, lightCones: [FlowingNightglow.id] },
-        { characterId: PermansorTerrae.id, lightCones: [ThoughWorldsApart.id] },
-      ],
-    },
-  ],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -414,7 +400,6 @@ const scoring = (): ScoringMetadata => ({
   sortOption: SortOption.ULT,
   hiddenColumns: [SortOption.DOT],
   simulation: simulation(),
-  eidolonImage: 4,
 })
 
 const display = {

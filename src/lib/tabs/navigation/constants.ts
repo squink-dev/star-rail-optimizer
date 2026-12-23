@@ -17,12 +17,10 @@ export type PageHash =
   | ''
   | '#main'
   | '#showcase'
-  | '#changelog'
   | '#warp'
   | '#benchmarks'
   | '#aha'
   | '#ehr'
-  | '#leaderboard'
   | '#webgpu'
   | '#metadata'
   | '#characters'
@@ -43,12 +41,10 @@ export enum AppPages {
   SALVAGER = 'SALVAGER',
   IMPORT = 'IMPORT',
 
-  CHANGELOG = 'CHANGELOG',
   SHOWCASE = 'SHOWCASE',
   WARP = 'WARP',
   BENCHMARKS = 'BENCHMARKS',
   CALCULATORS = 'CALCULATORS',
-  LEADERBOARD = 'LEADERBOARD',
 
   WEBGPU_TEST = 'WEBGPU_TEST',
   METADATA_TEST = 'METADATA_TEST',
@@ -56,7 +52,6 @@ export enum AppPages {
 
 export const PageToHash = {
   [AppPages.SHOWCASE]: '#showcase',
-  [AppPages.LEADERBOARD]: '#leaderboard',
   [AppPages.BENCHMARKS]: '#benchmarks',
   [AppPages.CALCULATORS]: CALCULATOR_PANEL_HASH[CalculatorPanel.AHA],
   [AppPages.WARP]: '#warp',
@@ -68,7 +63,6 @@ export const PageToHash = {
   [AppPages.IMPORT]: '#import',
 
   [AppPages.HOME]: '',
-  [AppPages.CHANGELOG]: '#changelog',
 
   [AppPages.WEBGPU_TEST]: '#webgpu',
   [AppPages.METADATA_TEST]: '#metadata',

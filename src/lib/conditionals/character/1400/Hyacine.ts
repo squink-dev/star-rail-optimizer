@@ -520,7 +520,6 @@ if (${wgslTrue(e >= 4 && r.e4CdBuff)}) {
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.CD,
@@ -594,20 +593,9 @@ const simulation = (): SimulationMetadata => ({
       lightConeSuperimposition: 1,
     },
   ],
-  leaderboardTeams: [
-    {
-      deprioritizeBuffs: true,
-      teammates: [
-        { characterId: Castorice.id, lightCones: [MakeFarewellsMoreBeautiful.id] },
-        { characterId: Evernight.id, lightCones: [ToEvernightsStars.id] },
-        { characterId: RobinSummeretto.id, lightCones: [RiseAndSing.id] },
-      ],
-    },
-  ],
 })
 
 const healSimulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [Stats.OHB],
     [Parts.Feet]: [Stats.SPD, Stats.HP_P],
@@ -621,11 +609,6 @@ const healSimulation = (): SimulationMetadata => ({
     Stats.RES,
     Stats.CD,
   ],
-  // Heals can't crit, so rank heal builds without the character's crit weights
-  prefilterWeights: {
-    [Stats.HP_P]: 1,
-    [Stats.RES]: 0.50,
-  },
   errRopeEidolon: 0,
   comboTurnAbilities: [
     NULL_TURN_ABILITY_NAME,
@@ -662,15 +645,6 @@ const healSimulation = (): SimulationMetadata => ({
     },
   ],
   deprioritizeBuffs: true,
-  leaderboardTeams: [
-    {
-      teammates: [
-        { characterId: Castorice.id, lightCones: [MakeFarewellsMoreBeautiful.id] },
-        { characterId: Evernight.id, lightCones: [ToEvernightsStars.id] },
-        { characterId: RobinSummeretto.id, lightCones: [RiseAndSing.id] },
-      ],
-    },
-  ],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -717,7 +691,6 @@ const scoring = (): ScoringMetadata => ({
   hiddenColumns: [SortOption.FUA, SortOption.DOT, SortOption.SKILL, SortOption.ULT],
   simulation: simulation(),
   healSimulation: healSimulation(),
-  eidolonImage: 4,
 })
 
 const display = {

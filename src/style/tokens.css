@@ -1,6 +1,7 @@
 :root {
   /* Font families */
-  --font-ui: system-ui, -apple-system, sans-serif;
+  /* Barlow is close to the narrow DIN-style sans the game uses. Other scripts fall back to the system font. */
+  --font-ui: 'Barlow', system-ui, -apple-system, sans-serif;
   --font-showcase: 'Maven Pro', sans-serif;
 
   /* Layers — elevation stack */
@@ -10,12 +11,12 @@
 
   /* Borders */
   --border-default: var(--mantine-color-dark-4);
-  --border-subtle: 1px solid rgba(255, 255, 255, 0.10);
+  --border-subtle: 1px solid rgba(236, 230, 216, 0.10);
 
   /* Text */
-  --text-primary: var(--mantine-color-dark-0);
-  --text-secondary: var(--mantine-color-dark-1);
-  --text-tertiary: var(--mantine-color-dark-2);
+  --text-primary: #ECE8DF;
+  --text-secondary: #B4B3B8;
+  --text-tertiary: #8D8F9B;
 
   /* Primary accent */
   --primary-light: var(--mantine-color-primary-2);
@@ -26,9 +27,8 @@
   --primary-light-alpha: var(--mantine-color-primary-light);
 
   /* Shadows */
-  --shadow-card: rgba(0, 0, 0, 0.25) 0px 0.0625em 0.0625em,
-                 rgba(0, 0, 0, 0.25) 0px 0.125em 0.5em,
-                 rgba(255, 255, 255, 0.15) 0px 0px 0px 1px inset;
+  --shadow-card: rgba(0, 0, 0, 0.22) 0px 2px 8px,
+                 rgba(236, 230, 216, 0.08) 0px 0px 0px 1px inset;
   --shadow-card-flat: rgba(0, 0, 0, 0.25) 0px 0.0625em 0.0625em,
                       rgba(0, 0, 0, 0.25) 0px 0.125em 0.5em;
 
@@ -37,9 +37,21 @@
   --radius-sm: 4px;
   --radius-md: 6px;
 
+  /* The game cuts one corner of a panel. Page-level panels only, never the cards inside them. */
+  --panel-bg: rgba(27, 31, 44, 0.86);
+  --radius-panel: 4px 22px 4px 4px;
+
+  /* Confirm buttons are pale with dark text, like the game's */
+  --confirm-bg: #E6E1D6;
+  --confirm-bg-hover: #FFFBF2;
+  --confirm-text: #1B1E29;
+
+  /* Active bonuses and good results */
+  --color-good: #7FDDB4;
+
   /* Fixed accent colors (not seed-derived) */
   --color-link: #91bfff;
-  --color-accent: #799ef4;
+  --color-accent: rgba(217, 184, 120, 0.45);
 
   /* Rarity card gradients */
   --rarity-5-start: #8A6700;

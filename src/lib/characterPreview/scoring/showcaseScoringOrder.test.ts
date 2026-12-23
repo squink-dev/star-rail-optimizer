@@ -126,27 +126,15 @@ describe('requested scoring mode precedence', () => {
       name: 'forceDebug wins over every explicit source',
       input: {
         forceDebug: true,
-        injectedScoringType: ScoringType.BUFFER_SCORE,
         buildScoringType: ScoringType.HEAL_SCORE,
         storedScoringType: ScoringType.DPS_SCORE,
       },
       expected: ScoringType.SUBSTAT_SCORE,
     },
     {
-      name: 'injected scoring wins over build and persisted selections',
-      input: {
-        forceDebug: false,
-        injectedScoringType: ScoringType.BUFFER_SCORE,
-        buildScoringType: ScoringType.HEAL_SCORE,
-        storedScoringType: ScoringType.DPS_SCORE,
-      },
-      expected: ScoringType.BUFFER_SCORE,
-    },
-    {
       name: 'build scoring wins over the persisted selection',
       input: {
         forceDebug: false,
-        injectedScoringType: undefined,
         buildScoringType: ScoringType.HEAL_SCORE,
         storedScoringType: ScoringType.DPS_SCORE,
       },
@@ -156,7 +144,6 @@ describe('requested scoring mode precedence', () => {
       name: 'the persisted selection wins when higher precedence sources are absent',
       input: {
         forceDebug: false,
-        injectedScoringType: undefined,
         buildScoringType: undefined,
         storedScoringType: ScoringType.DPS_SCORE,
       },

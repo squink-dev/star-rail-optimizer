@@ -1,20 +1,5 @@
-import { Flex } from '@mantine/core'
-import { PAGE_FEATURE_KEYS } from 'lib/constants/newFeatures'
 import { usePageViewport } from 'lib/layout/usePageViewport'
 import { useGlobalStore } from 'lib/stores/app/appStore'
-import { markFeatureSeen } from 'lib/stores/newFeatureStore'
-import { BenchmarksTab } from 'lib/tabs/tabBenchmarks/BenchmarksTab'
-import { CalculatorsTab } from 'lib/tabs/tabCalculators/CalculatorsTab'
-import { ChangelogTab } from 'lib/tabs/tabChangelog/ChangelogTab'
-import { CharacterTab } from 'lib/tabs/tabCharacters/CharacterTab'
-import { HomeTab } from 'lib/tabs/tabHome/HomeTab'
-import { ImportTab } from 'lib/tabs/tabImport/ImportTab'
-import { LeaderboardTab } from 'lib/tabs/tabLeaderboard/LeaderboardTab'
-import { OptimizerTab } from 'lib/tabs/tabOptimizer/OptimizerTab'
-import { RelicsTab } from 'lib/tabs/tabRelics/RelicsTab'
-import { SalvagerTab } from 'lib/tabs/tabSalvager/SalvagerTab'
-import { ShowcaseTab } from 'lib/tabs/tabShowcase/ShowcaseTab'
-import { WarpCalculatorTab } from 'lib/tabs/tabWarp/WarpCalculatorTab'
 
 import {
   TabVisibilityContext,
@@ -27,7 +12,8 @@ import {
 } from 'lib/tabs/navigation/constants'
 import { useHashNavigation } from 'lib/tabs/navigation/useHashNavigation'
 import { workerPool } from 'lib/worker/workerPool'
-import React, {
+import {
+  type ComponentType,
   lazy,
   type ReactElement,
   startTransition,
@@ -43,45 +29,34 @@ import {
 } from 'react-error-boundary'
 import { useShallow } from 'zustand/react/shallow'
 
-const MetadataTab = lazy(() => import('lib/tabs/tabMetadata/MetadataTab').then((m) => ({ default: m.MetadataTab })))
-const WebgpuTab = lazy(() => import('lib/tabs/tabWebgpu/WebgpuTab').then((m) => ({ default: m.WebgpuTab })))
-
 const defaultErrorRender = ({ error }: FallbackProps) => <div>Something went wrong: {error instanceof Error ? error.message : String(error)}</div>
 
-const TAB_COMPONENTS: [AppPages, React.ComponentType][] = [
-  [AppPages.HOME, HomeTab],
-  [AppPages.OPTIMIZER, OptimizerTab],
-  [AppPages.CHARACTERS, CharacterTab],
-  [AppPages.RELICS, RelicsTab],
-  [AppPages.SALVAGER, SalvagerTab],
-  [AppPages.IMPORT, ImportTab],
-  [AppPages.SHOWCASE, ShowcaseTab],
-  [AppPages.WARP, WarpCalculatorTab],
-  [AppPages.BENCHMARKS, BenchmarksTab],
-  [AppPages.CALCULATORS, CalculatorsTab],
-  [AppPages.LEADERBOARD, LeaderboardTab],
-  [AppPages.CHANGELOG, ChangelogTab],
-  [AppPages.WEBGPU_TEST, WebgpuTab],
-  [AppPages.METADATA_TEST, MetadataTab],
-]
+const PAGE_IMPORTS: Record<AppPages, () => Promise<ComponentType>> = {
+  [AppPages.HOME]: () => import('lib/tabs/tabHome/HomeTab').then((m) => m.HomeTab),
+  [AppPages.OPTIMIZER]: () => import('lib/tabs/tabOptimizer/OptimizerTab').then((m) => m.OptimizerTab),
+  [AppPages.CHARACTERS]: () => import('lib/tabs/tabCharacters/CharacterTab').then((m) => m.CharacterTab),
+  [AppPages.RELICS]: () => import('lib/tabs/tabRelics/RelicsTab').then((m) => m.RelicsTab),
+  [AppPages.SALVAGER]: () => import('lib/tabs/tabSalvager/SalvagerTab').then((m) => m.SalvagerTab),
+  [AppPages.IMPORT]: () => import('lib/tabs/tabImport/ImportTab').then((m) => m.ImportTab),
+  [AppPages.SHOWCASE]: () => import('lib/tabs/tabShowcase/ShowcaseTab').then((m) => m.ShowcaseTab),
+  [AppPages.WARP]: () => import('lib/tabs/tabWarp/WarpCalculatorTab').then((m) => m.WarpCalculatorTab),
+  [AppPages.BENCHMARKS]: () => import('lib/tabs/tabBenchmarks/BenchmarksTab').then((m) => m.BenchmarksTab),
+  [AppPages.CALCULATORS]: () => import('lib/tabs/tabCalculators/CalculatorsTab').then((m) => m.CalculatorsTab),
+  [AppPages.WEBGPU_TEST]: () => import('lib/tabs/tabWebgpu/WebgpuTab').then((m) => m.WebgpuTab),
+  [AppPages.METADATA_TEST]: () => import('lib/tabs/tabMetadata/MetadataTab').then((m) => m.MetadataTab),
+}
 
-// Mount priority: active tab is instant, then stagger one per frame in this order.
-// URL-reachable tabs first, then internal tabs, then dev/test tabs last.
-const MOUNT_PRIORITY: AppPages[] = [
-  AppPages.SHOWCASE,
-  AppPages.OPTIMIZER,
-  AppPages.HOME,
-  AppPages.WARP,
-  AppPages.BENCHMARKS,
-  AppPages.CALCULATORS,
-  AppPages.LEADERBOARD,
-  AppPages.CHANGELOG,
-  AppPages.CHARACTERS,
-  AppPages.RELICS,
-  AppPages.SALVAGER,
-  AppPages.IMPORT,
-  // WEBGPU_TEST and METADATA_TEST are dev-only: lazy-loaded and mounted only on navigate
-]
+const PAGES = Object.keys(PAGE_IMPORTS) as AppPages[]
+
+// One element per page, created once so a re-render of Tabs never re-renders the pages
+const PAGE_ELEMENTS = Object.fromEntries(PAGES.map((page) => {
+  const Page = lazy(() => PAGE_IMPORTS[page]().then((component) => ({ default: component })))
+  return [page, <Page key={page} />]
+})) as Record<AppPages, ReactElement>
+
+/** Fetched while the browser is idle, so the first visit does not wait on the network. The pages themselves mount on that visit. */
+const PRELOADED_PAGES = [AppPages.OPTIMIZER, AppPages.CHARACTERS, AppPages.RELICS, AppPages.SALVAGER]
+const PRELOAD_DELAY_MS = 1500
 
 let optimizerInitialized = false
 
@@ -102,19 +77,10 @@ const Tabs = () => {
 
   useHashNavigation(setActivePage)
 
-  // Create all element descriptions once (stable references, but not mounted until included in tree)
-  const tabElements = React.useMemo(
-    () => new Map(TAB_COMPONENTS.map(([key, Component]) => [key, <Component key={key} />] as const)),
-    [],
-  )
-
-  // Start with only the active tab mounted. Remaining tabs mount one-at-a-time in priority order
-  // with a delay between each to keep the main thread responsive.
+  // Pages mount on their first visit, then stay mounted so they keep their state
   const [mountedTabs, setMountedTabs] = useState<Set<AppPages>>(() => new Set([activeKey]))
 
-  // Keep the previous tab visible while an unmounted tab is being prepared.
-  // Without this, switching to a tab that hasn't been stagger-mounted yet
-  // shows a blank page until the useEffect adds it to mountedTabs.
+  // Keep the previous page visible while a page is being loaded for the first time
   const fallbackKeyRef = useRef<AppPages | null>(null)
   const newTabMounted = mountedTabs.has(activeKey)
   if (newTabMounted) {
@@ -125,9 +91,7 @@ const Tabs = () => {
   }
   const fallbackKey = fallbackKeyRef.current
 
-  // Mount any tab the user navigates to, even if the stagger hasn't reached it yet.
-  // Wrapped in startTransition so React can yield during heavy first-mount work,
-  // allowing the browser to paint the fallback tab instead of freezing.
+  // The transition lets React yield during a heavy first mount, so the previous page stays painted instead of freezing
   useEffect(() => {
     startTransition(() => {
       setMountedTabs((prev) => {
@@ -136,13 +100,8 @@ const Tabs = () => {
       })
     })
 
-    const featureKey = PAGE_FEATURE_KEYS[activeKey]
-    if (featureKey) {
-      markFeatureSeen(featureKey)
-    }
-
     if (activeKey === AppPages.OPTIMIZER && !optimizerInitialized) {
-      // Only kick off the workers on the first load of OptimizerTab. Skips this for scorer-only users.
+      // Only start the workers when the optimizer is first opened
       optimizerInitialized = true
       workerPool.initialize()
     }
@@ -150,36 +109,20 @@ const Tabs = () => {
   }, [activeKey])
 
   useEffect(() => {
-    const queue = MOUNT_PRIORITY.filter((page) => page !== activeKey)
-    let i = 0
-    let timerId: ReturnType<typeof setTimeout>
-
-    function mountNext() {
-      if (i < queue.length) {
-        // Capture before i++: transition updaters can run later, after i has advanced
-        const page = queue[i]
-        startTransition(() => {
-          setMountedTabs((prev) => new Set(prev).add(page))
-        })
-        i++
-        // Space out mounts so the browser stays responsive between heavy tabs
-        timerId = setTimeout(mountNext, 100)
-      }
-    }
-
-    // Start staggering after the active tab has had time to fully paint
-    timerId = setTimeout(mountNext, 100)
+    const timerId = setTimeout(() => {
+      for (const page of PRELOADED_PAGES) void PAGE_IMPORTS[page]()
+    }, PRELOAD_DELAY_MS)
     return () => clearTimeout(timerId)
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
-    <Flex justify='space-around' w='100%' data-active-tab={activeKey}>
-      {TAB_COMPONENTS.map(([tabKey]) => (
-        <TabRenderer key={tabKey} activeKey={activeKey} fallbackKey={fallbackKey} tabKey={tabKey}>
-          {mountedTabs.has(tabKey) ? tabElements.get(tabKey)! : null}
+    <div style={{ display: 'flex', width: '100%' }} data-active-tab={activeKey}>
+      {PAGES.map((page) => (
+        <TabRenderer key={page} activeKey={activeKey} fallbackKey={fallbackKey} tabKey={page}>
+          {mountedTabs.has(page) ? PAGE_ELEMENTS[page] : null}
         </TabRenderer>
       ))}
-    </Flex>
+    </div>
   )
 }
 

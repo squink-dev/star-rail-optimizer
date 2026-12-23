@@ -4,8 +4,8 @@ import {
   type RelicSalvagerSession,
   type SalvageDemand,
 } from 'lib/relics/salvage/salvageTypes'
-import { resolveSetPreference } from 'lib/relics/salvage/setPreferences'
 import type { ScorerMetadata } from 'lib/relics/scoring/types'
+import { resolveSetPreference } from 'lib/sets/recommendations/setPreferences'
 import type {
   Character,
   CharacterId,

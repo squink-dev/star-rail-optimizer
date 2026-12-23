@@ -202,28 +202,3 @@ export const useDebugVisualConfigStore = create<DebugVisualConfigStore>((set) =>
   setTextShadow: (v) => set({ textShadow: v }),
   applyPreset: (preset) => set(preset),
 }))
-
-export function getDebugVisualConfig(): DebugVisualConfig {
-  const s = useDebugVisualConfigStore.getState()
-  return {
-    portraitBlur: s.portraitBlur,
-    portraitBrightness: s.portraitBrightness,
-    portraitSaturate: s.portraitSaturate,
-    portraitContrast: s.portraitContrast,
-    cardBgAlpha: s.cardBgAlpha,
-    debugMaxC: s.debugMaxC,
-    debugMinC: s.debugMinC,
-    debugChromaScale: s.debugChromaScale,
-    debugTargetL: s.debugTargetL,
-    debugMinL: s.debugMinL,
-    debugMaxL: s.debugMaxL,
-    blendMode: s.blendMode,
-    shadowX: s.shadowX,
-    shadowY: s.shadowY,
-    shadowBlur: s.shadowBlur,
-    shadowOpacity: s.shadowOpacity,
-    insetBlur: s.insetBlur,
-    insetOpacity: s.insetOpacity,
-    textShadow: s.textShadow,
-  }
-}

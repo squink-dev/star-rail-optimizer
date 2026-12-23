@@ -2,9 +2,6 @@ import {
   ashblazingMulti,
   single,
 } from 'lib/conditionals/ashblazingCompute'
-import { Aventurine } from 'lib/conditionals/character/1300/Aventurine'
-import { Robin } from 'lib/conditionals/character/1300/Robin'
-import { Cipher } from 'lib/conditionals/character/1400/Cipher'
 import { ASHBLAZING_ATK_STACK } from 'lib/conditionals/conditionalConstants'
 import {
   boostAshblazingAtkContainer,
@@ -18,9 +15,6 @@ import {
 } from 'lib/conditionals/conditionalUtils'
 import { HitDefinitionBuilder } from 'lib/conditionals/hitDefinitionBuilder'
 import { BaptismOfPureThought } from 'lib/conditionals/lightcone/5star/BaptismOfPureThought'
-import { FlowingNightglow } from 'lib/conditionals/lightcone/5star/FlowingNightglow'
-import { InherentlyUnjustDestiny } from 'lib/conditionals/lightcone/5star/InherentlyUnjustDestiny'
-import { LiesAflutterInTheWind } from 'lib/conditionals/lightcone/5star/LiesAflutterInTheWind'
 import {
   Parts,
   Sets,
@@ -225,7 +219,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.CR,
@@ -293,22 +286,6 @@ const simulation = (): SimulationMetadata => ({
       lightConeSuperimposition: 1,
     },
   ],
-  leaderboardTeams: [
-    {
-      teammates: [
-        { characterId: Cipher.id, lightCones: [LiesAflutterInTheWind.id] },
-        { characterId: Robin.id, lightCones: [FlowingNightglow.id] },
-        { characterId: Aventurine.id, lightCones: [InherentlyUnjustDestiny.id] },
-      ],
-    },
-    {
-      teammates: [
-        { characterId: MortenaxBlade.id, lightCones: [MortenaxBlade.defaultLightCone] },
-        { characterId: SparkleB1.id, lightCones: [SparkleB1.defaultLightCone, DanceDanceDance.id] },
-        { characterId: Hyacine.id, lightCones: [Hyacine.defaultLightCone] },
-      ],
-    },
-  ],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -356,7 +333,6 @@ const scoring = (): ScoringMetadata => ({
     SortOption.DOT,
   ],
   simulation: simulation(),
-  eidolonImage: 3,
 })
 
 const display = {

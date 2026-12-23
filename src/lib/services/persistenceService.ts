@@ -7,11 +7,6 @@ import {
   DefaultSettingOptions,
   SettingOptions,
 } from 'lib/constants/settingsConstants'
-import {
-  OpenCloseIDs,
-  setClose,
-  setOpen,
-} from 'lib/hooks/useOpenClose'
 import { buffedCharacters } from 'lib/importer/kelzFormatParser'
 import { Message } from 'lib/interactions/message'
 import { getDefaultForm } from 'lib/optimization/defaultForm'
@@ -21,6 +16,7 @@ import {
   findRelicMatch,
   hashRelic,
   partialHashRelic,
+  samePreviewSubstats,
 } from 'lib/relics/relicUtils'
 import { normalizeSalvagerSession } from 'lib/relics/salvage/salvagerSession'
 import { migrateBuild } from 'lib/services/buildMigration'
@@ -40,7 +36,6 @@ import {
   getCharacters,
   useCharacterStore,
 } from 'lib/stores/character/characterStore'
-import { useNewFeatureStore } from 'lib/stores/newFeatureStore'
 import { useOptimizerDisplayStore } from 'lib/stores/optimizerUI/useOptimizerDisplayStore'
 import {
   getRelicById,
@@ -58,6 +53,7 @@ import { useShowcaseTabStore } from 'lib/tabs/tabShowcase/useShowcaseTabStore'
 import { useWarpCalculatorStore } from 'lib/tabs/tabWarp/useWarpCalculatorStore'
 import { normalizeWarpRequest } from 'lib/tabs/tabWarp/warpCalculatorController'
 import { tNs } from 'lib/utils/i18nUtils'
+import { uuid } from 'lib/utils/miscUtils'
 import type {
   Build,
   Character,
@@ -103,8 +99,6 @@ export function loadSaveData(saveData: HsrOptimizerSaveFormat, autosave = true, 
   if (saveData.completedMigrations) {
     useGlobalStore.getState().setCompletedMigrations(saveData.completedMigrations)
   }
-
-  useNewFeatureStore.getState().setSeenFeatures(new Set(saveData.seenFeatures ?? []))
 
   const migratedOverrides = migrateSilverWolfLv999EvanesciaMainStats(
     saveData.scoringMetadataOverrides ?? {},
@@ -178,13 +172,6 @@ export function loadSaveData(saveData: HsrOptimizerSaveFormat, autosave = true, 
       overriddenSavedSessionDefaults.relicSalvager = normalizeSalvagerSession(session.relicSalvager, (id) => !!dbCharacters[id])
 
       useGlobalStore.getState().setSavedSession(overriddenSavedSessionDefaults)
-
-      // Restore sidebar collapsed state
-      if (overriddenSavedSessionDefaults.sidebarCollapsed) {
-        setClose(OpenCloseIDs.MENU_SIDEBAR)
-      } else {
-        setOpen(OpenCloseIDs.MENU_SIDEBAR)
-      }
     }
 
     if (saveData.savedSession.showcaseTab) { // Set showcase tab state
@@ -233,12 +220,19 @@ export function loadSaveData(saveData: HsrOptimizerSaveFormat, autosave = true, 
   }
 }
 
+// A backup chosen by the user may be empty on purpose, so the next save is allowed to wipe
+export function loadSaveFile(saveData: HsrOptimizerSaveFormat): void {
+  loadSaveData(saveData, false)
+  if (!saveData.characters.length || !saveData.relics.length) {
+    SaveState.permitEmptySave()
+  }
+}
+
 export function resetAll(): void {
   const saveFormat: HsrOptimizerSaveFormat = {
     relics: [],
     characters: [],
     scoringMetadataOverrides: {},
-    seenFeatures: Array.from(useNewFeatureStore.getState().seenFeatures),
   }
   SaveState.permitEmptySave()
   loadSaveData(saveFormat)
@@ -261,13 +255,12 @@ export function mergeRelics(newRelics: Relic[], newCharacters: ImportedCharacter
 
   const characters = [...getCharacters()]
 
-  // Generate a hash of existing relics for easy lookup (array per hash to handle collisions)
-  const oldRelicHashes: Record<string, Relic[]> = {}
-  for (const oldRelic of oldRelics) {
-    const hash = hashRelic(oldRelic)
-    if (!oldRelicHashes[hash]) oldRelicHashes[hash] = []
-    oldRelicHashes[hash].push(oldRelic)
-  }
+  const matches = matchStoredRelics(newRelics, oldRelics)
+  // Ids held after the merge by relics that were already stored
+  const matchedRelicIds = new Set(newRelics.flatMap((newRelic, i) => {
+    const match = matches[i]
+    return match ? [newRelic.verified ? newRelic.id : match.id] : []
+  }))
 
   // Track relic ID changes for updating references
   const relicIdMapping: Record<string, string> = {} // oldId -> newId
@@ -277,12 +270,8 @@ export function mergeRelics(newRelics: Relic[], newCharacters: ImportedCharacter
   if (newRelics.length === 0) {
     replacementRelics = oldRelics
   }
-  for (let newRelic of newRelics) {
-    const hash = hashRelic(newRelic)
-
-    // Compare new relic hashes to old relic hashes
-    const candidates = oldRelicHashes[hash]
-    let found = candidates?.shift()
+  for (let [i, newRelic] of newRelics.entries()) {
+    let found = matches[i]
     let stableRelicId: string
     if (found) {
       if (newRelic.verified) {
@@ -302,6 +291,11 @@ export function mergeRelics(newRelics: Relic[], newCharacters: ImportedCharacter
         }
       }
 
+      // Unverified matches keep their id and speed stats, but take the scanned preview
+      if (!newRelic.verified && newRelic.previewSubstats?.length) {
+        found = { ...found, previewSubstats: newRelic.previewSubstats }
+      }
+
       // A rescan can change flags without changing the stats used to match the relic.
       const locked = newRelic.locked ?? found.locked
       const discarded = newRelic.discarded ?? found.discarded
@@ -319,10 +313,11 @@ export function mergeRelics(newRelics: Relic[], newCharacters: ImportedCharacter
 
       replacementRelics.push(found)
       stableRelicId = found.id
-      // shift() already consumed the match; clean up empty buckets
-      if (!candidates?.length) delete oldRelicHashes[hash]
     } else {
-      // No match found - save the new relic
+      // No match found - save the new relic. Scan-order ids (relic_N) can repeat a stored relic's id
+      if (matchedRelicIds.has(newRelic.id)) {
+        newRelic = { ...newRelic, id: uuid() }
+      }
       stableRelicId = newRelic.id
       replacementRelics.push(newRelic)
     }
@@ -500,6 +495,36 @@ export function mergePartialRelics(newRelics: Relic[] = [], sourceCharacters: { 
 }
 
 // ─── Helpers (internal) ────────────────────────────────────────
+
+/*
+ * Pairs each scanned relic with a stored one of the same hash. The hash ignores preview substats, so
+ * the strongest evidence is matched first to keep otherwise identical relics from swapping.
+ */
+function matchStoredRelics(newRelics: Relic[], oldRelics: Relic[]): (Relic | undefined)[] {
+  const oldRelicHashes: Record<string, Relic[]> = {}
+  for (const oldRelic of oldRelics) {
+    ;(oldRelicHashes[hashRelic(oldRelic)] ??= []).push(oldRelic)
+  }
+
+  const tiers: ((newRelic: Relic, oldRelic: Relic) => boolean)[] = [
+    (newRelic, oldRelic) => !!newRelic.verified && newRelic.id === oldRelic.id,
+    samePreviewSubstats,
+    // Stored before previews existed
+    (_, oldRelic) => !oldRelic.previewSubstats?.length,
+    () => true,
+  ]
+  const hashes = newRelics.map(hashRelic)
+  const matches: (Relic | undefined)[] = newRelics.map(() => undefined)
+  for (const tier of tiers) {
+    newRelics.forEach((newRelic, i) => {
+      if (matches[i]) return
+      const candidates = oldRelicHashes[hashes[i]]
+      const index = candidates?.findIndex((oldRelic) => tier(newRelic, oldRelic)) ?? -1
+      if (index >= 0) matches[i] = candidates.splice(index, 1)[0]
+    })
+  }
+  return matches
+}
 
 function countEquippedRelics(character: Character): number {
   return Object.values(character.equipped).filter((relicId) => !!relicId).length

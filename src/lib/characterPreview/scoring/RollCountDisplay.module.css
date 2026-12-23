@@ -16,8 +16,3 @@
   font-size: calc(1em - 1px);
   opacity: 0.3;
 }
-
-.leaderboard .slash,
-.leaderboard .total {
-  opacity: 0.35;
-}

@@ -4,14 +4,11 @@ import {
   single,
 } from 'lib/conditionals/ashblazingCompute'
 import { HuohuoB1 } from 'lib/conditionals/character/1200/HuohuoB1'
-import { Tingyun } from 'lib/conditionals/character/1200/Tingyun'
-import { Sunday } from 'lib/conditionals/character/1300/Sunday'
 import {
   Gilgamesh,
   gilgameshActionExists,
   gilgameshFuaSaberUltBoost,
 } from 'lib/conditionals/character/1500/Gilgamesh'
-import { MortenaxBlade } from 'lib/conditionals/character/1500/MortenaxBlade'
 import { RobinSummeretto } from 'lib/conditionals/character/1500/RobinSummeretto'
 import {
   boostUltAshblazingAtk,
@@ -26,8 +23,6 @@ import {
   uniqueAbility,
 } from 'lib/conditionals/conditionalUtils'
 import { HitDefinitionBuilder } from 'lib/conditionals/hitDefinitionBuilder'
-import { DanceDanceDance } from 'lib/conditionals/lightcone/4star/DanceDanceDance'
-import { AGroundedAscent } from 'lib/conditionals/lightcone/5star/AGroundedAscent'
 import { AThanklessCoronation } from 'lib/conditionals/lightcone/5star/AThanklessCoronation'
 import { NightOfFright } from 'lib/conditionals/lightcone/5star/NightOfFright'
 import {
@@ -354,7 +349,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.CR,
@@ -418,22 +412,6 @@ const simulation = (): SimulationMetadata => ({
       lightConeSuperimposition: 1,
     },
   ],
-  leaderboardTeams: [
-    {
-      teammates: [
-        { characterId: Sunday.id, lightCones: [AGroundedAscent.id] },
-        { characterId: Tingyun.id, lightCones: [DanceDanceDance.id] },
-        { characterId: HuohuoB1.id, lightCones: [NightOfFright.id] },
-      ],
-    },
-    {
-      teammates: [
-        { characterId: MortenaxBlade.id, lightCones: [MortenaxBlade.defaultLightCone] },
-        { characterId: Gilgamesh.id, lightCones: [Gilgamesh.defaultLightCone] },
-        { characterId: HuohuoB1.id, lightCones: [NightOfFright.id] },
-      ],
-    },
-  ],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -480,7 +458,6 @@ const scoring = (): ScoringMetadata => ({
     SortOption.DOT,
   ],
   simulation: simulation(),
-  eidolonImage: 4,
 })
 
 const display = {

@@ -45,7 +45,7 @@ PityCounter:
   Guaranteed: Guaranteed
 TotalAvailable: "Total warps available:"
 SectionTitles:
-  Planner: Warp Planner
+  Guide: How the warp planner works
   Results: Results
   Settings: Settings
   Character: Character

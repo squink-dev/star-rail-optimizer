@@ -12,11 +12,9 @@ export enum OpenCloseIDs {
   ENEMY_DRAWER = 'ENEMY_DRAWER',
   ZERO_RESULTS_MODAL = 'ZERO_RESULTS_MODAL',
   ZERO_PERMS_MODAL = 'ZERO_PERMS_MODAL',
-  MENU_SIDEBAR = 'MENU_SIDEBAR',
   SCORING_MODAL = 'SCORING_MODAL',
   SWITCH_RELICS_MODAL = 'SWITCH_RELICS_MODAL',
   RELIC_SET_FILTER_MODAL = 'RELIC_SET_FILTER_MODAL',
-  CHANGELOG_MODAL = 'CHANGELOG_MODAL',
 }
 
 interface OpenCloseStates {
@@ -68,9 +66,7 @@ export function setClose(id: OpenCloseIDs) {
 }
 
 const openCloseStore = create<OpenCloseStates>((set) => ({
-  state: {
-    [OpenCloseIDs.MENU_SIDEBAR]: true,
-  } as Record<OpenCloseIDs, boolean>,
+  state: {} as Record<OpenCloseIDs, boolean>,
   setIsOpen: (id: OpenCloseIDs, isOpen: boolean) =>
     set((state) => ({
       state: {

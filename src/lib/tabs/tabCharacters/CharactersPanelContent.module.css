@@ -1,0 +1,26 @@
+.empty {
+  max-width: 480px;
+  padding: 24px;
+  background: var(--panel-bg);
+  border: var(--border-subtle);
+  border-radius: var(--radius-panel);
+}
+
+.empty h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.empty p {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

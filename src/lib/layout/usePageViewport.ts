@@ -4,9 +4,8 @@ import { useLayoutEffect } from 'react'
 // Pages with phone layouts. Phones lay these out at the device width.
 const PHONE_LAYOUT_PAGES: ReadonlySet<AppPages> = new Set([
   AppPages.HOME,
-  AppPages.CHANGELOG,
+  AppPages.IMPORT,
   AppPages.SHOWCASE,
-  AppPages.LEADERBOARD,
   AppPages.WARP,
 ])
 

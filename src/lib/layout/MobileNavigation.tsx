@@ -2,10 +2,7 @@ import {
   ActionIcon,
   Drawer,
 } from '@mantine/core'
-import {
-  IconArrowUpRight,
-  IconMenu2,
-} from '@tabler/icons-react'
+import { IconMenu2 } from '@tabler/icons-react'
 import classes from 'lib/layout/MobileNavigation.module.css'
 import {
   type NavGroup,
@@ -55,7 +52,7 @@ export function MobileNavigation() {
         classNames={{ content: classes.sheet, header: classes.heading, title: classes.title, body: classes.body }}
       >
         <nav aria-label={title}>
-          {groups.map((group) => <NavigationGroup key={group.label} group={group} activeKey={activeKey} onSelect={select} onLeave={() => setOpened(false)} />)}
+          {groups.map((group) => <NavigationGroup key={group.key} group={group} activeKey={activeKey} onSelect={select} />)}
         </nav>
       </Drawer>
     </>
@@ -66,8 +63,6 @@ type NavigationTargetProps = {
   activeKey: AppPages,
   /** Runs the item's action (switching page, or opening a drawer) once the sheet has finished closing. */
   onSelect: (item: NavItem) => void,
-  /** Closes the sheet as an external link opens in a new tab. */
-  onLeave: () => void,
 }
 
 function NavigationGroup({ group, ...targetProps }: NavigationTargetProps & { group: NavGroup }) {
@@ -81,26 +76,11 @@ function NavigationGroup({ group, ...targetProps }: NavigationTargetProps & { gr
   )
 }
 
-function NavigationItem({ item, activeKey, onSelect, onLeave }: NavigationTargetProps & { item: NavItem }) {
-  const content = (
-    <>
-      <span className={classes.icon}>{item.icon}</span>
-      <span>{item.label}</span>
-    </>
-  )
-
-  if (item.href) {
-    return (
-      <a className={classes.item} href={item.href} target='_blank' rel='noopener noreferrer' onClick={onLeave}>
-        {content}
-        <IconArrowUpRight size={13} className={classes.external} />
-      </a>
-    )
-  }
-
+function NavigationItem({ item, activeKey, onSelect }: NavigationTargetProps & { item: NavItem }) {
   return (
     <button type='button' className={classes.item} aria-current={item.key === activeKey ? 'page' : undefined} onClick={() => onSelect(item)}>
-      {content}
+      <span className={classes.icon}>{item.icon}</span>
+      <span>{item.label}</span>
     </button>
   )
 }

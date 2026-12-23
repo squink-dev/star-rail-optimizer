@@ -362,7 +362,6 @@ if (ehrValue >= 0.75 && stateValue == 0) {
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.ATK_P,
@@ -437,16 +436,6 @@ const simulation = (): SimulationMetadata => ({
       lightConeSuperimposition: 1,
     },
   ],
-  leaderboardTeams: [
-    {
-      deprioritizeBuffs: true,
-      teammates: [
-        { characterId: BlackSwanB1.id, lightCones: [ReforgedRemembrance.id] },
-        { characterId: Hysilens.id, lightCones: [WhyDoesTheOceanSing.id] },
-        { characterId: HuohuoB1.id, lightCones: [NightOfFright.id] },
-      ],
-    },
-  ],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -491,7 +480,6 @@ const scoring = (): ScoringMetadata => ({
   sortOption: SortOption.DOT,
   hiddenColumns: [],
   simulation: simulation(),
-  eidolonImage: 4,
 })
 
 const display = {

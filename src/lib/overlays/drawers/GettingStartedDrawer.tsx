@@ -1,21 +1,36 @@
 import {
   Button,
   Drawer,
-  Flex,
 } from '@mantine/core'
 import { modals } from '@mantine/modals'
-import { IconFileImport } from '@tabler/icons-react'
+import {
+  IconExternalLink,
+  IconFileImport,
+} from '@tabler/icons-react'
 import sampleSave from 'data/sample-save.json' with { type: 'json' }
 import {
   OpenCloseIDs,
   useOpenClose,
 } from 'lib/hooks/useOpenClose'
 import { Message } from 'lib/interactions/message'
+import classes from 'lib/overlays/drawers/GettingStartedDrawer.module.css'
 import * as persistenceService from 'lib/services/persistenceService'
 import { SaveState } from 'lib/state/saveState'
-import { ColorizedLinkWithIcon } from 'lib/ui/ColorizedLink'
-import { useTranslation } from 'react-i18next'
+import {
+  Trans,
+  useTranslation,
+} from 'react-i18next'
 import { type HsrOptimizerSaveFormat } from 'types/store'
+
+const GUIDES_URL = 'https://github.com/fribbels/hsr-optimizer/blob/main/docs/guides/en'
+const GUIDES = [
+  { key: 'Optimizer', file: 'optimizer' },
+  { key: 'Relics', file: 'relics-tab' },
+  { key: 'StatScore', file: 'stat-score' },
+  { key: 'DpsScore', file: 'dps-score' },
+  { key: 'Rotations', file: 'advanced-rotations' },
+  { key: 'Troubleshooting', file: 'troubleshooting' },
+] as const
 
 export function GettingStartedDrawer() {
   const { t } = useTranslation('getStartedTab')
@@ -23,49 +38,63 @@ export function GettingStartedDrawer() {
 
   const { close: closeBeginnerDrawer, isOpen: isOpenBeginnerDrawer } = useOpenClose(OpenCloseIDs.GETTING_STARTED_DRAWER)
 
-  function tryItOutClicked() {
+  function loadSample() {
     // Manually save for test files
     persistenceService.loadSaveData(JSON.parse(JSON.stringify(sampleSave)) as HsrOptimizerSaveFormat, false)
     SaveState.save()
-    Message.success(t($ => $.TryOut.SuccessMessage)) // 'Successfully loaded data'
+    Message.success(t(($) => $.Sample.Loaded) /* Sample data loaded */)
   }
 
   return (
     <Drawer
-      title={t($ => $.TryOut.Header)} /* 'Try it out!' */
+      title={t(($) => $.Title)} /* Help */
       position='right'
       onClose={closeBeginnerDrawer}
       opened={isOpenBeginnerDrawer}
-      size={250}
+      size={360}
     >
       {isOpenBeginnerDrawer && (
-        <Flex direction='column' gap={20}>
-          <ColorizedLinkWithIcon
-            text={t($ => $.TryOut.DocumentationTitle) /* See full guide */}
-            linkIcon={true}
-            url='https://github.com/fribbels/hsr-optimizer/blob/main/docs/guides/en/optimizer.md'
-          />
+        <div className={classes.help}>
+          <section>
+            <h3>{t(($) => $.Guides.Title) /* Guides */}</h3>
+            <ul>
+              {GUIDES.map(({ key, file }) => (
+                <li key={key}>
+                  <a href={`${GUIDES_URL}/${file}.md`} target='_blank' rel='noreferrer'>
+                    {t(($) => $.Guides[key])}
+                    <IconExternalLink size={15} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-          <Button
-            leftSection={<IconFileImport size={16} />}
-            style={{ width: 200 }}
-            onClick={() =>
-              modals.openConfirmModal({
-                title: tCommon(($) => $.Confirm),
-                children: (
-                  <Flex style={{ whiteSpace: 'preserve-breaks', textAlign: 'center' }}>
-                    {t($ => $.TryOut.description)}
-                  </Flex>
-                ),
-                labels: { confirm: tCommon(($) => $.Yes), cancel: tCommon(($) => $.Cancel) },
-                centered: true,
-                onConfirm: tryItOutClicked,
-              })}
-          >
-            {t($ => $.TryOut.ButtonText) /* Try it out! */}
-          </Button>
-        </Flex>
+          <section>
+            <h3>{t(($) => $.Sample.Title) /* Sample data */}</h3>
+            <p>{t(($) => $.Sample.Text) /* Look around with a sample account. It replaces your current data. */}</p>
+            <Button
+              variant='default'
+              leftSection={<IconFileImport size={16} />}
+              onClick={() =>
+                modals.openConfirmModal({
+                  title: t(($) => $.Sample.ConfirmTitle), /* Replace your data with the sample account? */
+                  children: t(($) => $.Sample.ConfirmText),
+                  labels: { confirm: t(($) => $.Sample.Button), cancel: tCommon(($) => $.Cancel) },
+                  centered: true,
+                  onConfirm: loadSample,
+                })}
+            >
+              {t(($) => $.Sample.Button) /* Load sample data */}
+            </Button>
+          </section>
+
+          <p className={classes.credit}>
+            <Trans t={t} i18nKey={($) => $.Credit}>
+              Built on <a href='https://github.com/fribbels/hsr-optimizer' target='_blank' rel='noreferrer'>Fribbels&apos; Star Rail Optimizer</a>, MIT license.
+            </Trans>
+          </p>
+        </div>
       )}
     </Drawer>
-  );
+  )
 }

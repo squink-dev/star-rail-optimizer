@@ -1,4 +1,4 @@
-import { Badge, Divider, Flex, Paper, SegmentedControl, Select, Table } from '@mantine/core'
+import { Divider, Flex, Paper, SegmentedControl, Select, Table } from '@mantine/core'
 import { useForm } from '@mantine/form'
 import type { UseFormReturnType } from '@mantine/form'
 import i18next from 'i18next'
@@ -13,11 +13,8 @@ import { clampSkinGoal, getSkinBanner, SKIN_BANNERS } from 'lib/tabs/tabWarp/war
 import { SkinHeaderRow } from 'lib/tabs/tabWarp/WarpTargetHeaderCard'
 import { ColorizedTitleWithInfo } from 'lib/ui/ColorizedLink'
 import { localeNumberComma } from 'lib/utils/i18nUtils'
-import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import classes from 'lib/tabs/tabWarp/WarpCalculatorTab.module.css'
-import { NewFeatureKey } from 'lib/constants/newFeatures'
-import { markFeatureSeen, useIsNewFeature } from 'lib/stores/newFeatureStore'
 import { useWarpScannerSync } from 'lib/tabs/tabWarp/useWarpScannerSync'
 import { WarpSettingsPanel } from 'lib/tabs/tabWarp/WarpSettingsPanel'
 import { WarpUnifiedTable } from 'lib/tabs/tabWarp/WarpUnifiedTable'
@@ -27,9 +24,11 @@ export function WarpCalculatorTab() {
   const { t } = useTranslation('warpCalculatorTab')
 
   return (
-    <Flex direction="column" style={{ maxWidth: 950, width: '100%' }} align='center' gap="xl">
+    <Flex direction="column" style={{ maxWidth: 950, width: '100%' }} align='flex-start' gap="md">
       <ColorizedTitleWithInfo
-        text={t(($) => $.SectionTitles.Planner)}
+        text={t(($) => $.SectionTitles.Guide)}
+        fontSize={15}
+        compact
         url='https://github.com/fribbels/hsr-optimizer/blob/main/docs/guides/en/warp-planner.md'
       />
 
@@ -40,7 +39,6 @@ export function WarpCalculatorTab() {
 
 function WarpPlanner() {
   const { t } = useTranslation('warpCalculatorTab', { keyPrefix: 'SectionTitles' })
-  const { t: tCommon } = useTranslation('common')
   const storedWarpRequest = useWarpCalculatorStore((s) => s.request)
 
   const form = useForm<WarpRequest>({
@@ -53,14 +51,7 @@ function WarpPlanner() {
 
   useWarpScannerSync(form)
 
-  const isMultiTargetNew = useIsNewFeature(NewFeatureKey.WARP_MULTI_TARGET)
   const plannerMode = form.getValues().plannerMode ?? PlannerMode.MULTI
-
-  useEffect(() => {
-    if (plannerMode === PlannerMode.MULTI) {
-      markFeatureSeen(NewFeatureKey.WARP_MULTI_TARGET)
-    }
-  }, [plannerMode])
 
   const warpResult = calculateWarps(
     plannerMode === PlannerMode.SIMPLE
@@ -80,20 +71,12 @@ function WarpPlanner() {
             { value: PlannerMode.SIMPLE, label: t(($) => $.Simple) },
             {
               value: PlannerMode.MULTI,
-              label: (
-                <Flex align="center" justify="center" gap={6}>
-                  {t(($) => $.MultiTarget)}
-                  {isMultiTargetNew && <Badge size="xs" color="blue" variant="filled">{tCommon($ => $.New)}</Badge>}
-                </Flex>
-              ),
+              label: t(($) => $.MultiTarget),
             },
           ]}
           value={plannerMode}
           onChange={(val) => {
             form.setFieldValue('plannerMode', val as PlannerMode)
-            if (val === PlannerMode.MULTI) {
-              markFeatureSeen(NewFeatureKey.WARP_MULTI_TARGET)
-            }
           }}
         />
 

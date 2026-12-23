@@ -8,7 +8,6 @@ import {
   Sets,
   Stats,
 } from 'lib/constants/constants'
-import type { OptimizerDisplayData } from 'lib/optimization/bufferPacker'
 import type { AKeyValue } from 'lib/optimization/engine/config/keys'
 import {
   GlobalRegister,
@@ -101,14 +100,6 @@ export type ScoringParams = {
     stat: string,
     sim: Simulation,
   ) => number,
-}
-
-export type SimulationResult = OptimizerDisplayData & {
-  unpenalizedSimScore: number,
-  penaltyMultiplier: number,
-  simScore: number,
-  xa: Float64Array,
-  ca: Float32Array,
 }
 
 export type SimulationScore = {

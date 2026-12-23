@@ -16,10 +16,6 @@ export function wgslFalse(condition: number | boolean) {
   return condition ? 'false' : 'true'
 }
 
-export function wgslFloat(v: number): string {
-  return Number.isInteger(v) ? `${v}.0` : String(v)
-}
-
 /**
  * Tagged template for WGSL code generation.
  * Accepts strings and numbers as interpolated values.

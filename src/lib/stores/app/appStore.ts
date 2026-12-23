@@ -24,7 +24,6 @@ export const savedSessionDefaults: GlobalSavedSession = {
   [SavedSessionKeys.showcaseUID]: true,
   [SavedSessionKeys.showcaseL2D]: true,
   [SavedSessionKeys.showcasePreciseSpd]: false,
-  [SavedSessionKeys.sidebarCollapsed]: false,
   [SavedSessionKeys.characterGridDensity]: 'default',
   [SavedSessionKeys.teamShowcaseSavedTeams]: [],
   [SavedSessionKeys.relicSalvager]: DEFAULT_SALVAGER_SESSION,

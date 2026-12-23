@@ -114,15 +114,6 @@ export const Assets = {
   getLogo: () => {
     return getImageUrl('/misc/logo.webp')
   },
-  getDiscord: () => {
-    return getImageUrl('/misc/badgediscord.webp')
-  },
-  getGithub: () => {
-    return getImageUrl('/misc/badgegithub.webp')
-  },
-  getKofi: () => {
-    return getImageUrl('/misc/badgekofi.webp')
-  },
   getJade: () => {
     return getImageUrl('/misc/jade.webp')
   },
@@ -160,10 +151,6 @@ export const Assets = {
     return getImageUrl(`/misc/${mapping[part as Parts]}.webp`)
   },
 
-  getChangelog: (path: string) => {
-    return getImageUrl(`/misc/changelog/${path}`)
-  },
-
   getSetImage: (set: string | number, part: string = Constants.Parts.PlanarSphere, actualIcon: boolean = false) => {
     if (!set) {
       return Assets.getBlank()
@@ -191,23 +178,11 @@ export const Assets = {
     return getImageUrl(`/icon/relic/${setToId[setId]}${partToId[part]}.webp`)
   },
 
-  getHomeFeature: (file: string) => {
-    return getImageUrl(`/misc/home/features/${file}.webp`)
-  },
-
-  getHomeBackground: (file: string) => {
-    return getImageUrl(`/misc/home/background/${file}.webp`)
-  },
-
   getGlobe: () => {
     return getImageUrl(`/misc/globe.webp`)
   },
 
-  getLeaderboardCardBg: () => {
-    return getImageUrl(`/misc/test/ChallengeBgV2.webp`)
-  },
-
-  getLeaderboardHeaderBg: () => {
-    return getImageUrl(`/misc/test/BgStoryTokens01.webp`)
+  getSceneBackground: () => {
+    return getImageUrl(`/misc/test/BgDataBank.webp`)
   },
 }

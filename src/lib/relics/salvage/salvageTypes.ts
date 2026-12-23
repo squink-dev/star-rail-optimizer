@@ -3,28 +3,12 @@ import type {
   SubStats,
 } from 'lib/constants/constants'
 import type { ScorerMetadata } from 'lib/relics/scoring/types'
-import type {
-  SetsOrnaments,
-  SetsRelics,
-} from 'lib/sets/setConfigRegistry'
+import type { SetPreference } from 'lib/sets/recommendations/setPreferences'
 import type { CharacterId } from 'types/character'
 import type {
   Relic,
   RelicId,
 } from 'types/relic'
-
-export type SetPreference = {
-  fourPiece: SetsRelics[],
-  twoPiece: SetsRelics[],
-  ornaments: SetsOrnaments[],
-}
-
-export enum SetPreferenceSource {
-  USER = 'USER',
-  PRYDWEN = 'PRYDWEN',
-  OPTIMIZER = 'OPTIMIZER',
-  NONE = 'NONE',
-}
 
 export enum DemandGroup {
   USED = 'USED',

@@ -443,7 +443,6 @@ const conditionals: CharacterConditionalFunction = (e, withContent) => {
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.CR,
@@ -511,15 +510,6 @@ const simulation = (): SimulationMetadata => ({
       lightConeSuperimposition: 1,
     },
   ],
-  leaderboardTeams: [
-    {
-      teammates: [
-        { characterId: AeonAha.id, lightCones: [UponTheFirstEchoOfAha.id] },
-        { characterId: Yaoguang.id, lightCones: [Yaoguang.defaultLightCone, MushyShroomysAdventures.id] },
-        { characterId: Pearl.id, lightCones: [Pearl.defaultLightCone] },
-      ],
-    },
-  ],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -563,7 +553,6 @@ const scoring = (): ScoringMetadata => ({
   sortOption: SortOption.BASIC,
   hiddenColumns: [SortOption.SKILL, SortOption.FUA, SortOption.DOT],
   simulation: simulation(),
-  eidolonImage: 3,
 })
 
 const display = {

@@ -1,315 +1,233 @@
 import {
   Button,
   TextInput,
+  UnstyledButton,
 } from '@mantine/core'
 import {
-  IconBrandDiscord,
-  IconBrandGithub,
-  IconHistory,
-  IconLayoutKanban,
+  IconPlus,
   IconSearch,
 } from '@tabler/icons-react'
-import { DISCORD_INVITE_URL } from 'lib/constants/constantsUi'
+import { PartsArray } from 'lib/constants/constants'
 import { Message } from 'lib/interactions/message'
+import { useSceneCharacter } from 'lib/layout/useSceneCharacter'
+import { useCharacterModalStore } from 'lib/overlays/modals/characterModalStore'
 import { Assets } from 'lib/rendering/assets'
-import {
-  AppPages,
-  BASE_PATH,
-  PageToHash,
-} from 'lib/tabs/navigation/constants'
+import { getGameMetadata } from 'lib/state/gameMetadata'
+import { useCharacterStore } from 'lib/stores/character/characterStore'
+import { useRelicStore } from 'lib/stores/relic/relicStore'
+import { AppPages } from 'lib/tabs/navigation/constants'
 import { navigateTo } from 'lib/tabs/navigation/utils'
+import { CharacterTabController } from 'lib/tabs/tabCharacters/characterTabController'
+import { useCharacterTabStore } from 'lib/tabs/tabCharacters/useCharacterTabStore'
 import classes from 'lib/tabs/tabHome/HomeTab.module.css'
-import { useShowcaseTabStore } from 'lib/tabs/tabShowcase/useShowcaseTabStore'
+import { switchToCharacter } from 'lib/tabs/tabOptimizer/optimizerForm/optimizerFormActions'
 import { validateUuid } from 'lib/utils/miscUtils'
 import {
   type SubmitEvent,
-  useEffect,
-  useRef,
+  useMemo,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { Character } from 'types/character'
 
-const EMPTY_FEATURES: string[] = []
-
-// width and height are each feature screenshot's pixel size, so the lazy image reserves its space before it loads.
-const HOME_FEATURES = [
-  { feature: 'Showcase', background: 'blackswan', image: 'showcase', width: 1095, height: 874 },
-  { feature: 'Optimizer', background: 'nous', image: 'optimizer', width: 1295, height: 1019 },
-  { feature: 'Warp', background: 'ruanmeibloom', image: 'warp', width: 922, height: 927 },
-  { feature: 'DamageCalculator', background: 'sparkle', image: 'damage', width: 1099, height: 1147 },
-  { feature: 'Benchmarks', background: 'silverwolf', image: 'benchmark', width: 1139, height: 1164 },
-  { feature: 'RarityAnalysis', background: 'ciphergem', image: 'rarity', width: 1093, height: 938 },
-] as const
-
-type HomeFeature = typeof HOME_FEATURES[number]
+const MAX_ENHANCE = 15
 
 export function HomeTab() {
+  const characters = useCharacterStore((s) => s.characters)
+  const selectedId = useSceneCharacter()
+  const selected = characters.find((character) => character.id === selectedId) ?? characters[0]
+
   return (
-    <div className={classes.root}>
-      <div className={classes.container}>
-        <HeroSection />
-        {HOME_FEATURES.map((entry) => <FeatureCard key={entry.feature} {...entry} />)}
-        <CommunitySection />
+    <div className={classes.home}>
+      {selected ? <Hero character={selected} /> : <EmptyHero />}
+      <div className={classes.lower}>
+        {selected && <Roster characters={characters} selectedId={selected.id} />}
+        <aside className={classes.side}>
+          <Inventory />
+          <PlayerLookup />
+        </aside>
       </div>
     </div>
   )
 }
 
-function HeroSection() {
-  const { t } = useTranslation('hometab')
+function countRelics(character: Character): number {
+  return PartsArray.filter((part) => character.equipped?.[part]).length
+}
+
+function openCharacterModal() {
+  useCharacterModalStore.getState().openOverlay({ initialForm: null, onOk: CharacterTabController.onCharacterModalOk })
+}
+
+function Hero({ character }: { character: Character }) {
+  const { t } = useTranslation('hometab', { keyPrefix: 'Hero' })
+  const { t: tCommon } = useTranslation('common')
+  const { t: tCharacters } = useTranslation('gameData', { keyPrefix: 'Characters' })
+  const { t: tLightCones } = useTranslation('gameData', { keyPrefix: 'Lightcones' })
+  const metadata = getGameMetadata().characters[character.id]
+  const { lightCone, lightConeSuperimposition, characterEidolon } = character.form
 
   return (
     <section className={classes.hero}>
-      <div className={classes.heroBackgroundContainer}>
-        <img
-          src={Assets.getHomeBackground('evernight')}
-          alt=''
-          className={classes.heroBackground}
-        />
-        <div className={classes.heroOverlay} />
+      <h1 className={classes.heroName}>{tCharacters(($) => $[character.id].Name)}</h1>
+      <div className={classes.heroFacts}>
+        <img src={Assets.getPath(metadata.path)} alt={metadata.path} width={26} height={26} />
+        <img src={Assets.getElement(metadata.element)} alt={metadata.element} width={26} height={26} />
+        <span>{tCommon(($) => $.EidolonNShort, { eidolon: characterEidolon })}</span>
+        {lightCone && (
+          <span>
+            {`${tLightCones(($) => $[lightCone].Name)} ${tCommon(($) => $.SuperimpositionNShort, { superimposition: lightConeSuperimposition })}`}
+          </span>
+        )}
       </div>
-
-      <div className={classes.heroContent}>
-        <div className={classes.heroHeading}>
-          <p className={classes.heroWelcome}>{t(($) => $.Hero.Welcome)}</p>
-          <h1 className={classes.heroTitle}>{t(($) => $.Hero.Title)}</h1>
-        </div>
-
-        <ShowcaseUidSearch />
+      <p className={classes.heroRelics}>{t(($) => $.Relics, { count: countRelics(character) }) /* {{count}} of 6 relics equipped */}</p>
+      <div className={classes.actions}>
+        <Button
+          size='md'
+          onClick={() => {
+            navigateTo(AppPages.OPTIMIZER)
+            switchToCharacter(character.id)
+          }}
+        >
+          {t(($) => $.Optimize) /* Optimize */}
+        </Button>
+        <Button
+          size='md'
+          variant='default'
+          onClick={() => {
+            useCharacterTabStore.getState().setFocusCharacter(character.id)
+            navigateTo(AppPages.CHARACTERS)
+          }}
+        >
+          {t(($) => $.ViewBuild) /* View build */}
+        </Button>
       </div>
     </section>
   )
 }
 
-function ShowcaseUidSearch() {
-  const { t } = useTranslation('hometab')
-  const inputRef = useRef<HTMLInputElement>(null)
-  const scorerId = useShowcaseTabStore((s) => s.savedSession.scorerId)
+function EmptyHero() {
+  const { t } = useTranslation('hometab', { keyPrefix: 'Empty' })
+  return (
+    <section className={classes.hero}>
+      <h1 className={classes.emptyTitle}>{t(($) => $.Title) /* Import your relics to start */}</h1>
+      <p className={classes.emptyText}>{t(($) => $.Description)}</p>
+      <div className={classes.actions}>
+        <Button size='md' onClick={() => navigateTo(AppPages.IMPORT)}>{t(($) => $.Import) /* Import relics */}</Button>
+        <Button size='md' variant='default' onClick={openCharacterModal}>{t(($) => $.Add) /* Add a character by hand */}</Button>
+      </div>
+    </section>
+  )
+}
 
-  function handleSearchSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const uuid = inputRef.current?.value
-    if (!uuid) return
+function Roster({ characters, selectedId }: { characters: Character[], selectedId: string }) {
+  const { t } = useTranslation('hometab', { keyPrefix: 'Roster' })
+  const { t: tCommon } = useTranslation('common')
+  const { t: tCharacters } = useTranslation('gameData', { keyPrefix: 'Characters' })
 
-    const validated = validateUuid(uuid)
-    if (!validated) {
-      return Message.warning(t(($) => $.SearchBar.Message))
+  return (
+    <section className={classes.roster}>
+      <h2 className={classes.heading}>{t(($) => $.Title) /* Characters */}</h2>
+      <div className={classes.cards}>
+        {characters.map((character) => {
+          const missing = PartsArray.length - countRelics(character)
+          const rarity = getGameMetadata().characters[character.id]?.rarity
+          return (
+            <UnstyledButton
+              key={character.id}
+              className={classes.card}
+              data-rarity={rarity}
+              aria-pressed={character.id === selectedId}
+              onClick={() => switchToCharacter(character.id)}
+            >
+              <img src={Assets.getCharacterPreviewById(character.id)} alt='' loading='lazy' className={classes.cardArt} />
+              <span className={classes.cardText}>
+                <span className={classes.cardName}>{tCharacters(($) => $[character.id].Name)}</span>
+                <span className={classes.cardMeta}>
+                  {tCommon(($) => $.EidolonNShort, { eidolon: character.form.characterEidolon })}
+                  {missing > 0 && <span className={classes.missing}>{t(($) => $.MissingRelics, { count: missing }) /* Missing {{count}} */}</span>}
+                </span>
+              </span>
+            </UnstyledButton>
+          )
+        })}
+        <UnstyledButton className={classes.addCard} onClick={openCharacterModal}>
+          <IconPlus size={22} />
+          {t(($) => $.Add) /* Add character */}
+        </UnstyledButton>
+      </div>
+    </section>
+  )
+}
+
+function Inventory() {
+  const { t } = useTranslation('hometab', { keyPrefix: 'Inventory' })
+  const relics = useRelicStore((s) => s.relics)
+  const counts = useMemo(() => {
+    const equipped = relics.filter((relic) => relic.equippedBy).length
+    return {
+      equipped,
+      loose: relics.length - equipped,
+      unleveled: relics.filter((relic) => relic.enhance < MAX_ENHANCE).length,
     }
+  }, [relics])
 
+  if (!relics.length) return null
+
+  const rows = [
+    { label: t(($) => $.Total), value: relics.length }, /* Total */
+    { label: t(($) => $.Equipped), value: counts.equipped }, /* Equipped */
+    { label: t(($) => $.Loose), value: counts.loose }, /* Not equipped */
+    { label: t(($) => $.Unleveled), value: counts.unleveled }, /* Below +15 */
+  ]
+
+  return (
+    <section className={classes.panel}>
+      <h2 className={classes.heading}>{t(($) => $.Title) /* Relics */}</h2>
+      <dl className={classes.stats}>
+        {rows.map(({ label, value }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <Button fullWidth variant='default' onClick={() => navigateTo(AppPages.SALVAGER)}>{t(($) => $.Salvage) /* Review unequipped relics */}</Button>
+      <Button fullWidth variant='default' onClick={() => navigateTo(AppPages.IMPORT)}>{t(($) => $.Import) /* Update from the game */}</Button>
+    </section>
+  )
+}
+
+function PlayerLookup() {
+  const { t } = useTranslation('hometab', { keyPrefix: 'Lookup' })
+  const [uid, setUid] = useState('')
+
+  function search(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const validated = validateUuid(uid)
+    if (!validated) return Message.warning(t(($) => $.Invalid) /* Enter the 9-digit UID shown in the game */)
     navigateTo(AppPages.SHOWCASE, new URLSearchParams({ id: validated }))
   }
 
   return (
-    <form className={classes.searchBarContainer} onSubmit={handleSearchSubmit}>
-      <div className={classes.searchBarHeader}>
-        <label className={classes.searchBarLabel} htmlFor='home-showcase-uid'>
-          <span className={classes.fullLabel}>{t(($) => $.SearchBar.Label)}</span>
-          <span className={classes.compactLabel}>{t(($) => $.SearchBar.CompactLabel)}</span>
-        </label>
-        <span className={classes.searchBarApi}>
-          <a href='https://enka.network/?hsr' target='_blank' rel='noreferrer'>
-            {t(($) => $.SearchBar.Api)}
-          </a>
-        </span>
-      </div>
-      <div className={classes.searchBarInputRow}>
-        <Button type='submit' size='md' className={classes.uidSubmit} aria-label={t(($) => $.SearchBar.Search)}>
-          <IconSearch size={20} />
-        </Button>
+    <form className={classes.panel} onSubmit={search}>
+      <h2 className={classes.heading}>
+        <label htmlFor='home-uid'>{t(($) => $.Title) /* Look up a player */}</label>
+      </h2>
+      <div className={classes.lookup}>
         <TextInput
-          id='home-showcase-uid'
-          ref={inputRef}
+          id='home-uid'
+          size='sm'
           inputMode='numeric'
           enterKeyHint='search'
-          placeholder={t(($) => $.SearchBar.Placeholder)}
-          size='md'
-          className={classes.uidField}
-          defaultValue={scorerId ?? ''}
+          placeholder={t(($) => $.Placeholder) /* UID */}
+          value={uid}
+          onChange={(event) => setUid(event.currentTarget.value)}
         />
+        <Button type='submit' size='sm' variant='default' aria-label={t(($) => $.Search) /* Search */}>
+          <IconSearch size={16} />
+        </Button>
       </div>
     </form>
-  )
-}
-
-interface FadeSectionProps {
-  children: React.ReactNode
-  className?: string
-}
-
-function FadeSection({ children, className = '' }: FadeSectionProps) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [isVisible, setIsVisible] = useState(false)
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true)
-          observer.disconnect()
-        }
-      },
-      { threshold: 0, rootMargin: '100px' },
-    )
-
-    if (ref.current) {
-      observer.observe(ref.current)
-    }
-
-    return () => observer.disconnect()
-  }, [])
-
-  return (
-    <div
-      ref={ref}
-      className={`${classes.fadeSection} ${isVisible ? classes.visible : ''} ${className}`}
-    >
-      {children}
-    </div>
-  )
-}
-
-function FeatureCard({ feature, background, image, width, height }: HomeFeature) {
-  const { t } = useTranslation('hometab', { keyPrefix: `FeatureCard.${feature}` })
-  const translatedFeatures = t(($) => $.Features, {
-    returnObjects: true,
-  })
-  const features = Array.isArray(translatedFeatures)
-    ? translatedFeatures
-    : EMPTY_FEATURES
-
-  return (
-    <section className={classes.featureSection}>
-      <div className={classes.featureCard}>
-        <div className={classes.featureArt} style={{ backgroundImage: `url(${Assets.getHomeBackground(background)})` }} />
-        <h2 className={classes.sectionTitle}>{t(($) => $.Title)}</h2>
-        <p className={classes.sectionDescription}>{t(($) => $.Description)}</p>
-        <FeatureList features={features} />
-        <img src={Assets.getHomeFeature(image)} alt='' width={width} height={height} loading='lazy' className={classes.sectionImage} />
-      </div>
-    </section>
-  )
-}
-
-function FeatureList({ features }: { features: string[] }) {
-  return (
-    <ul className={classes.featureBulletDividers}>
-      {features.map((text) => (
-        <li key={text} className={classes.featureBulletDividerItem}>
-          <span aria-hidden='true' className={classes.bullet}>•</span>
-          <span>{text}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-function CommunitySection() {
-  const { t } = useTranslation('hometab', { keyPrefix: 'CommunityCard' })
-  return (
-    <section className={classes.communitySection}>
-      <FadeSection>
-        <div className={classes.communityGrid}>
-          <CommunityCard
-            icon={<IconBrandDiscord size={28} />}
-            title={t(($) => $.Discord.Title)}
-            description={t(($) => $.Discord.Description)}
-            href={DISCORD_INVITE_URL}
-            iconColor='#ffffff'
-            iconBg='#5865F2'
-          />
-          <CommunityCard
-            icon={<IconBrandGithub size={28} />}
-            title={t(($) => $.Github.Title)}
-            description={t(($) => $.Github.Description)}
-            href='https://github.com/fribbels/hsr-optimizer'
-            iconColor='#ffffff'
-            iconBg='#24292f'
-          />
-          <CommunityCard
-            icon={<IconLayoutKanban size={28} />}
-            title={t(($) => $.Roadmap.Title)}
-            description={t(($) => $.Roadmap.Description)}
-            href='https://github.com/users/fribbels/projects/2'
-            iconColor='#ffffff'
-            iconBg='#2d8a85'
-          />
-          <CommunityCard
-            icon={<IconHistory size={28} />}
-            title={t(($) => $.Changelog.Title)}
-            description={t(($) => $.Changelog.Description)}
-            href={BASE_PATH + PageToHash[AppPages.CHANGELOG]}
-            iconColor='#ffffff'
-            iconBg='#b8863b'
-            external={false}
-            appPage={AppPages.CHANGELOG}
-          />
-        </div>
-      </FadeSection>
-
-      <FadeSection>
-        <ContributorsSection />
-      </FadeSection>
-    </section>
-  )
-}
-
-function ContributorsSection() {
-  const { t } = useTranslation('hometab')
-
-  return (
-    <div className={classes.contributorsSection}>
-      <div className={classes.contributorsHeader}>
-        <h3 className={classes.contributorsTitle}>{t(($) => $.Contributors.Title)}</h3>
-        <p className={classes.contributorsSubtitle}>{t(($) => $.CommunityCollapse)}</p>
-      </div>
-      <a href='https://github.com/fribbels/hsr-optimizer/graphs/contributors' target='_blank' rel='noreferrer' className={classes.contributorsLink}>
-        <img
-          src='https://contrib.rocks/image?repo=fribbels/hsr-optimizer&columns=10&anon=1'
-          alt={t(($) => $.Contributors.Title)}
-          className={classes.contributorsImage}
-          loading='lazy'
-        />
-      </a>
-    </div>
-  )
-}
-
-interface CommunityCardProps {
-  icon: React.ReactNode
-  title: string
-  description: string
-  href: string
-  iconColor?: string
-  iconBg?: string
-  external?: boolean
-  appPage?: AppPages
-}
-
-function CommunityCard({ icon, title, description, href, iconColor, iconBg, external = true, appPage }: CommunityCardProps) {
-  const iconStyle = {
-    '--icon-color': iconColor,
-    '--icon-bg': iconBg,
-  } as React.CSSProperties
-
-  return (
-    <a
-      href={href}
-      target={external ? '_blank' : undefined}
-      rel={external ? 'noreferrer' : undefined}
-      className={classes.communityCard}
-      onClick={!external && appPage != null
-        ? (e) => {
-          if (e.ctrlKey || e.metaKey || e.shiftKey) return
-          e.preventDefault()
-          navigateTo(appPage)
-        }
-        : undefined}
-    >
-      <div className={classes.communityCardHeader}>
-        <div className={classes.communityCardIcon} style={iconStyle}>{icon}</div>
-        <h4 className={classes.communityCardTitle}>{title}</h4>
-      </div>
-      <p className={classes.communityCardDescription}>{description}</p>
-    </a>
   )
 }

@@ -9,7 +9,7 @@ import {
   ScoringColumnKind,
   SimulationScoringColumn,
 } from 'lib/characterPreview/buildAnalysis/ScoringColumns'
-import { ShowcaseSource } from 'lib/characterPreview/CharacterPreviewComponents'
+import type { ShowcaseSource } from 'lib/characterPreview/CharacterPreviewComponents'
 import type {
   PreviewRelics,
   ShowcaseMetadata,
@@ -344,31 +344,28 @@ export const CharacterScoringSummary = memo(function CharacterScoringSummary({
 }) {
   const { t } = useTranslation('charactersTab')
   const isDps = configType === ScoringConfigType.DPS
-  const isLeaderboard = source === ShowcaseSource.LEADERBOARD
 
   return (
-    <DeferCreateProvider resetKey={isLeaderboard ? 0 : showcaseMetadata.characterId}>
+    <DeferCreateProvider resetKey={showcaseMetadata.characterId}>
       <div className={`${classes.rootContainer} ${compact ? classes.compact : ''}`}>
         {/* Grade ruler */}
-        {!isLeaderboard && (
-          <DeferCreate>
-            <div style={{ display: 'flex', alignItems: 'center', flexDirection: 'column', gap: 5, width: '100%' }}>
-              {isDps && !compact && <DPSScoreDisclaimer />}
-              <div className={classes.mainTitle}>
-                <ColorizedTitleWithInfo
-                  text={t(($) => $.CharacterPreview.ScoringExplanation[configType])}
-                  url={'https://github.com/fribbels/hsr-optimizer/blob/main/docs/guides/en/benchmarks.md'}
-                  fontSize={compact ? SHOWCASE_ANALYSIS_HEADING_SIZE : undefined}
-                  compact={compact}
-                />
-              </div>
-              <DpsScoreGradeRuler configType={configType} compact={compact} />
+        <DeferCreate>
+          <div style={{ display: 'flex', alignItems: 'center', flexDirection: 'column', gap: 5, width: '100%' }}>
+            {isDps && !compact && <DPSScoreDisclaimer />}
+            <div className={classes.mainTitle}>
+              <ColorizedTitleWithInfo
+                text={t(($) => $.CharacterPreview.ScoringExplanation[configType])}
+                url={'https://github.com/fribbels/hsr-optimizer/blob/main/docs/guides/en/benchmarks.md'}
+                fontSize={compact ? SHOWCASE_ANALYSIS_HEADING_SIZE : undefined}
+                compact={compact}
+              />
             </div>
-          </DeferCreate>
-        )}
+            <DpsScoreGradeRuler configType={configType} compact={compact} />
+          </div>
+        </DeferCreate>
 
         {/* Substat and main stat upgrade tables */}
-        {isDps && !isLeaderboard && (
+        {isDps && (
           <>
             <UpgradeTableSection title={t(($) => $.CharacterPreview.SubstatUpgradeComparisons.Header)} compact={compact}>
               <DpsScoreSubstatUpgradesTable
@@ -388,25 +385,21 @@ export const CharacterScoringSummary = memo(function CharacterScoringSummary({
           </>
         )}
 
-        {!isLeaderboard && (
-          <DeferCreate>
-            <div className={classes.wideDetail}>
-              <DpsScoreTeammateUpgradesTable configType={configType} compact={compact} />
-            </div>
-          </DeferCreate>
-        )}
+        <DeferCreate>
+          <div className={classes.wideDetail}>
+            <DpsScoreTeammateUpgradesTable configType={configType} compact={compact} />
+          </div>
+        </DeferCreate>
 
         {/* Relic rarity */}
         <DeferCreate>
           <div style={{ display: 'flex', gap: defaultGap, flexDirection: 'column', alignItems: 'center' }} className={classes.relicRaritySection}>
-            {!isLeaderboard && (
-              <ColorizedTitleWithInfo
-                text={t(($) => $.CharacterPreview.BuildAnalysis.RelicRarityHeader)}
-                url='https://github.com/fribbels/hsr-optimizer/blob/main/docs/guides/en/stat-score.md#estimated-tbp'
-                fontSize={compact ? SHOWCASE_ANALYSIS_HEADING_SIZE : 24}
-                compact={compact}
-              />
-            )}
+            <ColorizedTitleWithInfo
+              text={t(($) => $.CharacterPreview.BuildAnalysis.RelicRarityHeader)}
+              url='https://github.com/fribbels/hsr-optimizer/blob/main/docs/guides/en/stat-score.md#estimated-tbp'
+              fontSize={compact ? SHOWCASE_ANALYSIS_HEADING_SIZE : 24}
+              compact={compact}
+            />
             <EstimatedTbpRelicsDisplay
               displayRelics={displayRelics}
               showcaseMetadata={showcaseMetadata}
@@ -416,10 +409,10 @@ export const CharacterScoringSummary = memo(function CharacterScoringSummary({
         </DeferCreate>
 
         {/* Simulated benchmarks */}
-        {!isLeaderboard && <ScoringBenchmarksPanel configType={configType} compact={compact} />}
+        <ScoringBenchmarksPanel configType={configType} compact={compact} />
 
         {/* Buffs analysis */}
-        {isDps && !isLeaderboard && (
+        {isDps && (
           <DeferCreate>
             <WrappedBuffAnalysisDisplay t={t} configType={configType} compact={compact} />
           </DeferCreate>

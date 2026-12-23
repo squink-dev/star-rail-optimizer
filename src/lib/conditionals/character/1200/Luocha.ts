@@ -207,7 +207,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const healSimulation = (): SimulationMetadata => ({
-  leaderboardEnabled: false,
   parts: {
     [Parts.Body]: [Stats.OHB],
     [Parts.Feet]: [Stats.SPD, Stats.ATK_P],
@@ -302,7 +301,6 @@ const scoring = (): ScoringMetadata => ({
   addedColumns: [SortOption.OHB],
   hiddenColumns: [SortOption.SKILL, SortOption.FUA, SortOption.DOT],
   healSimulation: healSimulation(),
-  eidolonImage: 4,
 })
 
 const display = {

@@ -1,7 +1,6 @@
 import { AeonAha } from 'lib/conditionals/character/1500/AeonAha'
 import { Evanescia } from 'lib/conditionals/character/1500/Evanescia'
 import { Pearl } from 'lib/conditionals/character/1500/Pearl'
-import { Sparxie } from 'lib/conditionals/character/1500/Sparxie'
 import {
   CERTIFIED_BANGER_STACKS_MAX,
   PUNCHLINE_STACKS_MAX,
@@ -24,7 +23,6 @@ import {
   gpuDynamicStatConversion,
 } from 'lib/conditionals/evaluation/statConversion'
 import { HitDefinitionBuilder } from 'lib/conditionals/hitDefinitionBuilder'
-import { DazzledByAFloweryWorld } from 'lib/conditionals/lightcone/5star/DazzledByAFloweryWorld'
 import { WhenSheDecidedToSee } from 'lib/conditionals/lightcone/5star/WhenSheDecidedToSee'
 import {
   ConditionalActivation,
@@ -492,7 +490,6 @@ const conditionals: CharacterConditionalFunction = (e, withContent) => {
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.CR,
@@ -565,16 +562,6 @@ const simulation = (): SimulationMetadata => ({
       lightConeSuperimposition: 1,
     },
   ],
-  leaderboardTeams: [
-    {
-      deprioritizeBuffs: true,
-      teammates: [
-        { characterId: Sparxie.id, lightCones: [DazzledByAFloweryWorld.id] },
-        { characterId: AeonAha.id, lightCones: [AeonAha.defaultLightCone] },
-        { characterId: Pearl.id, lightCones: [Pearl.defaultLightCone] },
-      ],
-    },
-  ],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -610,7 +597,6 @@ const scoring = (): ScoringMetadata => ({
   sortOption: SortOption.ELATION_SKILL,
   hiddenColumns: [SortOption.ULT, SortOption.FUA, SortOption.DOT],
   simulation: simulation(),
-  eidolonImage: 3,
 })
 
 const display = {

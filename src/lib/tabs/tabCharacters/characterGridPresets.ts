@@ -24,7 +24,7 @@ export type CharacterGridPreset = {
 
 export const characterGridPresets: Record<CharacterGridDensity, CharacterGridPreset> = {
   default: {
-    listWidth: 300,
+    listWidth: 282,
     rowHeight: 68,
     rowGap: 1,
     padding: 8,
@@ -43,7 +43,7 @@ export const characterGridPresets: Record<CharacterGridDensity, CharacterGridPre
     frostMaskSolid: 77,
   },
   compact: {
-    listWidth: 300,
+    listWidth: 282,
     rowHeight: 48,
     rowGap: 0,
     padding: 8,

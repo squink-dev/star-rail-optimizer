@@ -382,7 +382,6 @@ const scoring = (): ScoringMetadata => ({
     SortOption.FUA,
     SortOption.DOT,
   ],
-  eidolonImage: 4,
 })
 
 const display = {

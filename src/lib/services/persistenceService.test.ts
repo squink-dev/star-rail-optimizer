@@ -24,12 +24,14 @@ import {
 } from 'lib/relics/salvage/salvageTypes'
 import {
   loadSaveData,
+  loadSaveFile,
   mergePartialRelics,
   mergeRelics,
   resetAll,
   upsertCharacterFromForm,
 } from 'lib/services/persistenceService'
 import { Metadata } from 'lib/state/metadataInitializer'
+import { SaveState } from 'lib/state/saveState'
 import {
   savedSessionDefaults,
   useGlobalStore,
@@ -782,5 +784,58 @@ describe('mergePartialRelics — match pool deduplication', () => {
     // One should match the old relic (updating it), the other should be added as new
     const relics = getRelics()
     expect(relics.length).toBe(2)
+  })
+})
+
+describe('mergeRelics — scan-order ids', () => {
+  it('keeps stored ids and gives a colliding new relic a different one', () => {
+    useRelicStore.getState().setRelics([makeRelic({ id: 'relic_1' })])
+
+    mergeRelics([
+      makeRelic({ id: 'relic_1', part: Parts.Body, main: { stat: Stats.HP_P, value: 43.2 } }),
+      makeRelic({ id: 'relic_2' }),
+    ], [])
+
+    const relics = getRelics()
+    expect(relics).toHaveLength(2)
+    expect(new Set(relics.map((r) => r.id)).size).toBe(2)
+    expect(getRelicById('relic_1')!.part).toBe(Parts.Head)
+  })
+})
+
+describe('mergeRelics — preview substats', () => {
+  const previewA = [{ stat: Stats.CR, value: 2.9 }]
+  const previewB = [{ stat: Stats.CD, value: 5.8 }]
+  const twin = (id: string, previewSubstats: Relic['previewSubstats'], verified = false) => makeRelic({ id, enhance: 0, previewSubstats, verified })
+
+  it.each([false, true])('does not swap identical unlevelled relics (verified=%s)', (verified) => {
+    useRelicStore.getState().setRelics([twin(RELIC_HEAD_OLD, previewA), twin(RELIC_HEAD_DUP, previewB)])
+    useGlobalStore.getState().setSavedSessionKey('relicSalvager', { ...DEFAULT_SALVAGER_SESSION, keptRelicIds: [RELIC_HEAD_OLD] })
+
+    mergeRelics([{ ...twin(RELIC_HEAD_DUP, previewB, verified), locked: true }, twin(RELIC_HEAD_OLD, previewA, verified)], [])
+
+    expect(getRelicById(RELIC_HEAD_OLD)!.previewSubstats).toEqual(previewA)
+    expect(getRelicById(RELIC_HEAD_DUP)!.previewSubstats).toEqual(previewB)
+    expect(getRelicById(RELIC_HEAD_DUP)!.locked).toBe(true)
+    expect(useGlobalStore.getState().savedSession.relicSalvager.keptRelicIds).toEqual([RELIC_HEAD_OLD])
+  })
+
+  it('adds the scanned preview to a relic stored without one', () => {
+    useRelicStore.getState().setRelics([twin(RELIC_HEAD_OLD, [])])
+
+    mergeRelics([twin(RELIC_HEAD_NEW, previewA)], [])
+
+    expect(getRelicById(RELIC_HEAD_OLD)!.previewSubstats).toEqual(previewA)
+  })
+})
+
+describe('loadSaveFile', () => {
+  it('permits the empty save only when the file is empty', () => {
+    vi.mocked(SaveState.permitEmptySave).mockClear()
+    loadSaveFile(emptySaveData({ relics: [makeRelic()], characters: [makeCharacter()] }))
+    expect(SaveState.permitEmptySave).not.toHaveBeenCalled()
+
+    loadSaveFile(emptySaveData())
+    expect(SaveState.permitEmptySave).toHaveBeenCalled()
   })
 })

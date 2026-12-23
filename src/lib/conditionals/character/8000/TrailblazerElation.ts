@@ -381,7 +381,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: false,
   parts: {
     [Parts.Body]: [
       Stats.CR,
@@ -487,7 +486,6 @@ const scoring = (): ScoringMetadata => ({
   sortOption: SortOption.UNIQUE,
   hiddenColumns: [SortOption.ULT, SortOption.FUA, SortOption.DOT],
   simulation: simulation(),
-  eidolonImage: 4,
 })
 
 const display = {

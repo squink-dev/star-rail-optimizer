@@ -34,18 +34,18 @@ import {
   type SalvageDemand,
   SalvageReason,
   SalvageVerdict,
-  type SetPreference,
-  SetPreferenceSource,
 } from 'lib/relics/salvage/salvageTypes'
+import { computeFutureScores } from 'lib/relics/scoring/futureScore'
+import { RelicScorer } from 'lib/relics/scoring/relicScorer'
 import {
   getSetFactor,
   OFF_SET_FACTOR,
   resolveSetPreference,
+  type SetPreference,
+  SetPreferenceSource,
   TWO_PIECE_SET_FACTOR,
   WANTED_SET_FACTOR,
-} from 'lib/relics/salvage/setPreferences'
-import { computeFutureScores } from 'lib/relics/scoring/futureScore'
-import { RelicScorer } from 'lib/relics/scoring/relicScorer'
+} from 'lib/sets/recommendations/setPreferences'
 import { Metadata } from 'lib/state/metadataInitializer'
 import { getScoringMetadata } from 'lib/stores/scoring/scoringStore'
 import type {
@@ -280,11 +280,27 @@ describe('evaluateSalvage', () => {
   })
 
   it('suggests duplicates but always leaves the best three', () => {
-    const relics = Array.from({ length: 5 }, () => strong())
+    const relics = Array.from({ length: 5 }, () => finished())
     const options = { ...DEFAULT_SALVAGE_OPTIONS, protectLastUsable: false, suggestDuplicates: true }
     const duplicates = evaluate(relics, { options }).filter((result) => result.reason === SalvageReason.DUPLICATE)
     expect(duplicates).toHaveLength(2)
     expect(evaluate(relics).every((result) => result.reason === SalvageReason.FIT)).toBe(true)
+  })
+
+  it('does not call a finished relic a duplicate of unlevelled ones with only a better average', () => {
+    const done = finished({ substats: [line(Stats.CR, 2), line(Stats.CD, 2), line(Stats.ATK_P), line(Stats.SPD)] })
+    const unlevelled = Array.from({ length: 3 }, () => strong())
+    const options = { ...DEFAULT_SALVAGE_OPTIONS, protectLastUsable: false, suggestDuplicates: true }
+    const [result, ...others] = evaluate([done, ...unlevelled], { options })
+    expect(others[0].fits[0].averageFit).toBeGreaterThan(result.fits[0].averageFit)
+    expect(result.reason).not.toBe(SalvageReason.DUPLICATE)
+  })
+
+  it('never turns a level verdict into a duplicate', () => {
+    const relics = [strong(), finished({ substats: [line(Stats.CR, 6), line(Stats.CD, 4), line(Stats.ATK_P), line(Stats.SPD)] })]
+    relics.push({ ...relics[1], id: 'copy-1' as Relic['id'] }, { ...relics[1], id: 'copy-2' as Relic['id'] })
+    const options = { ...DEFAULT_SALVAGE_OPTIONS, protectLastUsable: false, suggestDuplicates: true, minChance: 0.01 }
+    expect(evaluate(relics, { options })[0].verdict).toBe(SalvageVerdict.LEVEL)
   })
 
   it('never gets more lenient as strictness rises', () => {

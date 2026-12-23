@@ -1,5 +1,4 @@
 // Represents the version of the latest info, which should be the beta leaks version at the time of the major update
-import gameData from 'data/game_data.json' with { type: 'json' }
 import { StatKey } from 'lib/optimization/engine/config/keys'
 import type { StatKeyValue } from 'lib/optimization/engine/config/keys'
 
@@ -445,27 +444,7 @@ export const Sets = {
 export type SetKey = keyof typeof Sets
 export type Sets = typeof Sets[SetKey]
 
-// Delete unreleased data
-export const officialOnly = false
-const characters = gameData.characters
-const lightCones = gameData.lightCones
 export const UnreleasedSets: Partial<Record<Sets, boolean>> = {}
-
-if (officialOnly) {
-  // Delete unreleased characters
-  for (const character of Object.values(characters)) {
-    if (character.unreleased) {
-      delete characters[character.id as keyof typeof characters]
-    }
-  }
-
-  // Delete unreleased light cones
-  for (const lightCone of Object.values(lightCones)) {
-    if (lightCone.unreleased) {
-      delete lightCones[lightCone.id as keyof typeof lightCones]
-    }
-  }
-}
 
 export const PathNames = {
   Abundance: 'Abundance',

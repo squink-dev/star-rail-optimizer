@@ -110,10 +110,6 @@ export function applyEidolonSuperimposition(input: TestInputBasic, e: number, s:
   return modifiedInput
 }
 
-export function generateE0S1Test(input: TestInputBasic) {
-  return applyEidolonSuperimposition(input, 0, 1)
-}
-
 export function generateE6S5Test(input: TestInputBasic) {
   return applyEidolonSuperimposition(input, 6, 5)
 }

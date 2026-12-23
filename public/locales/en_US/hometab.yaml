@@ -1,76 +1,28 @@
-CommunityCollapse: >-
-  A huge thanks to all our contributors, translators, users,
-  and everyone who provided feedback, for supporting this project and helping to build it together!
-CommunityCard:
-  Discord:
-    Title: Discord
-    Description: Join thousands of players sharing builds, strategies, and optimization tips.
-  Github:
-    Title: Github
-    Description: Contribute to the project. Bug reports, features, and pull requests welcome.
-  Roadmap:
-    Title: Roadmap
-    Description: See what's planned and in progress on the project board.
-  Changelog:
-    Title: Changelog
-    Description: Check out recent updates, new features, and bug fixes.
-FeatureCard:
-  Showcase:
-    Title: Character Showcase
-    Description: Showcase and share your character's stats or prebuild future characters. Simulate combat damage with DPS score and measure it against the benchmarks.
-    Features:
-      - Full stats display with DPS Score and stats analysis
-      - Configure teammate buffs for accurate scoring
-      - Simulate unreleased character stats on current relics
-  Optimizer:
-    Title: Optimization Engine
-    Description: Optimize your characters to search for the best combination of relics to reach their breakpoints and maximize their stats.
-    Features:
-      - Find best builds for stats, abilities, or rotation damage
-      - GPU-accelerated compute at billions of builds per second
-      - Set up teammate conditional buffs for damage calculations
-  Warp:
-    Title: Warp Planner
-    Description: Calculate exact success probabilities for character and light cone banner targets, with pity counters, starlight refunds, and predicted future resources.
-    Features:
-      - Shows expected average warps needed for each target
-      - Per-patch income tracking for F2P and spending tiers
-      - Calculates starlight refund from duplicate trades
-  DamageCalculator:
-    Title: Damage Calculator
-    Description: Calculate damage accurately with fully customizable team setups, buff conditions, and ability rotations to maximize damage output.
-    Features:
-      - Customize rotations, teammates, and relics
-      - See the buff breakdown by source and ability
-      - Easy-to-use presets to get started with
-  Benchmarks:
-    Title: Build Benchmarks
-    Description: Determine which relic sets and main stats produce the highest damage for your character. Find the optimal substat distribution for each configuration.
-    Features:
-      - Compare main stat and relic combinations head-to-head
-      - 'Two tiers: realistic benchmark and perfection builds'
-      - Expandable rows show stats, rolls, and damage breakdown
-  RarityAnalysis:
-    Title: Rarity Analysis
-    Description: Evaluate relic quality using character-specific substat weights that rank each piece against its theoretical maximum.
-    Features:
-      - Estimate days of farming needed to replace a relic
-      - Visualize high, mid, and low rolls across your substats
-      - See the reroll dice potential for each piece
 Hero:
-  Welcome: Welcome to the
-  Title: Fribbels Star Rail Optimizer
-SearchBar:
+  Relics: '{{count}} of 6 relics equipped'
+  Optimize: Optimize
+  ViewBuild: View build
+Roster:
+  Title: Characters
+  Add: Add character
+  MissingRelics: 'Missing {{count}}'
+Inventory:
+  Title: Relics
+  Total: Total
+  Equipped: Equipped
+  Loose: Not equipped
+  Unleveled: Below +15
+  Salvage: Review unequipped relics
+  Import: Update from the game
+Lookup:
+  Title: Look up a player
   Placeholder: UID
-  Label: 'Enter your UID to view your showcase characters'
-  CompactLabel: 'Enter your UID'
-  Api: 'Uses Enka.Network'
-  Message: Invalid input - This should be your 9 digit ingame UUID
+  Invalid: Enter the 9-digit UID shown in the game
   Search: Search
-ScrollToExplore: Scroll to explore
-ChangelogCta:
-  JoinDiscord: Join Discord
-  StarOnGitHub: Star on GitHub
-  SupportOnKoFi: Support on Ko-fi
-Contributors:
-  Title: Our Contributors
+Empty:
+  Title: Import your relics to start
+  Description: >-
+    Scan your account with a relic scanner, then load the file here. Your characters, relics and light cones are
+    filled in from it, and everything stays in this browser.
+  Import: Import relics
+  Add: Add a character by hand

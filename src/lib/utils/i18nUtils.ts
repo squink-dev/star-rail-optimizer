@@ -112,26 +112,7 @@ export function characterNameKey(characterId: CharacterId): 'LongName' | 'Name' 
   return isTrailblazerId(characterId) ? 'LongName' : 'Name'
 }
 
-export function percentageToLocaleString(percentage: number, decimals: number = 0) {
-  return (percentage / 100).toLocaleString(currentLocale(), {
-    maximumFractionDigits: decimals,
-    minimumFractionDigits: decimals,
-    style: 'percent',
-    useGrouping: false,
-  })
-}
-
-export function compactNumberToLocaleString(number: number) {
-  return number.toLocaleString(currentLocale(), {
-    maximumFractionDigits: 0,
-    notation: 'compact',
-    roundingMode: 'floor',
-    useGrouping: false,
-  })
-}
-
 const GROUPED = { maximumFractionDigits: 0, minimumFractionDigits: 0, useGrouping: true }
-const GROUPED_0 = { maximumFractionDigits: 1, minimumFractionDigits: 1, useGrouping: true }
 
 const UNGROUPED = { maximumFractionDigits: 0, minimumFractionDigits: 0, useGrouping: false }
 const UNGROUPED_0 = { maximumFractionDigits: 1, minimumFractionDigits: 1, useGrouping: false }
@@ -141,7 +122,6 @@ const UNGROUPED_000 = { maximumFractionDigits: 3, minimumFractionDigits: 3, useG
 // Shorthand helpers
 
 export const localeNumberComma = (n: number) => n.toLocaleString(currentLocale(), GROUPED)
-export const localeNumberComma_0 = (n: number) => n.toLocaleString(currentLocale(), GROUPED_0)
 
 export const localeNumber = (n: number) => n.toLocaleString(currentLocale(), UNGROUPED)
 export const localeNumber_0 = (n: number) => n.toLocaleString(currentLocale(), UNGROUPED_0)

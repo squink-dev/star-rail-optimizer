@@ -239,6 +239,9 @@ export async function createSpineInstance(
 
   const FRAME_INTERVAL = 1000 / 60
 
+  // Pausing before anything is drawn would leave the portrait blank, so the first frame always runs
+  let pauseAfterFirstFrame = false
+
   function loop(now: number) {
     if (disposed) return
     rafId = requestAnimationFrame(loop)
@@ -271,6 +274,10 @@ export async function createSpineInstance(
         if (glError !== gl.NO_ERROR) {
           throw new Error(`WebGL error after first frame: 0x${glError.toString(16)}`)
         }
+        if (pauseAfterFirstFrame) {
+          cancelAnimationFrame(rafId)
+          rafId = null
+        }
       }
     } catch (err) {
       console.error('SpinePortrait: render error', err)
@@ -292,10 +299,15 @@ export async function createSpineInstance(
   return {
     pause() {
       if (disposed || rafId == null) return
+      if (firstFrame) {
+        pauseAfterFirstFrame = true
+        return
+      }
       cancelAnimationFrame(rafId)
       rafId = null
     },
     resume() {
+      pauseAfterFirstFrame = false
       if (disposed || rafId != null) return
       lastTime = performance.now()
       rafId = requestAnimationFrame(loop)

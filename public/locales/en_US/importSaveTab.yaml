@@ -1,14 +1,9 @@
-TabLabels:
-  Import: Relic scanner importer
-  Load: Load optimizer data
-  Save: Save optimizer data
-  Clear: Clear optimizer data
 Import:
   ErrorMsg:
     Unknown: Unknown Error
-    InvalidFile: Invalid scanner file
-    InvalidJson: Invalid JSON
-    Fragment: "Error occurred while importing file: "
+    InvalidFile: This isn't a scan from a supported scanner. Backups are loaded under Backup.
+    InvalidJson: This file can't be read. Choose the .json file your scanner saved.
+    Fragment: "Import failed: "
   ParserError:
     BadSource: Incorrect source string, was '{{jsonSource}}', expected '{{configSource}}'
     BadVersion: Incorrect json version, was '{{jsonVersion}}', expected '{{configVersion}}'
@@ -17,90 +12,81 @@ Import:
   ParserWarning:
     BadRollInfo: Scanner file is outdated / may contain invalid information. Please update your scanner.
   LiveImport:
-    Title: Live Import Controls
-    Description:
-      l1: When using the Reliquary Archiver, you can enable the "Live Import" mode to import your inventory in real time.
-      l2: This includes new relics, enhanced relics, warp/gacha results, and more.
+    Heading: Live import
+    Summary: Keeps this app in step with the game while Reliquary Archiver is running.
+    Guide: Setup guide
+    EnableShort: Sync while I play
     Connected: Connected
     Disconnected: Disconnected
     DisconnectedHint: Unable to connect to the scanner. Please check that it is running.
-    ImportDisabledHint: Disabled while Live Import is on - the scanner is already syncing your inventory. Turn it off below to import manually.
-    Enable: Enable Live Import (Recommended)
-    UpdateCharacters: Enable updating characters' equipped relics and lightcones
+    ImportDisabledHint: Disabled while Live Import is on - the scanner is already syncing your inventory. Turn it off to import a file.
+    UpdateCharacters: Update equipped relics and light cones
     OnlyExistingCharacters: Only update existing characters
-    OnlyExistingCharactersTooltip: Prevents live import from adding characters that are not already in the Characters tab.
-    UpdateWarpResources: Enable importing Warp resources (jades, passes, pity)
+    OnlyExistingCharactersTooltip: Prevents live import from adding characters that are not already here.
+    UpdateWarpResources: Update jades, passes and pity
     AdvancedSettings:
-      Title: Advanced Settings
-      WebsocketUrl: Websocket URL
+      WebsocketUrl: Scanner address
       WebsocketUrlReset: Reset to default
+  Upload:
+    Title: Import a scan
+    Button: Choose a scan file
+    Drop: or drop the .json file here
+    Another: Choose another file
+  Sources:
+    Title: Where to get a scan
+    Reliquary:
+      Name: Reliquary Archiver
+      Text: Recommended. Reads everything instantly with exact speed values, and supports live import.
+    Kelz:
+      Name: Kel-Z HSR Scanner
+      Text: Reads the screen, which takes 5 to 10 minutes. Speed values are rounded.
+    Hoyolab:
+      Name: HoYoLAB
+      Text: Nothing to install, but only covers equipped relics. Speed values are rounded.
+    Showcase:
+      Name: Player lookup
+      Text: Nothing to install, but only covers the characters on your in-game profile.
+  Choice:
+    Relics: Update your relics and keep the builds you made here.
+    Characters: Also update characters, and replace the builds here with the ones equipped in the game.
+  Finished:
+    Title: Import finished
+    Optimize: Open the optimizer
+    Salvage: Review relics to salvage
   Stage1:
-    Header: "Install and run one of the relic scanner options:"
     ReliquaryDesc:
-      Title: (Recommended) IceDynamix Reliquary Archiver
-      Link: Github
-      OnlineMsg: "Status: Updated for patch {{version}}"
-      OfflineMsg: "***** Status: Down for maintenance after {{version}} patch *****"
-      l1: Accurate speed decimals, instant scan
-      l2: Imports full inventory and character roster
-      l3: Supports live importing (new/enhanced relics are imported in real time)
-    KelzDesc:
-      Title: Kel-Z HSR Scanner
-      Link: Github
-      l1: Inaccurate speed decimals, 5-10 minutes OCR scan
-      l2: Imports full inventory and character roster
-    ScorerDesc:
-      Title: Relic Scorer Import
-      Link: Relic scorer
-      l1: Accurate speed decimals, instant scan
-      l2: No download needed, but limited to relics from the 8 characters on the profile showcase
-    HoyolabDesc:
-      Title: HoyoLab Import
-      Link: Instructions
-      l1: Inaccurate speed decimals, instant scan
-      l2: No download needed, but limited to ingame characters equipped relics
-    ButtonText: Upload scanner json file
-    Or: or
-    Placeholder: Paste json file contents
+      OnlineMsg: Works with patch {{version}}
+      OfflineMsg: Not updated for patch {{version}} yet
+    Placeholder: Or paste the file's contents
   Stage2:
-    Or: OR
     FileInfo: >-
       File contains $t(common:RelicWithCount, {"count": {{relicCount}}}) and $t(common:CharacterWithCount, {"count": {{characterCount}}}).
-    NoRelics: Invalid scanner file, please try a different file
     RelicsImport:
-      Label: >-
-        Import $t(common:Relic, {"count": {{relicCount}}}) only. Updates the optimizer with the new dataset of $t(common:Relic, {"count": {{relicCount}}}) and doesn't overwrite builds.
       ButtonText: >-
         Import $t(common:Relic, {"count": {{relicCount}}})
     CharactersImport:
-      Label: >-
-        Import $t(common:Relic, {"count": {{relicCount}}}) and $t(common:Character, {"count": {{characterCount}}}). Replaces the optimizer builds with ingame builds.
       ButtonText: >-
         Import $t(common:Relic, {"count": {{relicCount}}}) & $t(common:Character, {"count": {{characterCount}}})
       WarningTitle: Overwrite optimizer builds
       WarningDescription: Are you sure you want to overwrite your optimizer builds with ingame builds?
       OnlyImportExisting: "Only import existing characters"
-  Stage3:
-    SuccessMessage: Done!
 LoadData:
-  Stage1:
-    Label: Load your optimizer data from a file.
-    ButtonText: Load save data
   Stage2:
-    ErrorMsg: Invalid save file, please try a different file. Did you mean to use the Relic scanner import tab?
+    ErrorMsg: Invalid save file, please try a different file. Scanner files go under Import a scan.
     Label: >-
       File contains $t(common:RelicWithCount, {"count": {{relicCount}}}) and $t(common:CharacterWithCount, {"count": {{characterCount}}}).
       Replace your current data with the uploaded data?
     ButtonText: Use uploaded data
-  Stage3:
-    SuccessMessage: Done!
-SaveData:
-  Label: Save your optimizer data to a file.
-  ButtonText: Save data
-  SuccessMessage: Done
+Backup:
+  Title: Backup
+  Summary: Everything is stored in this browser only. Save a backup before clearing browser data or switching computers.
+  Save: Save a backup
+  Load: Load a backup
+  LoadTitle: Replace your data with this backup?
+  Loaded: Backup loaded
+  Clear: Delete all data
 ClearData:
-  Label: Clear all optimizer data.
-  ButtonText: Clear data
+  ButtonText: Delete everything
   SuccessMessage: Cleared data
   WarningTitle: Erase all data
   WarningDescription: Are you sure you want to clear all relics and characters?

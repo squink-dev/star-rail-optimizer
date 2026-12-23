@@ -340,6 +340,9 @@ export const Optimizer = {
         resultsShown = true
       }
 
+      const packedRelicSetSolutions = bitpackBooleanArray(relicSetSolutions)
+      const packedOrnamentSetSolutions = bitpackBooleanArray(ornamentSetSolutions)
+
       function dispatchNextRun() {
         if (CANCEL || !ownsRun() || nextRunIndex >= runs.length) return
         const run = runs[nextRunIndex++]
@@ -353,8 +356,8 @@ export const Optimizer = {
           WIDTH: run.runSize,
           skip: run.skip,
           permutations: permutations,
-          relicSetSolutions: bitpackBooleanArray(relicSetSolutions),
-          ornamentSetSolutions: bitpackBooleanArray(ornamentSetSolutions),
+          relicSetSolutions: packedRelicSetSolutions,
+          ornamentSetSolutions: packedOrnamentSetSolutions,
           workerType: WorkerType.OPTIMIZER,
           buffer,
         }

@@ -1,27 +1,22 @@
 Navigation: Navigation menu
 Language: Language
-Tools:
-  Title: Tools
+Groups:
+  Build: Build
+  Tools: Tools
+  Data: Data and settings
+Pages:
+  Home: Home
+  Optimizer: Optimizer
+  Characters: Characters
+  Relics: Relics
+  Salvager: Salvager
   Showcase: Showcase
-  Leaderboards: Leaderboards
-  WarpPlanner: Warp Planner
   Benchmarks: Benchmarks
   Calculators: Calculators
-Optimization:
-  Title: Optimization
-  Optimizer: Optimizer
-  Relics: Relics
-  Salvager: Relic Salvager
-  Characters: Characters
-  Import: Import / Save
+  Warp: Warps
+  Import: Import
   Settings: Settings
-  Start: Get Started
-Links:
-  Home: Home
-  Title: Links
-  Changelog: Changelog
-  Discord: Discord
-  Github: GitHub
-  Kofi: Ko-fi
-  Unleak: No leaks
-  Leaks: Beta content
+  Help: Help
+Roster:
+  Label: Your characters
+  Add: Add a character

@@ -1,4 +1,3 @@
-import { Evanescia } from 'lib/conditionals/character/1500/Evanescia'
 import { Pearl } from 'lib/conditionals/character/1500/Pearl'
 import { SilverWolfLv999 } from 'lib/conditionals/character/1500/SilverWolfLv999'
 import {
@@ -18,7 +17,6 @@ import {
 import { HitDefinitionBuilder } from 'lib/conditionals/hitDefinitionBuilder'
 import { MushyShroomysAdventures } from 'lib/conditionals/lightcone/4star/MushyShroomysAdventures'
 import { UponTheFirstEchoOfAha } from 'lib/conditionals/lightcone/5star/UponTheFirstEchoOfAha'
-import { WhenSheDecidedToSee } from 'lib/conditionals/lightcone/5star/WhenSheDecidedToSee'
 import {
   ConditionalActivation,
   ConditionalType,
@@ -79,7 +77,6 @@ export const AeonAhaAbilities: AbilityKind[] = [
 ]
 
 const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsController => {
-
   const { basic, skill, ult, talent, elationSkill } = AbilityEidolon.ULT_BASIC_ELATION_SKILL_3_SKILL_TALENT_ELATION_SKILL_5
   const {
     SOURCE_SKILL,
@@ -132,7 +129,7 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
       id: 'punchlineStacks',
       formItem: 'slider',
       text: t(($) => $.Content.punchlineStacks.text),
-      content: t($ => $.Content.punchlineStacks.content),
+      content: t(($) => $.Content.punchlineStacks.content),
       min: 0,
       max: PUNCHLINE_STACKS_MAX,
     },
@@ -140,7 +137,7 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
       id: 'certifiedBangerStacks',
       formItem: 'slider',
       text: t(($) => $.Content.certifiedBangerStacks.text),
-      content: t($ => $.Content.certifiedBangerStacks.content),
+      content: t(($) => $.Content.certifiedBangerStacks.content),
       min: 0,
       max: CERTIFIED_BANGER_STACKS_MAX,
     },
@@ -148,41 +145,41 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
       id: 'talentCdBuff',
       formItem: 'switch',
       text: t(($) => $.Content.talentCdBuff.text),
-      content: t($ => $.Content.talentCdBuff.content, {TalentCdBuff: precisionRound(100 * talentCdBuffValue)}),
+      content: t(($) => $.Content.talentCdBuff.content, { TalentCdBuff: precisionRound(100 * talentCdBuffValue) }),
     },
     facesOfElation: {
       id: 'facesOfElation',
       formItem: 'switch',
       text: t(($) => $.Content.facesOfElation.text),
-      content: t($ => $.Content.facesOfElation.content, {
+      content: t(($) => $.Content.facesOfElation.content, {
         FacesCritRate: precisionRound(100 * facesOfElationCritRate),
-        FacesDefPen: precisionRound(100 * facesOfElationDefPen)
+        FacesDefPen: precisionRound(100 * facesOfElationDefPen),
       }),
     },
     traceFuaElationDmg: {
       id: 'traceFuaElationDmg',
       formItem: 'switch',
       text: t(($) => $.Content.traceFuaElationDmg.text),
-      content: t($ => $.Content.traceFuaElationDmg.content),
+      content: t(($) => $.Content.traceFuaElationDmg.content),
     },
     traceSpdElation: {
       id: 'traceSpdElation',
       formItem: 'switch',
       text: t(($) => $.Content.traceSpdElation.text),
-      content: t($ => $.Content.traceSpdElation.content),
+      content: t(($) => $.Content.traceSpdElation.content),
     },
     e1Merrymake: {
       id: 'e1Merrymake',
       formItem: 'switch',
       text: t(($) => $.Content.e1Merrymake.text),
-      content: t($ => $.Content.e1Merrymake.content),
+      content: t(($) => $.Content.e1Merrymake.content),
       disabled: e < 1,
     },
     e4TeammateCertifiedBangerStacks: {
       id: 'e4TeammateCertifiedBangerStacks',
       formItem: 'slider',
       text: t(($) => $.Content.e4TeammateCertifiedBangerStacks.text),
-      content: t($ => $.Content.e4TeammateCertifiedBangerStacks.content),
+      content: t(($) => $.Content.e4TeammateCertifiedBangerStacks.content),
       min: 0,
       max: 600,
       disabled: e < 4,
@@ -195,7 +192,7 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
       formItem: 'switch',
       text: t(($) => $.TeammateContent.emanatorElationBuff.text),
       content: t(($) => $.TeammateContent.emanatorElationBuff.content, {
-        EmanatorElationBuff: precisionRound(100 * skillEmanatorElationBuff)
+        EmanatorElationBuff: precisionRound(100 * skillEmanatorElationBuff),
       }),
     },
     talentCdBuff: content.talentCdBuff,
@@ -395,7 +392,6 @@ if (
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.CR,
@@ -469,22 +465,6 @@ const simulation = (): SimulationMetadata => ({
       lightConeSuperimposition: 1,
     },
   ],
-  leaderboardTeams: [
-    {
-      teammates: [
-        { characterId: Evanescia.id, lightCones: [Evanescia.defaultLightCone] },
-        { characterId: Yaoguang.id, lightCones: [MushyShroomysAdventures.id, WhenSheDecidedToSee.id] },
-        { characterId: Pearl.id, lightCones: [Pearl.defaultLightCone] },
-      ],
-    },
-    {
-      teammates: [
-        { characterId: SilverWolfLv999.id, lightCones: [SilverWolfLv999.defaultLightCone] },
-        { characterId: Yaoguang.id, lightCones: [MushyShroomysAdventures.id, WhenSheDecidedToSee.id] },
-        { characterId: Pearl.id, lightCones: [Pearl.defaultLightCone] },
-      ],
-    },
-  ],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -518,7 +498,6 @@ const scoring = (): ScoringMetadata => ({
   sortOption: SortOption.ELATION_SKILL,
   hiddenColumns: [SortOption.FUA, SortOption.DOT],
   simulation: simulation(),
-  eidolonImage: 6,
 })
 
 const display = {

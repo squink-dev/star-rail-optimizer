@@ -26,7 +26,6 @@ import { Gradient } from 'lib/rendering/gradient'
 import { Renderer } from 'lib/rendering/renderer'
 import { Metadata } from 'lib/state/metadataInitializer'
 import { SaveState } from 'lib/state/saveState'
-import { resetSeenFeatures } from 'lib/stores/newFeatureStore'
 
 import { workerPool } from 'lib/worker/workerPool'
 import { OverlayScrollbars } from 'overlayscrollbars'
@@ -35,44 +34,12 @@ import {
   ErrorBoundary,
   type FallbackProps,
 } from 'react-error-boundary'
+// Before our overrides. Pages load lazily, so a grid page importing these itself would put them last.
+import 'ag-grid-community/styles/ag-grid.css'
+import 'ag-grid-community/styles/ag-theme-balham.css'
 import 'style/tokens.css'
 import 'style/global.css'
 import 'style/ag-grid-overrides.css'
-import {
-  CellStyleModule,
-  ClientSideRowModelApiModule,
-  ClientSideRowModelModule,
-  ColumnApiModule,
-  ExternalFilterModule,
-  InfiniteRowModelModule,
-  LocaleModule,
-  ModuleRegistry,
-  PaginationModule,
-  PinnedRowModule,
-  provideGlobalGridOptions,
-  RenderApiModule,
-  RowApiModule,
-  RowSelectionModule,
-  ScrollApiModule,
-} from 'ag-grid-community'
-
-ModuleRegistry.registerModules([
-  CellStyleModule,
-  ClientSideRowModelApiModule,
-  ClientSideRowModelModule,
-  ColumnApiModule,
-  ExternalFilterModule,
-  InfiniteRowModelModule,
-  LocaleModule,
-  PaginationModule,
-  PinnedRowModule,
-  RenderApiModule,
-  RowApiModule,
-  RowSelectionModule,
-  ScrollApiModule,
-])
-// Grid CSS reserves the vertical scrollbar gutter. Don't add it to the column widths again.
-provideGlobalGridOptions({ theme: 'legacy', scrollbarWidth: 0 })
 import 'style/selecto.css'
 import 'style/components.css'
 import 'style/mantine-overrides.css'
@@ -97,7 +64,6 @@ window.__HSR_DEBUG = {
   populateAllCharacters,
   resetShowcaseColors,
   exportShowcaseColors,
-  resetSeenFeatures,
 }
 
 Metadata.initialize()

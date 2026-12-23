@@ -8,6 +8,8 @@
     --ag-odd-row-background-color: rgba(0, 0, 0, 0.15);
     --ag-header-background-color: var(--layer-1);
     --ag-border-color: var(--border-default);
+    --ag-font-family: var(--font-ui);
+    --ag-selected-row-background-color: rgba(217, 184, 120, 0.22);
     --ag-row-hover-color: rgba(255, 255, 255, 0.03);
 }
 

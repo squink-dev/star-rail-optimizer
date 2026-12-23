@@ -46,7 +46,7 @@ export function ColorizedTitleWithInfo(props: {
         style={{
           textDecoration: props.noUnderline ? '' : 'underline',
           color: 'var(--color-link)',
-          margin: props.compact ? `${rem(15)} 0` : rem(15),
+          margin: props.compact ? 0 : rem(15),
           fontSize: typeof props.fontSize === 'string' ? props.fontSize : rem(props.fontSize ?? 28),
           fontWeight: 600,
         }}

@@ -69,6 +69,13 @@ export function hashRelic(relic: Relic) {
   return objectHash(hashObject)
 }
 
+export function samePreviewSubstats(a: Relic, b: Relic) {
+  const previewA = a.previewSubstats ?? []
+  const previewB = b.previewSubstats ?? []
+  return previewA.length === previewB.length
+    && previewA.every((substat, i) => substat.stat === previewB[i].stat && compareSameTypeSubstat(substat, previewB[i]) === 0)
+}
+
 export function partialHashRelic(relic: Relic) {
   const hashObject = {
     part: relic.part,

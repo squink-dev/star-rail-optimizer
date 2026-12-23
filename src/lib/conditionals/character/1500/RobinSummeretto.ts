@@ -445,7 +445,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.CR,
@@ -516,7 +515,6 @@ const simulation = (): SimulationMetadata => ({
 })
 
 const supportSimulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.HP_P,
@@ -539,10 +537,6 @@ const supportSimulation = (): SimulationMetadata => ({
     Stats.RES,
     Stats.DEF_P,
   ],
-  // The buff doesn't scale with crit, so rank buffer builds without the character's crit weights
-  prefilterWeights: {
-    [Stats.HP_P]: 1,
-  },
   buffStat: StatKey.ATK,
   errRopeEidolon: 0,
   comboTurnAbilities: [

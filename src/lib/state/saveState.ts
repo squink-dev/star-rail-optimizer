@@ -3,7 +3,6 @@ import * as persistenceService from 'lib/services/persistenceService'
 import { useAhaTuningStore } from 'lib/stores/ahaTuningStore'
 import { useGlobalStore } from 'lib/stores/app/appStore'
 import { getCharacters } from 'lib/stores/character/characterStore'
-import { useNewFeatureStore } from 'lib/stores/newFeatureStore'
 import { useOptimizerDisplayStore } from 'lib/stores/optimizerUI/useOptimizerDisplayStore'
 import { getRelics } from 'lib/stores/relic/relicStore'
 import { useScoringStore } from 'lib/stores/scoring/scoringStore'
@@ -37,7 +36,7 @@ export const SaveState = {
     const relics = getRelics()
 
     // Block saves that would wipe existing data (e.g. broken metadata during HMR reload)
-    if (!allowEmptySave) {
+    if (!allowEmptySave && (characters.length === 0 || relics.length === 0)) {
       const existing = localStorage.getItem(STATE_KEY)
       if (existing) {
         try {
@@ -104,7 +103,6 @@ export const SaveState = {
         customUrl: scannerState.websocketUrl !== DEFAULT_WEBSOCKET_URL,
       },
       completedMigrations: globalState.completedMigrations,
-      seenFeatures: Array.from(useNewFeatureStore.getState().seenFeatures),
     }
 
     const stateString = JSON.stringify(state)

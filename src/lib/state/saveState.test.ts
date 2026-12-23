@@ -5,6 +5,7 @@ import {
   Sets,
   Stats,
 } from 'lib/constants/constants'
+import { removeCharacter } from 'lib/services/equipmentService'
 import { SaveState } from 'lib/state/saveState'
 import { useCharacterStore } from 'lib/stores/character/characterStore'
 import { useRelicStore } from 'lib/stores/relic/relicStore'
@@ -155,5 +156,18 @@ describe('delayedSave', () => {
     vi.advanceTimersByTime(5000)
 
     expect(saveSpy).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('deliberate empty saves', () => {
+  it('saves after the last character is deleted', () => {
+    localStorage.setItem('state', JSON.stringify(makeSavedState({ characters: [makeCharacter()] })))
+    useCharacterStore.getState().setCharacters([makeCharacter()])
+    setItemSpy.mockClear()
+
+    removeCharacter(Kafka.id)
+    SaveState.save()
+
+    expect(setItemSpy).toHaveBeenCalledTimes(1)
   })
 })

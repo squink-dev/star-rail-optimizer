@@ -8,7 +8,6 @@ export enum SavedSessionKeys {
   showcaseUID = 'showcaseUID',
   showcaseL2D = 'showcaseL2D',
   showcasePreciseSpd = 'showcasePreciseSpd',
-  sidebarCollapsed = 'sidebarCollapsed',
   characterGridDensity = 'characterGridDensity',
   teamShowcaseSavedTeams = 'teamShowcaseSavedTeams',
   relicSalvager = 'relicSalvager',

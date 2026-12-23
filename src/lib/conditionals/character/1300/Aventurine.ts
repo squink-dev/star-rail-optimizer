@@ -306,7 +306,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const shieldSimulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [Stats.DEF_P],
     [Parts.Feet]: [Stats.DEF_P, Stats.SPD],
@@ -320,10 +319,6 @@ const shieldSimulation = (): SimulationMetadata => ({
     Stats.RES,
     Stats.HP_P,
   ],
-  // Shields can't crit, so rank shield builds without the character's crit weights
-  prefilterWeights: {
-    [Stats.DEF_P]: 1,
-  },
   errRopeEidolon: 0,
   comboTurnAbilities: [
     NULL_TURN_ABILITY_NAME,
@@ -359,15 +354,6 @@ const shieldSimulation = (): SimulationMetadata => ({
     },
   ],
   deprioritizeBuffs: true,
-  leaderboardTeams: [
-    {
-      teammates: [
-        { characterId: Feixiao.id, lightCones: [IVentureForthToHunt.id] },
-        { characterId: Topaz.id, lightCones: [WorrisomeBlissful.id] },
-        { characterId: Tribbie.id, lightCones: [IfTimeWereAFlower.id] },
-      ],
-    },
-  ],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -417,7 +403,6 @@ const scoring = (): ScoringMetadata => ({
     SortOption.DOT,
   ],
   shieldSimulation: shieldSimulation(),
-  eidolonImage: 4,
 })
 
 const display = {

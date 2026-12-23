@@ -343,7 +343,7 @@ function readRelic(parserRelic: V4ParserRelic, substatList: V4ParserSubstat[], s
     equippedBy,
     verified: scanner.config.speedVerified,
     id: parserRelic._uid,
-    ageIndex: parseInt(parserRelic._uid),
+    ageIndex: parseInt(parserRelic._uid.replace(/^relic_/, '')),
     locked: parserRelic.lock,
     discarded: parserRelic.discard,
   }

@@ -1,4 +1,3 @@
-import { type SingleRelicByPart } from 'lib/gpu/webgpuTypes'
 import { RelicRollGrader } from 'lib/relics/relicRollGrader'
 import { hashRelic } from 'lib/relics/relicUtils'
 import { objectHash } from 'lib/utils/objectUtils'
@@ -9,11 +8,6 @@ import {
 } from 'lib/worker/workerPool'
 import { WorkerType } from 'lib/worker/workerUtils'
 import { type Relic } from 'types/relic'
-
-export type EstTbpRunnerInput = {
-  displayRelics: SingleRelicByPart,
-  weights: Record<string, number>,
-}
 
 export type EstTbpRunnerOutput = {
   LinkRope: number,
@@ -35,34 +29,6 @@ export type EstTbpWorkerOutput = {
 }
 
 export const estbpOutputCache = new Map<string, Promise<EstTbpWorkerOutput>>()
-
-export async function runEstTbpWorker(
-  input: EstTbpRunnerInput,
-  callback: (output: EstTbpRunnerOutput) => void,
-) {
-  const { displayRelics, weights } = input
-
-  const promises = [
-    handleWork(displayRelics.Head, weights),
-    handleWork(displayRelics.Hands, weights),
-    handleWork(displayRelics.Body, weights),
-    handleWork(displayRelics.Feet, weights),
-    handleWork(displayRelics.PlanarSphere, weights),
-    handleWork(displayRelics.LinkRope, weights),
-  ]
-
-  const results = await Promise.all(promises)
-  const output: EstTbpRunnerOutput = {
-    Head: results[0].days,
-    Hands: results[1].days,
-    Body: results[2].days,
-    Feet: results[3].days,
-    PlanarSphere: results[4].days,
-    LinkRope: results[5].days,
-  }
-
-  callback(output)
-}
 
 const errorResult = Promise.resolve({ days: 0 })
 

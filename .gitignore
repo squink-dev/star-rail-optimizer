@@ -2,13 +2,6 @@ CLAUDE.md
 
 resources.d.ts
 
-# Leaderboard
-/output/
-/leaderboard-cache/
-/exports/
-public/leaderboard/leaderboard.json
-public/leaderboard/leaderboard-timeline.json
-
 # Logs
 logs
 *.log
@@ -103,7 +96,6 @@ out
 # Nuxt.js build / generate output
 .nuxt
 dist
-.leaderboard-build
 
 # Gatsby files
 # Comment in the public line in if your project uses Gatsby and not Next.js

@@ -391,7 +391,6 @@ if (${wgslTrue(r.ehrToDmg)}) {
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.EHR,
@@ -459,15 +458,6 @@ const simulation = (): SimulationMetadata => ({
       lightConeSuperimposition: 1,
     },
   ],
-  leaderboardTeams: [
-    {
-      teammates: [
-        { characterId: KafkaB1.id, lightCones: [PatienceIsAllYouNeed.id] },
-        { characterId: BlackSwanB1.id, lightCones: [ReforgedRemembrance.id] },
-        { characterId: HuohuoB1.id, lightCones: [NightOfFright.id] },
-      ],
-    },
-  ],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -513,7 +503,6 @@ const scoring = (): ScoringMetadata => ({
   sortOption: SortOption.DOT,
   hiddenColumns: [SortOption.FUA],
   simulation: simulation(),
-  eidolonImage: 4,
 })
 
 const display = {

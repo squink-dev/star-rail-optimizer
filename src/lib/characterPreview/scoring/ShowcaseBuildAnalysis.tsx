@@ -1,6 +1,6 @@
 import { SegmentedControl } from '@mantine/core'
 import { CharacterScoringSummary } from 'lib/characterPreview/buildAnalysis/CharacterScoringSummary'
-import { ShowcaseSource } from 'lib/characterPreview/CharacterPreviewComponents'
+import type { ShowcaseSource } from 'lib/characterPreview/CharacterPreviewComponents'
 import type {
   PreviewRelics,
   ShowcaseMetadata,
@@ -80,23 +80,21 @@ export const ShowcaseBuildAnalysis = memo(function ShowcaseBuildAnalysis({
       style={{ display: 'flex', flexDirection: 'column', minHeight: compact ? undefined : 1000 }}
     >
       {compact && <h2 className={sectionStyles.heading}>{tShowcase(($) => $.MobileCard.Analysis)}</h2>}
-      {source !== ShowcaseSource.LEADERBOARD && (
-        <div className={compact ? undefined : styles.wideScoringMode}>
-          <SegmentedControl
-            key={segmentKey}
-            orientation={compact ? 'vertical' : 'horizontal'}
-            size='sm'
-            fullWidth={compact}
-            mb={compact ? 'sm' : undefined}
-            withItemsBorders={compact}
-            classNames={{ control: styles.scoringModeControl }}
-            aria-label={scoringModeLabel}
-            value={String(scoringType)}
-            onChange={handleScoringTypeChange}
-            data={segmentData}
-          />
-        </div>
-      )}
+      <div className={compact ? undefined : styles.wideScoringMode}>
+        <SegmentedControl
+          key={segmentKey}
+          orientation={compact ? 'vertical' : 'horizontal'}
+          size='sm'
+          fullWidth={compact}
+          mb={compact ? 'sm' : undefined}
+          withItemsBorders={compact}
+          classNames={{ control: styles.scoringModeControl }}
+          aria-label={scoringModeLabel}
+          value={String(scoringType)}
+          onChange={handleScoringTypeChange}
+          data={segmentData}
+        />
+      </div>
       {isSimScoreMode(scoringType) && activeConfigType != null && (
         <CharacterScoringSummary
           displayRelics={displayRelics}

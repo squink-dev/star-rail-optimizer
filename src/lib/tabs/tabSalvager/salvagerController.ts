@@ -4,8 +4,8 @@ import {
   type RelicSalvagerSession,
   type SalvageOptions,
   type SalvagerTeam,
-  type SetPreference,
 } from 'lib/relics/salvage/salvageTypes'
+import type { SetPreference } from 'lib/sets/recommendations/setPreferences'
 import { SaveState } from 'lib/state/saveState'
 import { useGlobalStore } from 'lib/stores/app/appStore'
 import type { CharacterId } from 'types/character'

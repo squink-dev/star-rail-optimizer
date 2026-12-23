@@ -5,12 +5,11 @@ import {
 } from '@mantine/core'
 import chroma from 'chroma-js'
 import {
+  DEFAULT_SEED,
   deriveCustomLayers,
   deriveDarkPalette,
   derivePrimaryPalette,
 } from 'lib/ui/themeColors'
-
-const DEFAULT_SEED = '#1668DC'
 
 // Caps dropdown scroll containers to available viewport space to prevent overflow off-screen
 const comboboxMiddlewares = {
@@ -35,18 +34,20 @@ export function createMantineTheme(seed: string): MantineThemeOverride {
   } catch {
     safeSeed = DEFAULT_SEED
   }
-  const [h] = chroma(safeSeed).hsl()
-  const layers = deriveCustomLayers(h)
+  const layers = deriveCustomLayers()
   return createTheme({
     cursorType: 'pointer',
     primaryColor: 'primary',
     primaryShade: { light: 6, dark: 5 },
     colors: {
       primary: derivePrimaryPalette(safeSeed),
-      dark: deriveDarkPalette(h),
+      dark: deriveDarkPalette(),
     },
     other: layers,
     fontFamily: 'inherit',
+    autoContrast: true,
+    luminanceThreshold: 0.4,
+    headings: { fontFamily: 'var(--font-ui)', fontWeight: '500' },
     defaultRadius: 'sm',
     spacing: {
       xs: '4px',
@@ -95,7 +96,8 @@ export function createMantineTheme(seed: string): MantineThemeOverride {
         },
       },
       Button: {
-        defaultProps: { size: 'xs' },
+        // Without an explicit variant Mantine leaves out the data-variant attribute the button styles match on
+        defaultProps: { size: 'xs', variant: 'filled' },
         styles: { label: { fontSize: '14px', fontWeight: 'normal' } },
       },
       Pagination: { defaultProps: { size: 'xs' } },
@@ -125,7 +127,7 @@ export const themeResolver: CSSVariablesResolver = (theme) => {
   return {
     variables: {
       ...layerVars,
-      '--text-muted': 'rgba(255, 255, 255, 0.55)',
+      '--text-muted': 'rgba(240, 236, 226, 0.58)',
       '--control-bg': 'rgba(0, 0, 0, 0.15)',
       '--control-bg-light': '#ffffff40',
     },

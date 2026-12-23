@@ -10,13 +10,13 @@ export type GridAggregations = {
   max: Record<string, number>,
 }
 
-const optimizerGridGradient = chroma.scale(['#5A1A06', '#343127', '#38821F']).domain([0, 0.35, 1])
+const optimizerGridGradient = chroma.scale(['#4B2833', '#2A2E40', '#2F7463']).domain([0, 0.35, 1])
 const NEUTRAL_OPTIMIZER_STYLE = { '--cell-bg': optimizerGridGradient(0.5).hex() } as const
 const GRADIENT_BUCKETS = 201 // 0-200 inclusive
 let optimizerGradientCache: Array<{ '--cell-bg': string } | undefined> = Array.from({ length: GRADIENT_BUCKETS })
 
 // this default is overwritten on page load, Gradient.setTheme() in App.tsx
-let relicGridGradient = chroma.scale(['#343127', '#38821F'])
+let relicGridGradient = chroma.scale(['#2A2E40', '#2F7463'])
 let relicGradientCache: Array<{ '--cell-bg': string } | undefined> = Array.from({ length: GRADIENT_BUCKETS })
 
 const relicColumnRanges = {

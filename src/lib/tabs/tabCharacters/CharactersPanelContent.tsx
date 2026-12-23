@@ -1,4 +1,5 @@
 import {
+  Button,
   Flex,
   SegmentedControl,
 } from '@mantine/core'
@@ -15,6 +16,8 @@ import { useCharacterModalStore } from 'lib/overlays/modals/characterModalStore'
 import { SaveState } from 'lib/state/saveState'
 import { useGlobalStore } from 'lib/stores/app/appStore'
 import { useCharacterStore } from 'lib/stores/character/characterStore'
+import { AppPages } from 'lib/tabs/navigation/constants'
+import { navigateTo } from 'lib/tabs/navigation/utils'
 import { CharacterGrid } from 'lib/tabs/tabCharacters/CharacterGrid'
 import {
   type CharacterGridDensity,
@@ -22,6 +25,7 @@ import {
   precomputedCssVars,
 } from 'lib/tabs/tabCharacters/characterGridPresets'
 import { CharacterMenu } from 'lib/tabs/tabCharacters/CharacterMenu'
+import classes from 'lib/tabs/tabCharacters/CharactersPanelContent.module.css'
 import { CharacterTabController } from 'lib/tabs/tabCharacters/characterTabController'
 import { FilterBar } from 'lib/tabs/tabCharacters/FilterBar'
 import { useCharacterTabStore } from 'lib/tabs/tabCharacters/useCharacterTabStore'
@@ -38,7 +42,26 @@ function isCharacterGridDensity(value: string): value is CharacterGridDensity {
   return DENSITY_VALUES.some((density) => density === value)
 }
 
+function openAddCharacter() {
+  useCharacterModalStore.getState().openOverlay({ initialForm: null, onOk: CharacterTabController.onCharacterModalOk })
+}
+
+function NoCharacters() {
+  const { t } = useTranslation('charactersTab', { keyPrefix: 'Empty' })
+  return (
+    <section className={classes.empty}>
+      <h2>{t(($) => $.Title) /* No characters yet */}</h2>
+      <p>{t(($) => $.Text) /* Import a scan to bring in your characters with their relics, or add one by hand. */}</p>
+      <div className={classes.actions}>
+        <Button onClick={() => navigateTo(AppPages.IMPORT)}>{t(($) => $.Import) /* Import a scan */}</Button>
+        <Button variant='default' onClick={openAddCharacter}>{t(($) => $.Add) /* Add a character */}</Button>
+      </div>
+    </section>
+  )
+}
+
 export function CharactersPanelContent() {
+  const hasCharacters = useCharacterStore((s) => s.characters.length > 0)
   const focusCharacter = useCharacterTabStore((s) => s.focusCharacter)
   const selectedCharacter = useCharacterStore((s) => focusCharacter ? s.charactersById[focusCharacter] : null) ?? null
 
@@ -69,9 +92,11 @@ export function CharactersPanelContent() {
   const { t } = useTranslation('charactersTab', { keyPrefix: 'GridDensityOptions' })
 
   const densityOptions = useMemo(
-    () => DENSITY_VALUES.map((value) => ({ value, label: t($ => $[value]) })),
+    () => DENSITY_VALUES.map((value) => ({ value, label: t(($) => $[value]) })),
     [t],
   )
+
+  if (!hasCharacters) return <NoCharacters />
 
   return (
     <Flex

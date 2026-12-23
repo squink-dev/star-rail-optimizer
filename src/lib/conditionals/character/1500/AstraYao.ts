@@ -51,7 +51,10 @@ import {
 import { ScoringType } from 'lib/scoring/scoringTypes'
 import { relics2pByStats } from 'lib/sets/setConfigRegistry'
 import { wrappedFixedT } from 'lib/utils/i18nUtils'
-import { floorSafe, precisionRound } from 'lib/utils/mathUtils'
+import {
+  floorSafe,
+  precisionRound,
+} from 'lib/utils/mathUtils'
 import { type Eidolon } from 'types/character'
 import { type CharacterConfig } from 'types/characterConfig'
 import { type CharacterConditionalsController } from 'types/conditionals'
@@ -127,7 +130,7 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
       text: t(($) => $.Content.ultZone.text),
       content: t(($) => $.Content.ultZone.content, {
         ZoneVulnerability: precisionRound(100 * ultVulnerability),
-        ZoneAdditionalScaling: precisionRound(100 * ultAdditionalScaling)
+        ZoneAdditionalScaling: precisionRound(100 * ultAdditionalScaling),
       }),
     },
     syncopationStacks: {
@@ -135,7 +138,7 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
       formItem: 'slider',
       text: t(($) => $.Content.syncopationStacks.text),
       content: t(($) => $.Content.syncopationStacks.content, {
-        SyncopationDmgBuff: precisionRound(100 * talentDmgPerStack)
+        SyncopationDmgBuff: precisionRound(100 * talentDmgPerStack),
       }),
       min: 0,
       max: 10,
@@ -423,7 +426,6 @@ const conditionals = (e: Eidolon, withContent: boolean): CharacterConditionalsCo
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [Stats.ATK_P, Stats.CR, Stats.CD],
     [Parts.Feet]: [Stats.ATK_P, Stats.SPD],
@@ -476,7 +478,6 @@ const simulation = (): SimulationMetadata => ({
 })
 
 const supportSimulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [Stats.ATK_P],
     [Parts.Feet]: [Stats.ATK_P, Stats.SPD],

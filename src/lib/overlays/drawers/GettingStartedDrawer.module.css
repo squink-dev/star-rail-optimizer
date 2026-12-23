@@ -1,0 +1,41 @@
+.help {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  font-size: 15px;
+}
+
+.help h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.help p {
+  margin: 0 0 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.help ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help li a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  text-decoration: none;
+  border-bottom: var(--border-subtle);
+}
+
+.help a {
+  color: var(--color-link);
+}
+
+.credit {
+  font-size: 13px;
+}

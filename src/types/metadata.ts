@@ -69,11 +69,9 @@ export type ScoringMetadata = {
   /*   support score     */ supportSimulation?: SimulationMetadata,
   /*     heal score      */ healSimulation?: SimulationMetadata,
   /*    shield score     */ shieldSimulation?: SimulationMetadata,
-  /*    leaderboard     */ eidolonImage?: number, // 3 | 4 | 6
 }
 
 export type ScoringParts = Exclude<Parts, typeof Parts.Head | typeof Parts.Hands>
-export type PreFilterWeights = Partial<Record<SubStats, number>>
 
 export type ScoringMetadataOverride = {
   stats?: Partial<Record<SubStats, number>>,
@@ -95,15 +93,6 @@ export type SimulationMetadata = {
    * flat filler (`Stats.ATK` / `Stats.HP` / `Stats.DEF`) — SPD is implicit and doesn't count.
    */
   substats: SubStats[],
-  /**
-   * Substat weights for this board's prefilter ranking. Defaults to the character's `stats`.
-   * The prefilter combines candidates from all rankings before scoring.
-   *
-   * Flat HP, ATK, and DEF weights are derived from their percent weights. The prefilter
-   * ranks builds once with SPD at weight 1 and once without SPD.
-   */
-  prefilterWeights?: PreFilterWeights,
-  leaderboardEnabled?: boolean,
   errRopeEidolon?: number,
   deprioritizeBuffs?: boolean,
   comboTurnAbilities: TurnAbilityName[],
@@ -119,7 +108,6 @@ export type SimulationMetadata = {
     teamRelicSet?: string,
     teamOrnamentSet?: string,
   }[],
-  leaderboardTeams?: LeaderboardTeam[],
   softBreakpoints?: BreakpointThreshold[],
   hardBreakpoints?: BreakpointThreshold[],
   buffStat?: AKeyValue,
@@ -127,23 +115,6 @@ export type SimulationMetadata = {
     add?: StatsValues,
     remove?: StatsValues | typeof ELEMENTAL_DMG_KEY,
   }>,
-}
-
-export type LeaderboardTeammate = {
-  characterId: CharacterId,
-  characterEx?: ExFlags,
-  lightCones: LightConeId[],
-  teamRelicSet?: string,
-  teamOrnamentSet?: string,
-}
-
-export type LeaderboardTeammates = [LeaderboardTeammate, LeaderboardTeammate, LeaderboardTeammate]
-
-export type LeaderboardTeam = {
-  teammates: LeaderboardTeammates,
-  // When set, replaces the character's deprioritizeBuffs setting for this team only.
-  // Leave it unset to use the character's own setting.
-  deprioritizeBuffs?: boolean,
 }
 
 export type ElementalResPenType =

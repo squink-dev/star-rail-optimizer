@@ -79,9 +79,9 @@ export const ShowcaseLightConeSmall = memo(function ShowcaseLightConeSmall({
           width: `${tempLcParentW}px`,
           height: `${tempLcParentH}px`,
           boxShadow: showcaseShadow,
-          cursor: source === ShowcaseSource.LEADERBOARD || source === ShowcaseSource.TEAM ? 'default' : undefined,
+          cursor: source === ShowcaseSource.TEAM ? 'default' : undefined,
         }}
-        onClick={source !== ShowcaseSource.LEADERBOARD && source !== ShowcaseSource.TEAM ? onEditCharacter : undefined}
+        onClick={source !== ShowcaseSource.TEAM ? onEditCharacter : undefined}
       >
         <LoadingBlurredImage
           src={lightConeSrc}

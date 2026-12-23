@@ -1,3 +1,8 @@
+Empty:
+  Title: No characters yet
+  Text: Import a scan to bring in your characters with their relics, or add one by hand.
+  Import: Import a scan
+  Add: Add a character
 ScreenshotMessages:
   ScreenshotSuccess: Copied screenshot to clipboard
   ScreenshotFailed:

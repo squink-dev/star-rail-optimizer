@@ -412,7 +412,6 @@ if (cr > 1.00) {
 }
 
 const supportSimulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [Stats.CD],
     [Parts.Feet]: [Stats.SPD],
@@ -498,7 +497,6 @@ const scoring = (): ScoringMetadata => ({
     SortOption.DOT,
   ],
   supportSimulation: supportSimulation(),
-  eidolonImage: 4,
 })
 
 const display = {

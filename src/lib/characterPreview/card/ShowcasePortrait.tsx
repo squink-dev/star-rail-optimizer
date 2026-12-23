@@ -13,13 +13,14 @@ import {
 } from 'lib/constants/constantsUi'
 import { EditImageModal } from 'lib/overlays/modals/EditImageModal'
 import { Assets } from 'lib/rendering/assets'
-import { LoadingBlurredSpine } from 'lib/spine/LoadingBlurredSpine'
 import { getSkeletonCount } from 'lib/spine/manifest'
 import { useGlobalStore } from 'lib/stores/app/appStore'
 import { useShowcaseTabStore } from 'lib/tabs/tabShowcase/useShowcaseTabStore'
 import { LoadingBlurredImage } from 'lib/ui/LoadingBlurredImage'
 import {
+  lazy,
   memo,
+  Suspense,
   useCallback,
   useRef,
   useState,
@@ -30,6 +31,9 @@ import {
   type CustomImageConfig,
   type CustomImagePayload,
 } from 'types/customImage'
+
+// The animation runtime only loads for characters that have an animated portrait
+const LoadingBlurredSpine = lazy(() => import('lib/spine/LoadingBlurredSpine').then((m) => ({ default: m.LoadingBlurredSpine })))
 
 const safeNum = (v: string | number | undefined): string => {
   const n = typeof v === 'number' ? v : parseFloat(String(v))
@@ -104,8 +108,7 @@ export const ShowcasePortrait = memo(function ShowcasePortrait({
 
   const hasCustomPortrait = !!(character.portrait ?? customPortrait)
   const hasSpineData = getSkeletonCount(character.id) != null
-  const useSpine = hasSpineData && !disableSpine && !spineFallback && !hasCustomPortrait && showcaseL2D && source !== ShowcaseSource.LEADERBOARD
-    && source !== ShowcaseSource.TEAM
+  const useSpine = hasSpineData && !disableSpine && !spineFallback && !hasCustomPortrait && showcaseL2D && source !== ShowcaseSource.TEAM
 
   const defaultPortraitUrl = Assets.getCharacterPortraitById(character.id)
 
@@ -133,11 +136,13 @@ export const ShowcasePortrait = memo(function ShowcasePortrait({
       {useSpine
         ? (
           <div data-portrait-spine>
-            <LoadingBlurredSpine
-              characterId={character.id}
-              style={spinePortraitStyle}
-              onUnsupported={handleSpineUnsupported}
-            />
+            <Suspense>
+              <LoadingBlurredSpine
+                characterId={character.id}
+                style={spinePortraitStyle}
+                onUnsupported={handleSpineUnsupported}
+              />
+            </Suspense>
           </div>
         )
         : (character.portrait ?? customPortrait)
@@ -204,20 +209,18 @@ export const ShowcasePortrait = memo(function ShowcasePortrait({
         >
           {uid}
         </span>
-        {source !== ShowcaseSource.LEADERBOARD && (
-          <span
-            className={styles.overlayTag}
-            style={{
-              display: artistName ? 'inline-block' : 'none',
-            }}
-          >
-            {t(($) => $.CharacterPreview.ArtBy, {
-              artistName: artistName && artistName.length > 30
-                ? artistName.slice(0, 30) + '…'
-                : artistName ?? '',
-            })}
-          </span>
-        )}
+        <span
+          className={styles.overlayTag}
+          style={{
+            display: artistName ? 'inline-block' : 'none',
+          }}
+        >
+          {t(($) => $.CharacterPreview.ArtBy, {
+            artistName: artistName && artistName.length > 30
+              ? artistName.slice(0, 30) + '…'
+              : artistName ?? '',
+          })}
+        </span>
       </div>
     </div>
   )

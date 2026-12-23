@@ -7,7 +7,6 @@ import {
   SortOption,
   type SortOptionKey,
 } from 'lib/optimization/sortOptions'
-import { getSimScoreGrade } from 'lib/scoring/dpsScore'
 import { ScoringType } from 'lib/scoring/scoringTypes'
 import {
   currentLocale,
@@ -171,22 +170,8 @@ export function hasConfig(metadata: ScoringMetadata, type: ScoringConfigType): b
   return !!metadata[SCORING_CONFIG_REGISTRY[type].metadataField]
 }
 
-export function listConfigs(metadata: ScoringMetadata): ScoringConfig[] {
-  return CONFIG_DISPLAY_ORDER.map((t) => getConfig(metadata, t)).filter((c): c is ScoringConfig => c != null)
-}
-
 export function hasOverrideContent(override: ScoringMetadataOverride | undefined): boolean {
   if (!override) return false
   if (override.stats || override.parts || override.traces) return true
   return CONFIG_DISPLAY_ORDER.some((ct) => override[SCORING_CONFIG_REGISTRY[ct].metadataField])
-}
-
-export type NormalizedScore = { score: number, grade: string } | { score: null, grade: 'N/A', reason: 'not-scoreable' }
-
-export function normalizeScore(value: number, baseline: number, benchmark: number, perfection: number): NormalizedScore {
-  if (benchmark <= baseline) {
-    return { score: null, grade: 'N/A', reason: 'not-scoreable' }
-  }
-  const percent = calculateScorePercent(value, baseline, benchmark, perfection)
-  return { score: percent, grade: getSimScoreGrade(percent, false, 6) }
 }

@@ -8,6 +8,8 @@ import { ResultsSection } from 'lib/tabs/tabOptimizer/sidebar/ResultsSection'
 
 const SCROLLBAR_WIDTH = 5 // px
 const RESERVED_SPACE = 2 // px
+const STICKY_TOP = 12 // px
+const HEADER_HEIGHT = 64 // px, .header in layout.module.css
 
 export function OptimizerSidebar({ isFullSize }: { isFullSize: boolean }) {
   const { offset, isLocked } = useScrollLockState()
@@ -19,10 +21,9 @@ export function OptimizerSidebar({ isFullSize }: { isFullSize: boolean }) {
         style={isFullSize
           ? {
             position: isLocked ? 'relative' : 'sticky',
-            top: isLocked ? offset + 195 : 253,
-            transform: 'translateY(-50%)',
+            // The page is fixed in place while locked, so sticky has nothing to stick to
+            top: isLocked ? Math.max(0, offset + STICKY_TOP - HEADER_HEIGHT) : STICKY_TOP,
             paddingLeft: 10,
-            height: 150,
           }
           : {
             height: 121,

@@ -3,7 +3,7 @@ import {
   Text,
 } from '@mantine/core'
 import { modals } from '@mantine/modals'
-import { IconAlertTriangle } from '@tabler/icons-react'
+import { IconInfoCircle } from '@tabler/icons-react'
 import type { TFunction } from 'i18next'
 import i18next from 'i18next'
 import styles from 'lib/characterPreview/DPSScoreDisclaimer.module.css'
@@ -24,7 +24,7 @@ function openConfirmModal(t: TFunction<'relicScorerTab', 'DPSScoreDisclaimer'>) 
   const tCommon = i18next.getFixedT(null, 'common')
   modals.openConfirmModal({
     title: (
-      <Text fw={600} size='lg' style={{ color: '#f87171' }}>
+      <Text fw={600} size='lg'>
         {t(($) => $.Confirmation.Title)}
         {/* Acknowledge and hide warning */}
       </Text>
@@ -38,16 +38,11 @@ function openConfirmModal(t: TFunction<'relicScorerTab', 'DPSScoreDisclaimer'>) 
     labels: { confirm: tCommon(($) => $.Confirm), cancel: tCommon(($) => $.Cancel) },
     centered: true,
     cancelProps: { variant: 'subtle' },
-    styles: {
-      content: { backgroundColor: '#2a1215', borderLeft: '4px solid #ef4444' },
-      header: { backgroundColor: 'transparent' },
-      body: { backgroundColor: 'transparent' },
-    },
     onConfirm: handleDismiss,
   })
 }
 
-export function DPSScoreDisclaimer({ collapsible = false }: { collapsible?: boolean }) {
+export function DPSScoreDisclaimer() {
   const showComboDmgWarning = useGlobalStore((s) => s.settings.ShowComboDmgWarning)
   const { t } = useTranslation('relicScorerTab', { keyPrefix: 'DPSScoreDisclaimer' })
 
@@ -55,10 +50,8 @@ export function DPSScoreDisclaimer({ collapsible = false }: { collapsible?: bool
 
   const header = (
     <>
-      <IconAlertTriangle size={20} color='#ef4444' />
-      <Text fw={600} size='md' style={{ color: '#f0d0d0' }}>
-        {t(($) => $.Title)}
-      </Text>
+      <IconInfoCircle size={18} color='var(--primary-default)' />
+      <span>{t(($) => $.Title)}</span>
     </>
   )
 
@@ -89,7 +82,7 @@ export function DPSScoreDisclaimer({ collapsible = false }: { collapsible?: bool
 
       <Button
         size='sm'
-        fullWidth
+        variant='default'
         onClick={() => openConfirmModal(t)}
       >
         {t(($) => $.ButtonText)}
@@ -97,19 +90,10 @@ export function DPSScoreDisclaimer({ collapsible = false }: { collapsible?: bool
     </div>
   )
 
-  if (collapsible) {
-    return (
-      <details className={styles.wrapper}>
-        <summary className={styles.header}>{header}</summary>
-        {content}
-      </details>
-    )
-  }
-
   return (
-    <div className={styles.wrapper}>
-      <div className={styles.header}>{header}</div>
+    <details className={styles.wrapper}>
+      <summary className={styles.header}>{header}</summary>
       {content}
-    </div>
+    </details>
   )
 }

@@ -12,6 +12,7 @@ import {
   OpenCloseIDs,
   useOpenClose,
 } from 'lib/hooks/useOpenClose'
+import { LanguageSelector } from 'lib/i18n/LanguageSelector'
 import classes from 'lib/overlays/drawers/SettingsDrawer.module.css'
 import { SaveState } from 'lib/state/saveState'
 import { useGlobalStore } from 'lib/stores/app/appStore'
@@ -72,6 +73,7 @@ function SettingsDrawerContent() {
 
   return (
     <Flex direction='column' gap={10}>
+      <LanguageRow />
       {(Object.keys(SettingOptions) as (keyof typeof SettingOptions)[])
         .map((option) => (
           <div className={classes.settingRow} key={option}>
@@ -86,5 +88,15 @@ function SettingsDrawerContent() {
           </div>
         ))}
     </Flex>
+  )
+}
+
+function LanguageRow() {
+  const { t } = useTranslation('sidebar')
+  return (
+    <div className={classes.settingRow}>
+      <div>{t(($) => $.Language)}</div>
+      <LanguageSelector />
+    </div>
   )
 }

@@ -1,7 +1,6 @@
 import { KafkaB1 } from 'lib/conditionals/character/1000/KafkaB1'
 import { HuohuoB1 } from 'lib/conditionals/character/1200/HuohuoB1'
 import { Hysilens } from 'lib/conditionals/character/1400/Hysilens'
-import { PermansorTerrae } from 'lib/conditionals/character/1400/PermansorTerrae'
 import {
   AbilityEidolon,
   type Conditionals,
@@ -12,7 +11,6 @@ import { HitDefinitionBuilder } from 'lib/conditionals/hitDefinitionBuilder'
 import { NightOfFright } from 'lib/conditionals/lightcone/5star/NightOfFright'
 import { PatienceIsAllYouNeed } from 'lib/conditionals/lightcone/5star/PatienceIsAllYouNeed'
 import { ReforgedRemembrance } from 'lib/conditionals/lightcone/5star/ReforgedRemembrance'
-import { ThoughWorldsApart } from 'lib/conditionals/lightcone/5star/ThoughWorldsApart'
 import { WhyDoesTheOceanSing } from 'lib/conditionals/lightcone/5star/WhyDoesTheOceanSing'
 import {
   Parts,
@@ -312,7 +310,6 @@ if (${wgslTrue(r.ehrToDmgBoost)}) {
 }
 
 const simulation = (): SimulationMetadata => ({
-  leaderboardEnabled: true,
   parts: {
     [Parts.Body]: [
       Stats.EHR,
@@ -381,22 +378,6 @@ const simulation = (): SimulationMetadata => ({
       lightConeSuperimposition: 1,
     },
   ],
-  leaderboardTeams: [
-    {
-      teammates: [
-        { characterId: KafkaB1.id, lightCones: [PatienceIsAllYouNeed.id] },
-        { characterId: Hysilens.id, lightCones: [WhyDoesTheOceanSing.id] },
-        { characterId: PermansorTerrae.id, lightCones: [ThoughWorldsApart.id] },
-      ],
-    },
-    {
-      teammates: [
-        { characterId: KafkaB1.id, lightCones: [PatienceIsAllYouNeed.id] },
-        { characterId: Hysilens.id, lightCones: [WhyDoesTheOceanSing.id] },
-        { characterId: HuohuoB1.id, lightCones: [NightOfFright.id] },
-      ],
-    },
-  ],
 })
 
 const scoring = (): ScoringMetadata => ({
@@ -441,7 +422,6 @@ const scoring = (): ScoringMetadata => ({
     SortOption.FUA,
   ],
   simulation: simulation(),
-  eidolonImage: 3,
 })
 
 const display = {

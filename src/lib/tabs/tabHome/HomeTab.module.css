@@ -1,429 +1,240 @@
-.root {
-  container: home / inline-size;
-  width: 100%;
-  min-height: 100vh;
-  background-color: var(--layer-0);
-  color: var(--mantine-color-dark-0);
+.home {
+  box-sizing: border-box;
+  width: min(100%, 1560px);
+  padding: 0 0 48px;
 }
 
-.container {
-  max-width: 1170px;
-  margin: 0 auto;
-  padding: 0 20px;
-}
-
+/* The backdrop shows the selected character on the right, so the text keeps to the left half */
 .hero {
-  position: relative;
-  overflow: hidden;
-  background: var(--layer-1);
-  border-radius: 16px;
-  margin: 20px 0 40px;
-  border: 1px solid var(--border-default);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-}
-
-.heroBackgroundContainer, .heroOverlay {
-  position: absolute;
-  inset: 0;
-}
-
-.heroBackground {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-}
-
-.heroOverlay {
-  background: linear-gradient(180deg, rgb(9 10 20 / 52%), transparent 45%);
-}
-
-.heroContent {
-  --dock-inset: clamp(1.375rem, 4cqi, 2.5rem);
-  position: relative;
-  /* Limit the desktop hero by both window height and column width. */
-  min-height: clamp(21rem, min(75svh, 56cqi), 52rem);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 1.5rem;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 12px;
+  max-width: 620px;
+  min-height: min(52vh, 480px);
+  padding-bottom: 36px;
 }
 
-.heroHeading {
-  padding: clamp(1.25rem, 4cqi, 3rem) var(--dock-inset);
-  text-align: center;
-  text-shadow: 0 0 20px rgb(0 0 0 / 70%), 0 2px 30px rgb(0 0 0 / 50%);
-}
-
-.heroWelcome {
-  margin: 0 0 8px;
-  font-size: clamp(1rem, 2cqi, 1.35rem);
-  font-weight: 400;
-  color: rgb(255 255 255 / 90%);
-  letter-spacing: 0.02em;
-}
-
-.heroTitle {
+.heroName,
+.emptyTitle {
   margin: 0;
-  font-size: clamp(2rem, 4.5cqi, 4rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-  color: rgb(255 255 255 / 95%);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
-.searchBarContainer {
-  display: grid;
-  gap: 12px;
-  padding: var(--dock-inset);
-  background: rgb(17 18 32 / 93%);
-  border-top: 1px solid var(--border-default);
+.heroName {
+  font-size: clamp(44px, 5.4vw, 84px);
 }
 
-.searchBarHeader {
+.emptyTitle {
+  font-size: clamp(32px, 3.6vw, 52px);
+}
+
+.emptyText {
+  margin: 0;
+  max-width: 56ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.heroFacts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.35rem 0.75rem;
+  gap: 10px;
+  font-size: 17px;
+  color: var(--text-primary);
 }
 
-.searchBarLabel {
-  font-size: 1rem;
-  text-shadow: 0 2px 20px black, 0 0 5px black;
-}
-
-.compactLabel {
-  display: none;
-}
-
-.searchBarApi {
-  font-size: 0.875rem;
-  opacity: 0.9;
-}
-
-.searchBarApi a {
-  display: inline-flex;
-  color: var(--color-link);
-}
-
-.searchBarInputRow {
-  display: flex;
-}
-
-.uidField {
-  flex: 1;
-  min-width: 0;
-}
-
-.uidField input {
-  font-size: 1rem;
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
-}
-
-.uidSubmit {
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
-}
-
-.featureSection {
-  padding-block: 0.75rem;
-}
-
-.featureCard {
-  --card-inset: clamp(1rem, 3cqi, 2rem);
-  --card-row-gap: 1rem;
-  display: grid;
-  /* The screenshot takes exactly half the space inside the padding. The text takes the rest after the column gap. */
-  grid-template-columns: minmax(0, 1fr) 50%;
-  grid-template-areas: 'art art' 'title preview' 'description preview' 'list preview';
-  grid-template-rows: auto auto auto 1fr;
-  gap: var(--card-row-gap) clamp(1rem, 4cqi, 4rem);
-  align-items: start;
-  padding: 0 var(--card-inset) var(--card-inset);
-  background: var(--layer-1);
-  border: 1px solid var(--border-default);
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 30%);
-}
-
-/* The bottom margin tops the row gap up to the card inset, so the content below has the same padding on every side. */
-.featureArt {
-  grid-area: art;
-  margin-inline: calc(-1 * var(--card-inset));
-  margin-bottom: calc(var(--card-inset) - var(--card-row-gap));
-  min-height: clamp(8.25rem, 37.5cqi, 18rem);
-  background-position: center 32%;
-  background-size: cover;
-}
-
-.sectionTitle {
-  grid-area: title;
-  margin: 0.5rem 0 1.5rem;
-  font-size: clamp(1.5rem, 2.6cqi, 2.5rem);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-  color: #e0e2e5;
-}
-
-.sectionDescription {
-  grid-area: description;
-  margin: 0 0 1.5rem;
-  font-size: 1rem;
-  line-height: 1.65;
-  color: rgb(210 210 210 / 95%);
-}
-
-.featureBulletDividers {
-  grid-area: list;
+.heroRelics {
   margin: 0;
-  padding: 0;
-}
-
-.featureBulletDividerItem {
-  display: flex;
-  align-items: center;
-  gap: 12px;
   font-size: 15px;
-  color: rgb(220 220 220 / 95%);
-  line-height: 1.5;
-  letter-spacing: 0.02em;
+  color: var(--text-secondary);
 }
 
-.featureBulletDividerItem + .featureBulletDividerItem {
-  margin-top: 0.875rem;
-  padding-top: 0.875rem;
-  border-top: 1px solid rgb(255 255 255 / 10%);
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
 }
 
-.bullet {
-  color: rgb(255 255 255 / 90%);
+.lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 290px;
+  align-items: start;
+  gap: 24px;
+}
+
+.roster:only-child,
+.side:only-child {
+  grid-column: 1;
+}
+
+.side:only-child {
+  max-width: 340px;
+}
+
+.heading {
+  margin: 0 0 10px;
   font-size: 18px;
+  font-weight: 600;
 }
 
-/* Fills its column, cropped to a fixed frame that keeps the top of the screenshot. As the tallest item in the row, it
-   leaves the card padding as the gap on its side and below it. */
-.sectionImage {
-  grid-area: preview;
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px;
+}
+
+.card,
+.addCard {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 4px 16px 4px 4px;
+}
+
+.card {
+  background: linear-gradient(180deg, #3b3a5e, #6b5aa0);
+}
+
+.card[data-rarity='5'] {
+  background: linear-gradient(180deg, #46435a, #a98a5c);
+}
+
+.cardArt {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
-  aspect-ratio: 5 / 4;
+  height: 100%;
   object-fit: cover;
   object-position: top;
-  border-radius: 8px;
-  outline: 1px solid rgb(255 255 255 / 12%);
-  outline-offset: -1px;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 40%), 0 12px 38px rgb(0 0 0 / 30%);
 }
 
-/* Fade animation */
-.fadeSection {
-  opacity: 0;
-  transform: translateY(40px);
-  transition: opacity 0.8s ease-out, transform 0.8s ease-out;
-}
-
-.fadeSection.visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Community Section */
-.communitySection {
-  background: var(--layer-0);
-  padding: 30px 0 100px;
-}
-
-.communityGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 1rem;
-}
-
-.communityCard {
+.cardText {
+  position: absolute;
+  inset: auto 0 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: clamp(1rem, 2cqi, 1.75rem);
-  background: var(--layer-2);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-default);
-  text-decoration: none;
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  gap: 1px;
+  padding: 26px 9px 8px;
+  background: linear-gradient(180deg, rgba(14, 16, 24, 0), rgba(14, 16, 24, 0.88) 60%);
 }
 
-.communityCard:hover {
-  transform: translateY(-2px);
-  border-color: var(--mantine-color-primary-5);
+.cardName {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.communityCard:focus-visible {
-  outline: 2px solid var(--mantine-color-primary-5);
-  outline-offset: 2px;
-}
-
-.communityCardHeader {
+.cardMeta {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-secondary);
 }
 
-.communityCardIcon {
-  width: 44px;
-  height: 44px;
+.missing {
+  color: #f0a58c;
+}
+
+.card[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--primary-default);
+}
+
+.card:hover:not([aria-pressed='true']),
+.addCard:hover {
+  box-shadow: 0 0 0 1px rgba(236, 230, 216, 0.5);
+}
+
+.addCard.addCard {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: var(--icon-color, var(--mantine-color-primary-5));
-  background: var(--icon-bg, rgba(100, 150, 255, 0.15));
-  border-radius: 50%;
-  flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  background: rgba(28, 32, 46, 0.55);
+  border: 1px dashed rgba(236, 230, 216, 0.24);
+  box-sizing: border-box;
 }
 
-.communityCardTitle {
-  font-size: 18px;
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: var(--panel-bg);
+  border: var(--border-subtle);
+  border-radius: var(--radius-panel);
+}
+
+.panel .heading {
+  margin-bottom: 0;
+}
+
+.stats {
+  margin: 0 0 6px;
+}
+
+.stats > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 8px;
+  font-size: 15px;
+}
+
+.stats > div:nth-child(odd) {
+  background: rgba(236, 230, 216, 0.05);
+}
+
+.stats dt {
+  color: var(--text-secondary);
+}
+
+.stats dd {
+  margin: 0;
   font-weight: 600;
-  color: var(--mantine-color-dark-0);
-  margin: 0;
 }
 
-.communityCardDescription {
-  font-size: 16px;
-  color: var(--mantine-color-dark-1);
-  line-height: 1.6;
-  margin: 0;
+.lookup {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
 }
 
-/* Contributors Section */
-.contributorsSection {
-  padding-top: 3rem;
+@media (max-width: 62em) {
+  .lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
-.contributorsHeader {
-  text-align: center;
-  margin-bottom: 40px;
-}
-
-.contributorsTitle {
-  font-size: 36px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--mantine-color-dark-0);
-  margin: 0 0 16px 0;
-}
-
-.contributorsSubtitle {
-  font-size: 18px;
-  letter-spacing: 0.01em;
-  color: var(--mantine-color-dark-1);
-  margin: 0 auto;
-  max-width: 900px;
-}
-
-.contributorsLink {
-  display: block;
-  max-width: 900px;
-  margin: 0 auto;
-}
-
-.contributorsImage {
-  width: 100%;
-  display: block;
-  border-radius: var(--radius-md);
-}
-
-@container home (max-width: 48rem) {
-  .container {
-    padding: 0;
+@media (max-width: $mantine-breakpoint-sm) {
+  .home {
+    padding: 0 0 32px;
   }
 
   .hero {
-    margin: 0 0 16px;
-  }
-
-  .heroContent {
-    --dock-inset: 0.875rem;
     min-height: 0;
-    gap: 0;
+    padding: 20px 0 28px;
   }
 
-  .heroHeading {
-    /* Reserve the artwork's space independently of how many lines the UID form needs. */
-    min-height: clamp(16rem, 80cqi, 23rem);
-    padding: var(--dock-inset);
-  }
-
-  .heroWelcome {
-    margin-bottom: 3px;
-    font-size: 0.875rem;
-    line-height: 1.3;
-  }
-
-  .heroTitle {
-    font-size: clamp(1.25rem, 6.7cqi, 2rem);
-  }
-
-  .searchBarContainer {
-    gap: 8px;
-  }
-
-  .searchBarHeader {
-    flex-wrap: nowrap;
-    line-height: 1.35;
-  }
-
-  .searchBarLabel {
-    font-size: 0.875rem;
-  }
-
-  .fullLabel {
-    display: none;
-  }
-
-  .compactLabel {
-    display: inline;
-  }
-
-  .searchBarApi {
-    font-size: 0.8125rem;
-  }
-
-  .featureCard {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'art' 'title' 'description' 'preview' 'list';
-    grid-template-rows: auto;
-  }
-
-  .sectionImage {
-    justify-self: center;
-    width: min(100%, 32rem);
-  }
-}
-
-@media (orientation: landscape) and (max-height: 30rem) {
-  .heroContent {
-    --dock-inset: 0.875rem;
-    min-height: 0;
-    gap: 0;
-  }
-
-  .heroHeading {
-    min-height: min(50svh, 13rem);
-    padding-block: 0.75rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fadeSection {
-    opacity: 1;
-    transform: none;
-    transition: none;
+  .cards {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
   }
 }

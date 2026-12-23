@@ -1,8 +1,17 @@
-TryOut:
-  DocumentationTitle: See full guide
-  ButtonText: Try it out!
-  description: |-
-    Load a sample save file?
-    ⚠️This will replace all your current data!⚠️
-  SuccessMessage: Successfully loaded data
-  Header: Try it out!
+Title: Help
+Guides:
+  Title: Guides
+  Optimizer: Using the optimizer
+  Relics: Relics page
+  StatScore: How relic scores work
+  DpsScore: How the DPS score works
+  Rotations: Advanced rotations
+  Troubleshooting: Troubleshooting
+Sample:
+  Title: Sample data
+  Text: Look around with a sample account. It replaces your current data.
+  Button: Load sample data
+  ConfirmTitle: Replace your data with the sample account?
+  ConfirmText: Your characters and relics are removed. Save a backup on the Import page first if you want them back.
+  Loaded: Sample data loaded
+Credit: Built on <1>Fribbels' Star Rail Optimizer</1>, MIT license.
