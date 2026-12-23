@@ -536,6 +536,7 @@ RecommendedSets:
   TwoPiece: 2-piece mix
   TwoPieceAny: Any two of these
   Ornaments: Planar ornaments
+  Specialist: Specialist sets, for certain teams
   MainStats: Main stats
   ApplyMainStats: Use the guide's main stats
   Clear: Clear sets

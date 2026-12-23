@@ -9,13 +9,15 @@ export type PrydwenBuild = SetPreference & {
   slug: string,
   // Last updated date shown on the guide
   updated: string,
+  // Sets the guide lists as specialist: only good in certain teams, so they are offered but never picked by default
+  specialist?: SetPreference,
   // An empty list means the guide accepts any main stat
   mainStats: Record<'mainBody' | 'mainFeet' | 'mainPlanarSphere' | 'mainLinkRope', StatsValues[]>,
 }
 
 /**
  * Relic sets and main stats listed on each character's Prydwen guide, read on 2026-12-23. Names only.
- * "X + Flex" rows are stored as two-piece options. Situational tables are included, so nothing Prydwen lists counts as off-set.
+ * "X + Flex" rows are stored as two-piece options. Sets from the "Specialist" tables are kept apart.
  * Buffed variants use the entry of the base id.
  * Source: https://www.prydwen.gg/star-rail/characters/<slug>
  */
@@ -96,13 +98,19 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'Dreamlit Actor',
       'Diviner of Distant Reach',
-      'Ever-Glorious Magical Girl',
     ],
     twoPiece: [],
     ornaments: [
       'God\'s Moment of Joy',
       'Broken Keel',
     ],
+    specialist: {
+      fourPiece: [
+        'Ever-Glorious Magical Girl',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -129,8 +137,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Wavestrider Captain',
       'Genius of Brilliant Stars',
       'Scholar Lost in Erudition',
-      'Eagle of Twilight Line',
-      'Divine-Querying Master Smith',
     ],
     twoPiece: [
       'Scholar Lost in Erudition',
@@ -146,6 +152,14 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Izumo Gensei and Takama Divine Realm',
       'Rutilant Arena',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+        'Divine-Querying Master Smith',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -283,7 +297,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'The Ashblazing Grand Duke',
       'Pioneer Diver of Dead Waters',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [],
     ornaments: [
@@ -292,6 +305,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'The Wondrous BananAmusement Park',
       'Inert Salsotto',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -316,8 +336,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-05-31',
     fourPiece: [
       'Messenger Traversing Hackerspace',
-      'Eagle of Twilight Line',
-      'Watchmaker, Master of Dream Machinations',
     ],
     twoPiece: [
       'Messenger Traversing Hackerspace',
@@ -332,6 +350,14 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Penacony, Land of the Dreams',
       'Lushaka, the Sunken Seas',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+        'Watchmaker, Master of Dream Machinations',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.HP_P,
@@ -355,7 +381,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-12-23',
     fourPiece: [
       'The Edacious Heretic',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Musketeer of Wild Wheat',
@@ -367,6 +392,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Lushaka, the Sunken Seas',
       'Sprightly Vonwacq',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.ATK_P,
@@ -389,7 +421,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'Self-Enshrouded Recluse',
       'Knight of Purity Palace',
-      'Pioneer Diver of Dead Waters',
     ],
     twoPiece: [
       'Knight of Purity Palace',
@@ -404,8 +435,16 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Fleet of the Ageless',
       'Penacony, Land of the Dreams',
       'Lushaka, the Sunken Seas',
-      'Inert Salsotto',
     ],
+    specialist: {
+      fourPiece: [
+        'Pioneer Diver of Dead Waters',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Inert Salsotto',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.DEF_P,
@@ -431,13 +470,19 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'Ever-Glorious Magical Girl',
       'Genius of Brilliant Stars',
-      'Diviner of Distant Reach',
     ],
     twoPiece: [],
     ornaments: [
       'Punklorde Stage Zero',
       'Duran, Dynasty of Running Wolves',
     ],
+    specialist: {
+      fourPiece: [
+        'Diviner of Distant Reach',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -631,8 +676,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-05-31',
     fourPiece: [
       'Sacerdos\' Relived Ordeal',
-      'Messenger Traversing Hackerspace',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Messenger Traversing Hackerspace',
@@ -645,8 +688,17 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Fleet of the Ageless',
       'Penacony, Land of the Dreams',
       'Lushaka, the Sunken Seas',
-      'Sprightly Vonwacq',
     ],
+    specialist: {
+      fourPiece: [
+        'Messenger Traversing Hackerspace',
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Sprightly Vonwacq',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.CD,
@@ -674,7 +726,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Scholar Lost in Erudition',
       'Longevous Disciple',
       'Genius of Brilliant Stars',
-      // The guide also names Arcadia of Woven Dreams here, which is a planar ornament
       'Poet of Mourning Collapse',
     ],
     ornaments: [
@@ -705,7 +756,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-06-04',
     fourPiece: [
       'Sacerdos\' Relived Ordeal',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Sacerdos\' Relived Ordeal',
@@ -721,6 +771,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Broken Keel',
       'Fleet of the Ageless',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.ATK_P,
@@ -897,8 +954,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-05-31',
     fourPiece: [
       'Self-Enshrouded Recluse',
-      'Warrior Goddess of Sun and Thunder',
-      'Sacerdos\' Relived Ordeal',
     ],
     twoPiece: [
       'Self-Enshrouded Recluse',
@@ -917,6 +972,14 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Broken Keel',
       'Fleet of the Ageless',
     ],
+    specialist: {
+      fourPiece: [
+        'Warrior Goddess of Sun and Thunder',
+        'Sacerdos\' Relived Ordeal',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.ATK_P,
@@ -1108,7 +1171,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-05-31',
     fourPiece: [
       'Warrior Goddess of Sun and Thunder',
-      'Longevous Disciple',
     ],
     twoPiece: [
       'Longevous Disciple',
@@ -1122,6 +1184,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Penacony, Land of the Dreams',
       'Lushaka, the Sunken Seas',
     ],
+    specialist: {
+      fourPiece: [
+        'Longevous Disciple',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.HP_P,
@@ -1146,8 +1215,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-05-31',
     fourPiece: [
       'Warrior Goddess of Sun and Thunder',
-      'Iron Cavalry Against the Scourge',
-      'Thief of Shooting Meteor',
     ],
     twoPiece: [
       'Messenger Traversing Hackerspace',
@@ -1162,12 +1229,21 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     ornaments: [
       'Forge of the Kalpagni Lantern',
       'Talia: Kingdom of Banditry',
-      'Fleet of the Ageless',
-      'Broken Keel',
-      'Penacony, Land of the Dreams',
-      'Lushaka, the Sunken Seas',
-      'Giant Tree of Rapt Brooding',
     ],
+    specialist: {
+      fourPiece: [
+        'Iron Cavalry Against the Scourge',
+        'Thief of Shooting Meteor',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Fleet of the Ageless',
+        'Broken Keel',
+        'Penacony, Land of the Dreams',
+        'Lushaka, the Sunken Seas',
+        'Giant Tree of Rapt Brooding',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.OHB,
@@ -1204,8 +1280,14 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Fleet of the Ageless',
       'Penacony, Land of the Dreams',
       'Lushaka, the Sunken Seas',
-      'Belobog of the Architects',
     ],
+    specialist: {
+      fourPiece: [],
+      twoPiece: [],
+      ornaments: [
+        'Belobog of the Architects',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.DEF_P,
@@ -1229,7 +1311,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Genius of Brilliant Stars',
       'The Ashblazing Grand Duke',
       'Scholar Lost in Erudition',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Scholar Lost in Erudition',
@@ -1242,6 +1323,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'City of Converging Stars',
       'Izumo Gensei and Takama Divine Realm',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -1261,10 +1349,7 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
   '1210': {
     slug: 'guinaifen',
     updated: '2026-05-31',
-    fourPiece: [
-      'Prisoner in Deep Confinement',
-      'Iron Cavalry Against the Scourge',
-    ],
+    fourPiece: [],
     twoPiece: [
       'Messenger Traversing Hackerspace',
       'Sacerdos\' Relived Ordeal',
@@ -1279,10 +1364,19 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Broken Keel',
       'Penacony, Land of the Dreams',
       'Lushaka, the Sunken Seas',
-      'Firmament Frontline: Glamoth',
-      'Forge of the Kalpagni Lantern',
-      'Sprightly Vonwacq',
     ],
+    specialist: {
+      fourPiece: [
+        'Prisoner in Deep Confinement',
+        'Iron Cavalry Against the Scourge',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Firmament Frontline: Glamoth',
+        'Forge of the Kalpagni Lantern',
+        'Sprightly Vonwacq',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.ATK_P,
@@ -1307,7 +1401,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'Messenger Traversing Hackerspace',
       'Sacerdos\' Relived Ordeal',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Messenger Traversing Hackerspace',
@@ -1320,8 +1413,16 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Fleet of the Ageless',
       'Penacony, Land of the Dreams',
       'Lushaka, the Sunken Seas',
-      'Sprightly Vonwacq',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Sprightly Vonwacq',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.HP_P,
@@ -1681,7 +1782,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-05-31',
     fourPiece: [
       'Eagle of Twilight Line',
-      'Prisoner in Deep Confinement',
     ],
     twoPiece: [
       'Messenger Traversing Hackerspace',
@@ -1697,8 +1797,16 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Broken Keel',
       'Penacony, Land of the Dreams',
       'Lushaka, the Sunken Seas',
-      'Pan-Cosmic Commercial Enterprise',
     ],
+    specialist: {
+      fourPiece: [
+        'Prisoner in Deep Confinement',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Pan-Cosmic Commercial Enterprise',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.EHR,
@@ -1720,13 +1828,19 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-11-11',
     fourPiece: [
       'The Ashblazing Grand Duke',
-      'Poet of Mourning Collapse',
     ],
     twoPiece: [],
     ornaments: [
       'The Wondrous BananAmusement Park',
       'Inert Salsotto',
     ],
+    specialist: {
+      fourPiece: [
+        'Poet of Mourning Collapse',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -1753,7 +1867,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Scholar Lost in Erudition',
       'Longevous Disciple',
       'Hunter of Glacial Forest',
-      'Genius of Brilliant Stars',
     ],
     twoPiece: [
       'Scholar Lost in Erudition',
@@ -1765,6 +1878,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Rutilant Arena',
       'Inert Salsotto',
     ],
+    specialist: {
+      fourPiece: [
+        'Genius of Brilliant Stars',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.HP_P,
@@ -1789,7 +1909,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-05-31',
     fourPiece: [
       'Eagle of Twilight Line',
-      'Prisoner in Deep Confinement',
     ],
     twoPiece: [
       'Sacerdos\' Relived Ordeal',
@@ -1800,10 +1919,18 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     ],
     ornaments: [
       'Lushaka, the Sunken Seas',
-      'Revelry by the Sea',
-      'Firmament Frontline: Glamoth',
-      'Pan-Cosmic Commercial Enterprise',
     ],
+    specialist: {
+      fourPiece: [
+        'Prisoner in Deep Confinement',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Revelry by the Sea',
+        'Firmament Frontline: Glamoth',
+        'Pan-Cosmic Commercial Enterprise',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.EHR,
@@ -1829,7 +1956,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'Iron Cavalry Against the Scourge',
       'Warrior Goddess of Sun and Thunder',
-      'Passerby of Wandering Cloud',
     ],
     twoPiece: [
       'Thief of Shooting Meteor',
@@ -1843,6 +1969,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Subspace ASC Center',
       'Forge of the Kalpagni Lantern',
     ],
+    specialist: {
+      fourPiece: [
+        'Passerby of Wandering Cloud',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.OHB,
@@ -1944,7 +2077,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Warrior Goddess of Sun and Thunder',
       'Messenger Traversing Hackerspace',
       'Passerby of Wandering Cloud',
-      'Sacerdos\' Relived Ordeal',
     ],
     twoPiece: [
       'Messenger Traversing Hackerspace',
@@ -1959,6 +2091,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Lushaka, the Sunken Seas',
       'Giant Tree of Rapt Brooding',
     ],
+    specialist: {
+      fourPiece: [
+        'Sacerdos\' Relived Ordeal',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.OHB,
@@ -1995,8 +2134,14 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Penacony, Land of the Dreams',
       'Lushaka, the Sunken Seas',
       'Belobog of the Architects',
-      'Space Sealing Station',
     ],
+    specialist: {
+      fourPiece: [],
+      twoPiece: [],
+      ornaments: [
+        'Space Sealing Station',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.EHR,
@@ -2056,7 +2201,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'Musketeer of Wild Wheat',
       'Wastelander of Banditry Desert',
-      'Iron Cavalry Against the Scourge',
     ],
     twoPiece: [
       'Wastelander of Banditry Desert',
@@ -2070,8 +2214,16 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Rutilant Arena',
       'Izumo Gensei and Takama Divine Realm',
       'Firmament Frontline: Glamoth',
-      'Forge of the Kalpagni Lantern',
     ],
+    specialist: {
+      fourPiece: [
+        'Iron Cavalry Against the Scourge',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Forge of the Kalpagni Lantern',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -2136,7 +2288,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'Pioneer Diver of Dead Waters',
       'The Ashblazing Grand Duke',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'The Ashblazing Grand Duke',
@@ -2150,8 +2301,16 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Duran, Dynasty of Running Wolves',
       'Izumo Gensei and Takama Divine Realm',
       'Inert Salsotto',
-      'Lushaka, the Sunken Seas',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Lushaka, the Sunken Seas',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -2250,7 +2409,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Dreamlit Actor',
       'Diviner of Distant Reach',
       'Warrior Goddess of Sun and Thunder',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Dreamlit Actor',
@@ -2264,6 +2422,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'God\'s Moment of Joy',
       'City of Converging Stars',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.OHB,
@@ -2298,8 +2463,14 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Fleet of the Ageless',
       'Penacony, Land of the Dreams',
       'Lushaka, the Sunken Seas',
-      'Sprightly Vonwacq',
     ],
+    specialist: {
+      fourPiece: [],
+      twoPiece: [],
+      ornaments: [
+        'Sprightly Vonwacq',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.EHR,
@@ -2326,8 +2497,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Wavestrider Captain',
       'Scholar Lost in Erudition',
       'Champion of Streetwise Boxing',
-      'Genius of Brilliant Stars',
-      'Poet of Mourning Collapse',
     ],
     twoPiece: [
       'Wavestrider Captain',
@@ -2341,6 +2510,14 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Arcadia of Woven Dreams',
       'Rutilant Arena',
     ],
+    specialist: {
+      fourPiece: [
+        'Genius of Brilliant Stars',
+        'Poet of Mourning Collapse',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -2433,15 +2610,22 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Genius of Brilliant Stars',
       'The Ashblazing Grand Duke',
       'Scholar Lost in Erudition',
-      'Divine-Querying Master Smith',
     ],
     twoPiece: [],
     ornaments: [
       'Penacony, Land of the Dreams',
       'City of Converging Stars',
       'Lushaka, the Sunken Seas',
-      'Tengoku@Livestream',
     ],
+    specialist: {
+      fourPiece: [
+        'Divine-Querying Master Smith',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Tengoku@Livestream',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -2547,8 +2731,14 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Subspace ASC Center',
       'Broken Keel',
       'Lushaka, the Sunken Seas',
-      'Talia: Kingdom of Banditry',
     ],
+    specialist: {
+      fourPiece: [],
+      twoPiece: [],
+      ornaments: [
+        'Talia: Kingdom of Banditry',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.HP_P,
@@ -2681,7 +2871,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Pioneer Diver of Dead Waters',
       'Band of Sizzling Thunder',
       'Scholar Lost in Erudition',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Pioneer Diver of Dead Waters',
@@ -2697,6 +2886,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Rutilant Arena',
       'Inert Salsotto',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -2721,9 +2917,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-05-31',
     fourPiece: [
       'Eagle of Twilight Line',
-      'Genius of Brilliant Stars',
-      'Pioneer Diver of Dead Waters',
-      'Scholar Lost in Erudition',
     ],
     twoPiece: [
       'Messenger Traversing Hackerspace',
@@ -2735,9 +2928,19 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Lushaka, the Sunken Seas',
       'Penacony, Land of the Dreams',
       'Sprightly Vonwacq',
-      'Inert Salsotto',
-      'Firmament Frontline: Glamoth',
     ],
+    specialist: {
+      fourPiece: [
+        'Genius of Brilliant Stars',
+        'Pioneer Diver of Dead Waters',
+        'Scholar Lost in Erudition',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Inert Salsotto',
+        'Firmament Frontline: Glamoth',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.EHR,
@@ -2852,8 +3055,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-05-31',
     fourPiece: [
       'Sacerdos\' Relived Ordeal',
-      'Eagle of Twilight Line',
-      'Messenger Traversing Hackerspace',
     ],
     twoPiece: [
       'Messenger Traversing Hackerspace',
@@ -2866,8 +3067,17 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Broken Keel',
       'Penacony, Land of the Dreams',
       'Fleet of the Ageless',
-      'Sprightly Vonwacq',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+        'Messenger Traversing Hackerspace',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Sprightly Vonwacq',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.CD,
@@ -2930,7 +3140,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'Iron Cavalry Against the Scourge',
       'Thief of Shooting Meteor',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Sacerdos\' Relived Ordeal',
@@ -2946,6 +3155,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Talia: Kingdom of Banditry',
       'Lushaka, the Sunken Seas',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.HP_P,
@@ -2971,7 +3187,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'Scholar Lost in Erudition',
       'Hunter of Glacial Forest',
-      'Poet of Mourning Collapse',
     ],
     twoPiece: [
       'Scholar Lost in Erudition',
@@ -2985,8 +3200,16 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Izumo Gensei and Takama Divine Realm',
       'Rutilant Arena',
       'Firmament Frontline: Glamoth',
-      'Sigonia, the Unclaimed Desolation',
     ],
+    specialist: {
+      fourPiece: [
+        'Poet of Mourning Collapse',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Sigonia, the Unclaimed Desolation',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -3014,7 +3237,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Sacerdos\' Relived Ordeal',
       'Messenger Traversing Hackerspace',
       'Musketeer of Wild Wheat',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Messenger Traversing Hackerspace',
@@ -3030,6 +3252,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Penacony, Land of the Dreams',
       'Lushaka, the Sunken Seas',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.ATK_P,
@@ -3054,7 +3283,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'Iron Cavalry Against the Scourge',
       'Thief of Shooting Meteor',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Thief of Shooting Meteor',
@@ -3067,9 +3295,17 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Subspace ASC Center',
       'Forge of the Kalpagni Lantern',
       'Talia: Kingdom of Banditry',
-      'Sprightly Vonwacq',
-      'Lushaka, the Sunken Seas',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Sprightly Vonwacq',
+        'Lushaka, the Sunken Seas',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.EHR,
@@ -3218,18 +3454,23 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Eagle of Twilight Line',
       'Messenger Traversing Hackerspace',
     ],
-    twoPiece: [
-      'Messenger Traversing Hackerspace',
-      'Sacerdos\' Relived Ordeal',
-      'Diviner of Distant Reach',
-      'Warrior Goddess of Sun and Thunder',
-    ],
+    twoPiece: [],
     ornaments: [
       'Sprightly Vonwacq',
       'City of Converging Stars',
       'Broken Keel',
       'Lushaka, the Sunken Seas',
     ],
+    specialist: {
+      fourPiece: [],
+      twoPiece: [
+        'Messenger Traversing Hackerspace',
+        'Sacerdos\' Relived Ordeal',
+        'Diviner of Distant Reach',
+        'Warrior Goddess of Sun and Thunder',
+      ],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -3259,18 +3500,23 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Eagle of Twilight Line',
       'Messenger Traversing Hackerspace',
     ],
-    twoPiece: [
-      'Messenger Traversing Hackerspace',
-      'Sacerdos\' Relived Ordeal',
-      'Diviner of Distant Reach',
-      'Warrior Goddess of Sun and Thunder',
-    ],
+    twoPiece: [],
     ornaments: [
       'Sprightly Vonwacq',
       'City of Converging Stars',
       'Broken Keel',
       'Lushaka, the Sunken Seas',
     ],
+    specialist: {
+      fourPiece: [],
+      twoPiece: [
+        'Messenger Traversing Hackerspace',
+        'Sacerdos\' Relived Ordeal',
+        'Diviner of Distant Reach',
+        'Warrior Goddess of Sun and Thunder',
+      ],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -3297,7 +3543,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'Watchmaker, Master of Dream Machinations',
       'Thief of Shooting Meteor',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Thief of Shooting Meteor',
@@ -3311,6 +3556,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Sprightly Vonwacq',
       'Forge of the Kalpagni Lantern',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.HP_P,
@@ -3336,7 +3588,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'Watchmaker, Master of Dream Machinations',
       'Thief of Shooting Meteor',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Thief of Shooting Meteor',
@@ -3350,6 +3601,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Sprightly Vonwacq',
       'Forge of the Kalpagni Lantern',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.HP_P,
@@ -3448,7 +3706,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-11-26',
     fourPiece: [
       'World-Remaking Deliverer',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Messenger Traversing Hackerspace',
@@ -3461,6 +3718,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Sprightly Vonwacq',
       'Lushaka, the Sunken Seas',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.CD,
@@ -3484,7 +3748,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-11-26',
     fourPiece: [
       'World-Remaking Deliverer',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Messenger Traversing Hackerspace',
@@ -3497,6 +3760,13 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Sprightly Vonwacq',
       'Lushaka, the Sunken Seas',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [],
+    },
     mainStats: {
       mainBody: [
         Stats.CD,
@@ -3521,7 +3791,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     fourPiece: [
       'Poet of Mourning Collapse',
       'Longevous Disciple',
-      'Eagle of Twilight Line',
     ],
     twoPiece: [
       'Scholar Lost in Erudition',
@@ -3537,8 +3806,16 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Lushaka, the Sunken Seas',
       'Penacony, Land of the Dreams',
       'Fleet of the Ageless',
-      'Sprightly Vonwacq',
     ],
+    specialist: {
+      fourPiece: [
+        'Eagle of Twilight Line',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Sprightly Vonwacq',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -3564,7 +3841,6 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     updated: '2026-05-31',
     fourPiece: [
       'Eagle of Twilight Line',
-      'Pioneer Diver of Dead Waters',
     ],
     twoPiece: [
       'Messenger Traversing Hackerspace',
@@ -3575,11 +3851,19 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
     ornaments: [
       'Lushaka, the Sunken Seas',
       'Sprightly Vonwacq',
-      'Pan-Cosmic Commercial Enterprise',
-      'The Wondrous BananAmusement Park',
-      'Izumo Gensei and Takama Divine Realm',
-      'Rutilant Arena',
     ],
+    specialist: {
+      fourPiece: [
+        'Pioneer Diver of Dead Waters',
+      ],
+      twoPiece: [],
+      ornaments: [
+        'Pan-Cosmic Commercial Enterprise',
+        'The Wondrous BananAmusement Park',
+        'Izumo Gensei and Takama Divine Realm',
+        'Rutilant Arena',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,
@@ -3726,8 +4010,14 @@ export const PRYDWEN_BUILDS: Partial<Record<CharacterId, PrydwenBuild>> = {
       'Fleet of the Ageless',
       'Penacony, Land of the Dreams',
       'Lushaka, the Sunken Seas',
-      'Inert Salsotto',
     ],
+    specialist: {
+      fourPiece: [],
+      twoPiece: [],
+      ornaments: [
+        'Inert Salsotto',
+      ],
+    },
     mainStats: {
       mainBody: [
         Stats.CR,

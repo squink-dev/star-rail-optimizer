@@ -17,6 +17,8 @@ export type SetPreference = {
   ornaments: SetsOrnaments[],
 }
 
+const EMPTY_SET_PREFERENCE: SetPreference = { fourPiece: [], twoPiece: [], ornaments: [] }
+
 export enum SetPreferenceSource {
   USER = 'USER',
   PRYDWEN = 'PRYDWEN',
@@ -55,6 +57,11 @@ function optimizerSets(metadata: ScoringMetadata): SetPreference {
 
 export function getPrydwenBuild(id: CharacterId): PrydwenBuild | undefined {
   return PRYDWEN_BUILDS[id] ?? PRYDWEN_BUILDS[id.slice(0, 4) as CharacterId]
+}
+
+/** Sets that only suit certain teams. They are offered as options, but are not part of the default. */
+export function getSpecialistSets(id: CharacterId): SetPreference {
+  return getPrydwenBuild(id)?.specialist ?? EMPTY_SET_PREFERENCE
 }
 
 export function getDefaultSetPreference(id: CharacterId, metadata: ScoringMetadata): { sets: SetPreference, source: SetPreferenceSource } {

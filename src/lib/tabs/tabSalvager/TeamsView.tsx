@@ -3,16 +3,22 @@ import {
   Button,
   Pill,
 } from '@mantine/core'
+import { modals } from '@mantine/modals'
 import { IconTrash } from '@tabler/icons-react'
 import { groupCharacters } from 'lib/relics/salvage/salvageDemands'
 import { DemandGroup } from 'lib/relics/salvage/salvageTypes'
+import { Assets } from 'lib/rendering/assets'
+import { toggleValue } from 'lib/sets/recommendations/recommendedSetFilters'
 import {
   getPrydwenBuild,
+  getSpecialistSets,
   resolveSetPreference,
   type SetPreference,
 } from 'lib/sets/recommendations/setPreferences'
 import {
+  type SetsOrnaments,
   SetsOrnamentsNames,
+  type SetsRelics,
   SetsRelicsNames,
 } from 'lib/sets/setConfigRegistry'
 import { useGlobalStore } from 'lib/stores/app/appStore'
@@ -164,7 +170,66 @@ function SetsPanel() {
     )
   }
 
+  function renderSpecialist() {
+    if (!id || !resolved) return null
+    const { sets } = resolved
+    const specialist = getSpecialistSets(id)
+    const save = (changes: Partial<SetPreference>) => SalvagerController.setSetPreference(id, { ...sets, ...changes })
+
+    const toggle = (set: SetsRelics | SetsOrnaments, label: string, active: boolean, onClick: () => void) => (
+      <Button
+        key={label}
+        className={classes.specialist}
+        variant='default'
+        aria-pressed={active}
+        leftSection={<img src={Assets.getSetImage(set)} alt='' width={22} height={22} />}
+        onClick={onClick}
+      >
+        {label}
+      </Button>
+    )
+
+    const toggles = [
+      ...specialist.fourPiece.map((set) =>
+        toggle(set, setName(set), sets.fourPiece.includes(set), () => save({ fourPiece: toggleValue(sets.fourPiece, set) }))
+      ),
+      ...specialist.twoPiece.map((set) =>
+        toggle(
+          set,
+          t(($) => $.SpecialistTwoPiece, { set: setName(set) }),
+          sets.twoPiece.includes(set),
+          () => save({ twoPiece: toggleValue(sets.twoPiece, set) }),
+        )
+      ),
+      ...specialist.ornaments.map((set) =>
+        toggle(set, setName(set), sets.ornaments.includes(set), () => save({ ornaments: toggleValue(sets.ornaments, set) }))
+      ),
+    ]
+    if (!toggles.length) return null
+
+    return (
+      <div className={classes.stack}>
+        <div>
+          <HeaderText>{t(($) => $.Specialist) /* Specialist sets */}</HeaderText>
+          <div className={classes.hint}>{t(($) => $.SpecialistHint)}</div>
+        </div>
+        <div className={classes.wrap}>{toggles}</div>
+      </div>
+    )
+  }
+
+  function confirmResetAll() {
+    modals.openConfirmModal({
+      title: t(($) => $.ResetAllConfirm.Title), /* Reset wanted sets? */
+      children: t(($) => $.ResetAllConfirm.Content, { count: customCount }),
+      labels: { confirm: t(($) => $.ResetAllConfirm.Confirm), /* Reset */ cancel: t(($) => $.ResetAllConfirm.Cancel) /* Cancel */ },
+      centered: true,
+      onConfirm: SalvagerController.resetAllSetPreferences,
+    })
+  }
+
   const prydwen = id ? getPrydwenBuild(id) : undefined
+  const customCount = Object.keys(session.setPreferences).length
 
   return (
     <div className={`${classes.panel} ${classes.stack}`}>
@@ -173,14 +238,16 @@ function SetsPanel() {
       {resolved && (
         <>
           <div className={classes.row}>
-            <span className={classes.hint}>{t(($) => $.Source[resolved.source], { date: prydwen?.updated ?? '' })}</span>
-            {id && session.setPreferences[id] && (
-              <Button size='compact-xs' variant='default' onClick={() => SalvagerController.resetSetPreference(id)}>{t(($) => $.Reset)}</Button>
-            )}
+            <Button variant='default' disabled={!id || !session.setPreferences[id]} onClick={() => id && SalvagerController.resetSetPreference(id)}>
+              {t(($) => $.Reset) /* Reset to defaults */}
+            </Button>
+            <Button variant='default' disabled={!customCount} onClick={confirmResetAll}>{t(($) => $.ResetAll) /* Reset all characters */}</Button>
           </div>
+          <div className={classes.hint}>{t(($) => $.Source[resolved.source], { date: prydwen?.updated ?? '' })}</div>
           {renderSelect('fourPiece', t(($) => $.FourPiece))}
           {renderSelect('twoPiece', t(($) => $.TwoPiece))}
           {renderSelect('ornaments', t(($) => $.Ornaments))}
+          {renderSpecialist()}
           <div className={classes.hint}>{t(($) => $.Factors)}</div>
         </>
       )}

@@ -78,6 +78,10 @@ export const SalvagerController = {
     const { [id]: _, ...setPreferences } = getSession().setPreferences
     update({ setPreferences })
   },
+
+  resetAllSetPreferences() {
+    update({ setPreferences: {} })
+  },
 }
 
 function emptyTeam(): SalvagerTeam {

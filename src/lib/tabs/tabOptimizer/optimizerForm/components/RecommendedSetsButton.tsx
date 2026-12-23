@@ -9,12 +9,15 @@ import {
 } from '@tabler/icons-react'
 import { Assets } from 'lib/rendering/assets'
 import {
+  hasCombos,
+  toggleCombos,
   toggleValue,
   toRecommendedSetFilters,
   toTwoPieceCombos,
 } from 'lib/sets/recommendations/recommendedSetFilters'
 import {
   getPrydwenBuild,
+  getSpecialistSets,
   resolveSetPreference,
   SetPreferenceSource,
 } from 'lib/sets/recommendations/setPreferences'
@@ -61,7 +64,12 @@ export function RecommendedSetsButton() {
   const { sets } = recommendation
   const source = recommendation.source
   const prydwen = getPrydwenBuild(characterId)
-  const twoPieceActive = filters.twoPieceCombos.length > 0
+  const specialist = getSpecialistSets(characterId)
+  // Sets the user already added to their own list are shown there
+  const specialistFourPiece = specialist.fourPiece.filter((set) => !sets.fourPiece.includes(set))
+  const specialistTwoPiece = specialist.twoPiece.filter((set) => !sets.twoPiece.includes(set))
+  const specialistOrnaments = specialist.ornaments.filter((set) => !sets.ornaments.includes(set))
+  const hasSpecialist = specialistFourPiece.length + specialistTwoPiece.length + specialistOrnaments.length > 0
 
   function applyMainStats() {
     if (!prydwen) return
@@ -71,6 +79,39 @@ export function RecommendedSetsButton() {
     setMainStats('mainFeet', mainFeet)
     setMainStats('mainPlanarSphere', mainPlanarSphere)
     setMainStats('mainLinkRope', mainLinkRope)
+  }
+
+  const renderFourPiece = (set: SetsRelics) => (
+    <SetItem
+      key={set}
+      sets={[set]}
+      label={tSets(($) => $[setToId[set]].Name)}
+      active={filters.fourPiece.includes(set)}
+      onClick={() => updateSets({ fourPiece: toggleValue(filters.fourPiece, set) })}
+    />
+  )
+
+  const renderOrnament = (set: SetsOrnaments) => (
+    <SetItem
+      key={set}
+      sets={[set]}
+      label={tSets(($) => $[setToId[set]].Name)}
+      active={filters.ornaments.includes(set)}
+      onClick={() => updateSets({ ornaments: toggleValue(filters.ornaments, set) })}
+    />
+  )
+
+  function renderTwoPieceMix(twoPiece: SetsRelics[]) {
+    if (!twoPiece.length) return null
+    const combos = toTwoPieceCombos(twoPiece)
+    return (
+      <SetItem
+        sets={twoPiece}
+        label={t(($) => $.TwoPieceAny) /* Any two of these */}
+        active={hasCombos(filters.twoPieceCombos, combos)}
+        onClick={() => updateSets({ twoPieceCombos: toggleCombos(filters.twoPieceCombos, combos) })}
+      />
+    )
   }
 
   return (
@@ -87,36 +128,15 @@ export function RecommendedSetsButton() {
       </Flex>
       <Menu.Dropdown className={classes.dropdown}>
         {sets.fourPiece.length > 0 && <Menu.Label>{t(($) => $.FourPiece) /* 4-piece */}</Menu.Label>}
-        {sets.fourPiece.map((set) => (
-          <SetItem
-            key={set}
-            sets={[set]}
-            label={tSets(($) => $[setToId[set]].Name)}
-            active={filters.fourPiece.includes(set)}
-            onClick={() => updateSets({ fourPiece: toggleValue(filters.fourPiece, set) })}
-          />
-        ))}
-        {sets.twoPiece.length > 0 && (
-          <>
-            <Menu.Label>{t(($) => $.TwoPiece) /* 2-piece mix */}</Menu.Label>
-            <SetItem
-              sets={sets.twoPiece}
-              label={t(($) => $.TwoPieceAny) /* Any two of these */}
-              active={twoPieceActive}
-              onClick={() => updateSets({ twoPieceCombos: twoPieceActive ? [] : toTwoPieceCombos(sets.twoPiece) })}
-            />
-          </>
-        )}
+        {sets.fourPiece.map(renderFourPiece)}
+        {sets.twoPiece.length > 0 && <Menu.Label>{t(($) => $.TwoPiece) /* 2-piece mix */}</Menu.Label>}
+        {renderTwoPieceMix(sets.twoPiece)}
         {sets.ornaments.length > 0 && <Menu.Label>{t(($) => $.Ornaments) /* Planar ornaments */}</Menu.Label>}
-        {sets.ornaments.map((set) => (
-          <SetItem
-            key={set}
-            sets={[set]}
-            label={tSets(($) => $[setToId[set]].Name)}
-            active={filters.ornaments.includes(set)}
-            onClick={() => updateSets({ ornaments: toggleValue(filters.ornaments, set) })}
-          />
-        ))}
+        {sets.ornaments.map(renderOrnament)}
+        {hasSpecialist && <Menu.Label>{t(($) => $.Specialist) /* Specialist sets, for certain teams */}</Menu.Label>}
+        {specialistFourPiece.map(renderFourPiece)}
+        {renderTwoPieceMix(specialistTwoPiece)}
+        {specialistOrnaments.map(renderOrnament)}
         <Menu.Divider />
         {prydwen && <Menu.Item onClick={applyMainStats}>{t(($) => $.ApplyMainStats) /* Use the guide's main stats */}</Menu.Item>}
         <Menu.Item onClick={() => updateSets(DEFAULT_SET_FILTERS)}>{t(($) => $.Clear) /* Clear sets */}</Menu.Item>

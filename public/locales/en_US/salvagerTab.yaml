@@ -90,7 +90,17 @@ Sets:
   FourPiece: 4-piece sets
   TwoPiece: 2-piece sets
   Ornaments: Ornaments
-  Reset: Use defaults
+  Reset: Reset to defaults
+  ResetAll: Reset all characters
+  ResetAllConfirm:
+    Title: Reset wanted sets?
+    Content_one: This clears your own set list for {{count}} character and goes back to the defaults.
+    Content_other: This clears your own set lists for {{count}} characters and goes back to the defaults.
+    Confirm: Reset
+    Cancel: Cancel
+  Specialist: Specialist sets
+  SpecialistHint: Only good in certain teams, so they are off by default. Select one to add it to the wanted sets.
+  SpecialistTwoPiece: '{{set}} (2-piece)'
   Factors: Wanted sets count in full, 2-piece sets at 85% and off-set pieces at 50%.
   Source:
     USER: Your choice

@@ -1,12 +1,20 @@
+import { Bronya } from 'lib/conditionals/character/1100/Bronya'
 import {
   Parts,
   PartsMainStats,
+  Sets,
 } from 'lib/constants/constants'
 import { PRYDWEN_BUILDS } from 'lib/sets/recommendations/prydwenBuilds'
 import {
+  hasCombos,
+  toggleCombos,
   toRecommendedSetFilters,
   toTwoPieceCombos,
 } from 'lib/sets/recommendations/recommendedSetFilters'
+import {
+  getDefaultSetPreference,
+  getSpecialistSets,
+} from 'lib/sets/recommendations/setPreferences'
 import {
   SetsOrnamentsNames,
   type SetsRelics,
@@ -15,6 +23,7 @@ import {
 import { getGameMetadata } from 'lib/state/gameMetadata'
 import { Metadata } from 'lib/state/metadataInitializer'
 import { expandSetFilters } from 'lib/stores/optimizerForm/setFilterConversions'
+import { getScoringMetadata } from 'lib/stores/scoring/scoringStore'
 import {
   describe,
   expect,
@@ -39,9 +48,36 @@ describe('recommended set filters', () => {
     expect(toRecommendedSetFilters({ fourPiece: [A], twoPiece: [B, C], ornaments: [] }).twoPieceCombos).toEqual([])
     expect(toRecommendedSetFilters({ fourPiece: [], twoPiece: [B, C], ornaments: [] }).twoPieceCombos).toHaveLength(1)
   })
+
+  it('switches a 2-piece mix on and off without touching other combos', () => {
+    const other = toTwoPieceCombos([A])
+    const mix = toTwoPieceCombos([B, C])
+    const added = toggleCombos(other, mix)
+    expect(hasCombos(other, mix)).toBe(false)
+    expect(hasCombos(added, mix)).toBe(true)
+    expect(toggleCombos(added, mix)).toEqual(other)
+  })
 })
 
 describe('Prydwen builds', () => {
+  it('keeps specialist sets out of the defaults', () => {
+    const specialists = Object.values(PRYDWEN_BUILDS).filter((build) => build.specialist)
+    expect(specialists.length).toBeGreaterThan(0)
+    for (const { slug, specialist, fourPiece, twoPiece, ornaments } of specialists) {
+      for (const set of specialist!.fourPiece) expect(fourPiece, slug).not.toContain(set)
+      for (const set of specialist!.twoPiece) expect(twoPiece, slug).not.toContain(set)
+      for (const set of specialist!.ornaments) expect(ornaments, slug).not.toContain(set)
+      for (const set of [...specialist!.fourPiece, ...specialist!.twoPiece]) expect(SetsRelicsNames, slug).toContain(set)
+      for (const set of specialist!.ornaments) expect(SetsOrnamentsNames, slug).toContain(set)
+    }
+
+    const bronya = getSpecialistSets(Bronya.id)
+    expect(bronya.ornaments).toEqual([Sets.SprightlyVonwacq])
+    const { sets } = getDefaultSetPreference(Bronya.id, getScoringMetadata(Bronya.id))
+    expect(sets.ornaments).not.toContain(Sets.SprightlyVonwacq)
+    expect(sets).not.toHaveProperty('specialist')
+  })
+
   it('covers every character with sets and stats that exist', () => {
     const ids = new Set(Object.keys(getGameMetadata().characters).map((id) => id.slice(0, 4)))
     const missing = [...ids].filter((id) => !(id in PRYDWEN_BUILDS))

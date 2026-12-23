@@ -31,3 +31,17 @@ export function toRecommendedSetFilters(sets: SetPreference): SetFilters {
 export function toggleValue<T>(values: T[], value: T): T[] {
   return values.includes(value) ? values.filter((v) => v !== value) : [...values, value]
 }
+
+const comboKey = (combo: TwoPieceCombo) => JSON.stringify([combo.a, combo.b])
+
+export function hasCombos(current: TwoPieceCombo[], combos: TwoPieceCombo[]): boolean {
+  const keys = new Set(current.map(comboKey))
+  return combos.length > 0 && combos.every((combo) => keys.has(comboKey(combo)))
+}
+
+/** Adds the combos, or removes them if all are there already. Other combos stay. */
+export function toggleCombos(current: TwoPieceCombo[], combos: TwoPieceCombo[]): TwoPieceCombo[] {
+  const keys = new Set(combos.map(comboKey))
+  const others = current.filter((combo) => !keys.has(comboKey(combo)))
+  return hasCombos(current, combos) ? others : [...others, ...combos]
+}
