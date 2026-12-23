@@ -41,6 +41,9 @@ const iconFromStatMapping: Record<string, string> = {
   [Stats.Elation]: 'IconElation.webp',
 }
 
+// These sets only have piece images so far, so their sphere stands in for the set icon
+const SET_IDS_WITHOUT_ICON = ['329', '330']
+
 export const Assets = {
   getStatIcon: (stat: string, percented: boolean = false) => {
     if (stat === 'simScore') return getImageUrl(`/misc/battle.webp`)
@@ -170,7 +173,8 @@ export const Assets = {
       if (set === SACERDOS_RELIVED_ORDEAL_1_STACK || set === SACERDOS_RELIVED_ORDEAL_2_STACK) {
         return getImageUrl(`/icon/relic/${setToId[Constants.Sets.SacerdosRelivedOrdeal]}.webp`)
       }
-      return getImageUrl(`/icon/relic/${setToId[setId]}.webp`)
+      const id = setToId[setId]
+      return getImageUrl(`/icon/relic/${id}${SET_IDS_WITHOUT_ICON.includes(id) ? '_0' : ''}.webp`)
     }
     if (set === SACERDOS_RELIVED_ORDEAL_1_STACK || set === SACERDOS_RELIVED_ORDEAL_2_STACK) {
       return getImageUrl(`/icon/relic/${setToId[Constants.Sets.SacerdosRelivedOrdeal]}${partToId[part]}.webp`)
