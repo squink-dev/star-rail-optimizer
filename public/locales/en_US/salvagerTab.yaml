@@ -25,17 +25,22 @@ Empty:
   NoCharacters: Add characters or a team so relics can be judged for someone.
   NoMatches: No relics with this verdict.
   Error: The relics could not be evaluated. Change a setting or reload the page to try again.
+FitHint: Fit is how close a relic comes to a perfect one for that character at max level. What they need depends on what they wear now.
 Columns:
   Verdict: Verdict
   Set: Set
   Part: Part
   MainStat: Main stat
+  LevelTo: Level to
   Fit: Fit
+  Needs: Needs
   Reason: Why
 Reason:
-  Fit: "{{character}}: {{fit}}%, needs {{bar}}%"
-  Level: "{{character}}: {{chance}}% chance to reach {{target}}%"
-  Review: "{{character}}: {{chance}}% chance to reach {{bar}}%"
+  GoodEnough: "Good enough for {{character}}"
+  JustShort: "Just short of what {{character}} needs"
+  TooWeak: "Too weak, even for {{character}}"
+  Chance: "{{chance}}% chance to be good enough for {{character}}"
+  LowChance: "Only {{chance}}% chance to be good enough for {{character}}"
   MANUAL: You marked it to keep
   LOCKED: Locked in game
   SAVED_BUILD: Used in a saved build
@@ -48,18 +53,18 @@ Detail:
   SelectRelic: Select a relic to see who it fits and when to stop leveling.
   Keep: Always keep
   Unkeep: Stop keeping
-  StopTitle: When to stop
-  StopTarget: "Goal: {{target}}% for {{character}}, {{chance}}% chance"
-  NoStops: No stop points. Level it to the maximum.
-  StopRolls: "At +{{level}}: continue if the score is {{score}}% or more"
+  StopTitle: Level to +{{level}}
+  StopTarget: "Goal: at least {{target}}% fit for {{character}} ({{chance}}% chance)"
+  NoStops: No need to check on the way.
+  StopRolls: "At +{{level}}: keep leveling if its current fit is {{fit}}% or more"
   StopHits: "about {{hits}} of {{rolls}} rolls in {{stats}}"
-  StopReveal: "At +{{level}}: continue if the new substat is {{stats}}, then import again"
+  StopReveal: "At +{{level}}: keep leveling if the new substat is {{stats}}, and import again for the next level"
   StopRevealNone: "At +{{level}}: import again to see the new substat"
   FitsTitle: Best characters
   Character: Character
   Now: Now
-  Average: Expected
-  Bar: Keep at
+  Average: At max
+  Bar: Needs
   Chance: Chance
   OffSet: off-set
   TwoPiece: 2-piece

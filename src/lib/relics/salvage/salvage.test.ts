@@ -190,6 +190,32 @@ describe('stop points', () => {
   })
 })
 
+describe('level to', () => {
+  const levelTo = (relic: Relic) => evaluate([relic])[0].levelTo
+
+  it('is the first stop point', () => {
+    // The relic to beat is good, so a few bad rolls can end it
+    const equipped = finished({ substats: [line(Stats.CR, 3), line(Stats.CD, 3), line(Stats.ATK_P), line(Stats.DEF, 2)] })
+    const [result] = evaluate([strong()], { demands: [makeDemand({ equipped: { [Parts.Head]: equipped } })] })
+    expect(result.stopPoints.length).toBeGreaterThan(0)
+    expect(result.levelTo).toBe(result.stopPoints[0].level)
+    expect(result.levelTo).toBeLessThan(15)
+  })
+
+  it('is where a hidden substat shows up', () => {
+    expect(levelTo(strong({ substats: strong().substats.slice(0, 3) }))).toBe(3)
+  })
+
+  it('is the maximum if there is nothing left to check', () => {
+    expect(levelTo(strong({ enhance: 12, substats: [line(Stats.CR, 3), line(Stats.CD, 2), line(Stats.ATK_P, 2), line(Stats.SPD)] }))).toBe(15)
+  })
+
+  it('is empty for relics that are not worth leveling', () => {
+    expect(levelTo(weak())).toBeUndefined()
+    expect(levelTo(finished())).toBeUndefined()
+  })
+})
+
 describe('sets', () => {
   it('weighs 4-piece, 2-piece and off-set relics', () => {
     const factor = (set: Relic['set'], part: Parts = Parts.Head, sets = SETS) => getSetFactor({ set, part }, sets)

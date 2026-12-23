@@ -169,10 +169,12 @@ function judge(relic: Relic, fits: EvaluatedFit[], options: SalvageOptions): Sal
     reason,
     characterId: fit?.characterId,
     fits: ranked.map(strip),
-    stopPoints: verdict === SalvageVerdict.LEVEL && fit
-      ? computeStopPoints(fit.outlook, fit.target / fit.setFactor, options.minChance)
-      : [],
+    stopPoints: [],
   })
+  const levelResult = (fit: EvaluatedFit): SalvageResult => {
+    const stopPoints = computeStopPoints(fit.outlook, fit.target / fit.setFactor, options.minChance)
+    return { ...result(SalvageVerdict.LEVEL, fit), levelTo: stopPoints[0]?.level ?? fit.outlook.maxEnhance, stopPoints }
+  }
 
   if (!ranked.length) return result(SalvageVerdict.REVIEW)
   if (relic.grade < MIN_GRADE) return result(SalvageVerdict.SALVAGE, ranked[0], SalvageReason.LOW_RARITY)
@@ -181,7 +183,7 @@ function judge(relic: Relic, fits: EvaluatedFit[], options: SalvageOptions): Sal
 
   if (!isFinished(relic)) {
     const upgrade = best('upgradeChance')
-    if (upgrade.upgradeChance >= options.minChance) return result(SalvageVerdict.LEVEL, upgrade)
+    if (upgrade.upgradeChance >= options.minChance) return levelResult(upgrade)
   }
 
   const keep = best('keepChance')

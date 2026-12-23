@@ -84,6 +84,16 @@ function getMainFit(result: SalvageResult): RelicFit | undefined {
   return result.fits.find((fit) => fit.characterId === result.characterId) ?? result.fits[0]
 }
 
+function getNeededFit(result: SalvageResult): number | null {
+  const fit = getMainFit(result)
+  return fit ? neededFit(fit, result.verdict) : null
+}
+
+// A relic worth leveling has to beat what the character wears, others only have to come close
+function neededFit(fit: RelicFit, verdict: SalvageVerdict): number {
+  return verdict === SalvageVerdict.LEVEL ? fit.target : fit.bar
+}
+
 function describeReason(result: SalvageResult, t: TFunction<'salvagerTab', 'Reason'>, characterName: (id: CharacterId) => string): string {
   const fit = getMainFit(result)
   const character = fit ? characterName(fit.characterId) : ''
@@ -95,13 +105,18 @@ function describeReason(result: SalvageResult, t: TFunction<'salvagerTab', 'Reas
     return t(($) => $[result.reason as Exclude<SalvageReason, 'FIT' | 'LAST_USABLE'>])
   }
   if (!fit) return t(($) => $.NoCharacters)
-  if (result.verdict === SalvageVerdict.LEVEL) {
-    return t(($) => $.Level, { character, chance: chancePercent(fit.upgradeChance), target: Math.ceil(fit.target) })
+  // A finished relic either meets the bar or doesn't, so only relics with rolls left have a chance in between
+  const uncertain = fit.keepChance > 0 && fit.keepChance < 1
+  switch (result.verdict) {
+    case SalvageVerdict.LEVEL:
+      return t(($) => $.Chance, { character, chance: chancePercent(fit.upgradeChance) })
+    case SalvageVerdict.KEEP:
+      return uncertain ? t(($) => $.Chance, { character, chance: chancePercent(fit.keepChance) }) : t(($) => $.GoodEnough, { character })
+    case SalvageVerdict.REVIEW:
+      return uncertain ? t(($) => $.LowChance, { character, chance: chancePercent(fit.keepChance) }) : t(($) => $.JustShort, { character })
+    case SalvageVerdict.SALVAGE:
+      return t(($) => $.TooWeak, { character })
   }
-  if (result.verdict === SalvageVerdict.REVIEW && fit.keepChance > 0) {
-    return t(($) => $.Review, { character, chance: chancePercent(fit.keepChance), bar: Math.ceil(fit.bar) })
-  }
-  return t(($) => $.Fit, { character, fit: percent(fit.averageFit), bar: Math.ceil(fit.bar) })
 }
 
 export function SalvageRelicsView({ results }: { results: SalvageResult[] }) {
@@ -146,10 +161,22 @@ export function SalvageRelicsView({ results }: { results: SalvageResult[] }) {
       valueFormatter: (p) => p.value ? tCommon(($) => $.ShortReadableStats[p.value as MainStats]) : '',
     },
     {
+      headerName: t(($) => $.Columns.LevelTo),
+      width: 75,
+      valueGetter: (p) => p.data?.result.levelTo ?? null,
+      valueFormatter: (p) => p.value ? `+${p.value}` : '',
+    },
+    {
       headerName: t(($) => $.Columns.Fit),
       width: 60,
       valueGetter: (p) => p.data ? getMainFit(p.data.result)?.averageFit ?? 0 : 0,
       valueFormatter: (p) => `${percent(p.value as number)}%`,
+    },
+    {
+      headerName: t(($) => $.Columns.Needs),
+      width: 60,
+      valueGetter: (p) => p.data ? getNeededFit(p.data.result) : null,
+      valueFormatter: (p) => p.value == null ? '' : `${Math.ceil(p.value as number)}%`,
     },
     {
       headerName: t(($) => $.Columns.Reason),
@@ -172,6 +199,7 @@ export function SalvageRelicsView({ results }: { results: SalvageResult[] }) {
           ...VERDICTS.map((value) => ({ value, label: `${t(($) => $.Verdict[value])} ${count(value)}` })),
         ]}
       />
+      <div className={classes.hint}>{t(($) => $.FitHint) /* Fit is how close a relic comes to a perfect one... */}</div>
       <div className={classes.split}>
         {visible.length > 0
           ? (
@@ -229,7 +257,7 @@ function SalvageDetail({ result }: { result?: SalvageResult }) {
         </Button>
       </div>
       {result.verdict === SalvageVerdict.LEVEL && <StopPoints result={result} />}
-      {result.fits.length > 0 && <FitsTable fits={result.fits.slice(0, TOP_FITS)} />}
+      {result.fits.length > 0 && <FitsTable fits={result.fits.slice(0, TOP_FITS)} verdict={result.verdict} />}
     </div>
   )
 }
@@ -238,7 +266,8 @@ function StopPoints({ result }: { result: SalvageResult }) {
   const { t } = useTranslation('salvagerTab', { keyPrefix: 'Detail' })
   const { characterName, statNames } = useSalvagerNames()
   const fit = getMainFit(result)
-  if (!fit) return null
+  if (!fit || result.levelTo == null) return null
+  const { setFactor } = fit
 
   function describe(stop: StopPoint): string {
     if (stop.type === 'reveal') {
@@ -246,14 +275,14 @@ function StopPoints({ result }: { result: SalvageResult }) {
         ? t(($) => $.StopReveal, { level: stop.level, stats: statNames(stop.goodStats) })
         : t(($) => $.StopRevealNone, { level: stop.level })
     }
-    const score = t(($) => $.StopRolls, { level: stop.level, score: Math.ceil(stop.minScore) })
-    if (stop.minGoodRolls === 0) return score
-    return `${score} (${t(($) => $.StopHits, { hits: stop.minGoodRolls, rolls: stop.rollsDone, stats: statNames(stop.goodStats) })})`
+    const check = t(($) => $.StopRolls, { level: stop.level, fit: Math.ceil(stop.minScore * setFactor) })
+    if (stop.minGoodRolls === 0) return check
+    return `${check} (${t(($) => $.StopHits, { hits: stop.minGoodRolls, rolls: stop.rollsDone, stats: statNames(stop.goodStats) })})`
   }
 
   return (
     <div className={classes.stack}>
-      <HeaderText>{t(($) => $.StopTitle) /* When to stop */}</HeaderText>
+      <HeaderText>{t(($) => $.StopTitle, { level: result.levelTo }) /* Level to +{{level}} */}</HeaderText>
       <div>
         {t(($) => $.StopTarget, {
           target: Math.ceil(fit.target),
@@ -272,7 +301,7 @@ function StopPoints({ result }: { result: SalvageResult }) {
   )
 }
 
-function FitsTable({ fits }: { fits: RelicFit[] }) {
+function FitsTable({ fits, verdict }: { fits: RelicFit[], verdict: SalvageVerdict }) {
   const { t } = useTranslation('salvagerTab', { keyPrefix: 'Detail' })
   const { characterName } = useSalvagerNames()
 
@@ -306,8 +335,8 @@ function FitsTable({ fits }: { fits: RelicFit[] }) {
               </Table.Td>
               <Table.Td ta='right'>{percent(fit.currentFit)}%</Table.Td>
               <Table.Td ta='right'>{percent(fit.averageFit)}%</Table.Td>
-              <Table.Td ta='right'>{Math.ceil(fit.bar)}%</Table.Td>
-              <Table.Td ta='right'>{chancePercent(fit.keepChance)}%</Table.Td>
+              <Table.Td ta='right'>{Math.ceil(neededFit(fit, verdict))}%</Table.Td>
+              <Table.Td ta='right'>{chancePercent(verdict === SalvageVerdict.LEVEL ? fit.upgradeChance : fit.keepChance)}%</Table.Td>
             </Table.Tr>
           ))}
         </Table.Tbody>

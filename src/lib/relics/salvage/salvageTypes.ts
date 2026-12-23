@@ -101,6 +101,8 @@ export type SalvageResult = {
   characterId?: CharacterId,
   // Best first
   fits: RelicFit[],
+  // Only for relics worth leveling: the first stop point, or the maximum if there is none
+  levelTo?: number,
   stopPoints: StopPoint[],
 }
 
