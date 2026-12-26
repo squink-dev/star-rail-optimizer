@@ -7,7 +7,10 @@ import {
   Sets,
   Stats,
 } from 'lib/constants/constants'
-import { advise } from 'lib/relics/salvage/advisor'
+import {
+  advise,
+  wearLeveled,
+} from 'lib/relics/salvage/advisor'
 import { DropQuantiles } from 'lib/relics/salvage/dropQuantiles'
 import {
   createRandom,
@@ -126,6 +129,17 @@ describe('farming plan', () => {
     const first = (equipped: Relic[]) => planFarming([makeDemand({ equipped: wearing(equipped) })]).steps[0].domainId
     expect(first(planar)).toBe(domainOf(WANTED))
     expect(first(cavern)).toBe(domainOf(ORNAMENT))
+  })
+
+  it('does not craft a relic that only has to be leveled', () => {
+    const meta = { ...acheronMeta, parts: { ...acheronMeta.parts, [Parts.Body]: [Stats.OHB] } }
+    const demand = makeDemand({ meta })
+    const body = makeRelic({ part: Parts.Body, main: { stat: Stats.OHB, value: 5.5 } })
+    const levelPlan = planLeveling([body], [demand], () => 0)
+    expect(levelPlan.map(({ relicId }) => relicId)).toEqual([body.id])
+    const crafted = (demands: SalvageDemand[]) => planFarming(demands).crafts.map(({ part }) => part)
+    expect(crafted([demand])).toContain(Parts.Body)
+    expect(crafted(wearLeveled([demand], levelPlan, [body]))).not.toContain(Parts.Body)
   })
 
   it('counts planned characters unless told not to, and nobody else', () => {

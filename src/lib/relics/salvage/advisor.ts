@@ -31,6 +31,9 @@ import type {
   RelicId,
 } from 'types/relic'
 
+// Relics to level that are this likely to work out count as worn when planning what to farm
+const COUNT_ON_CHANCE = 0.8
+
 /** The stats of a relic for the damage model, at three stages. */
 export type RelicStages = {
   now: BuildRelic,
@@ -93,5 +96,17 @@ export function advise(input: AdvisorInput): AdvisorOutput {
   })
   const needed = checkBuilds({ scenarios, loose })
 
-  return { loadouts: loadouts.suggestions, levelPlan, results: applyBuildCheck(results, needed), farming: planFarming(demands) }
+  return { loadouts: loadouts.suggestions, levelPlan, results: applyBuildCheck(results, needed), farming: planFarming(wearLeveled(demands, levelPlan, relics)) }
+}
+
+/** What characters wear once the relics to level are done, so that neither farming nor crafting replaces a relic that is already there. */
+export function wearLeveled(demands: SalvageDemand[], levelPlan: LevelAdvice[], relics: Relic[]): SalvageDemand[] {
+  const relicsById = new Map(relics.map((relic) => [relic.id, relic]))
+  return demands.map((demand) => {
+    const leveled = levelPlan
+      .filter(({ characterId, chance }) => characterId === demand.characterId && chance >= COUNT_ON_CHANCE)
+      .flatMap(({ relicId }) => relicsById.get(relicId) ?? [])
+    if (!leveled.length) return demand
+    return { ...demand, equipped: { ...demand.equipped, ...Object.fromEntries(leveled.map((relic) => [relic.part, relic])) } }
+  })
 }

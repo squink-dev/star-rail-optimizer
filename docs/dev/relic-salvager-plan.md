@@ -66,7 +66,7 @@ The chance a relic needs grows with its level, because the later levels cost far
 ## Verdicts
 
 - **Level next:** the best use of relic EXP for characters in use and planned ones, one relic per slot. Empty slots come first, then relics that can beat what is worn. Each has checks on the way ("go on only if at least 1 of 2 upgrades went into CRIT Rate, CRIT DMG").
-- **Quick tests:** promising drops for characters nobody plays, to +3 or +6 only. After that they are kept or salvaged, but never leveled further.
+- **Quick tests:** promising drops that aren't the best use of relic EXP, mostly for characters nobody plays, to +3 or +6 only. After that they are kept or salvaged, but never leveled further.
 - **Keep:** suggested or set aside for someone, good enough, promising, or needed for a best build.
 - **Your call:** close to what is worn, or from a set newer than the lists in this app.
 - **Salvage:** everything else.
@@ -86,7 +86,7 @@ It runs shortly after relics, characters or settings change, never while the opt
 
 ## Farming
 
-A week is played out 120 times, day by day, with 240 Trailblaze Power a day. Each day goes to the domain that improves the characters most, and switching has to be at least 25% better. Upgrades found on one day raise the bar for the next. Main stats that rarely drop are suggested for crafting instead.
+A week is played out 120 times, day by day, with 240 Trailblaze Power a day. Each day goes to the domain that improves the characters most, and switching has to be at least 25% better. Upgrades found on one day raise the bar for the next. Relics from the leveling plan that will very likely work out count as worn. Main stats that rarely drop are suggested for crafting instead.
 
 ## Checked with simulations
 
