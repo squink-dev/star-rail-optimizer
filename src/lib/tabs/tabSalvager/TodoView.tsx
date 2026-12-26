@@ -94,12 +94,14 @@ function LevelRow({ advice }: { advice: LevelAdvice }) {
   const { t } = useTranslation('salvagerTab', { keyPrefix: 'Level' })
   const { describeLevelReason, describeStop } = useReasons()
   const [next, ...later] = advice.stopPoints
+  const isStage = advice.kind !== LevelKind.TEST && advice.levelTo < advice.goal && next?.level !== advice.levelTo
 
   return (
     <div className={classes.todo}>
       <RelicLine id={advice.relicId} />
       <div>
         <div className={classes.instruction}>{t(($) => $.To, { level: advice.levelTo }) /* Level to +{{level}} */}</div>
+        {isStage && <div className={classes.hint}>{t(($) => $.Again, { goal: advice.goal })}</div>}
         {next && <div>{describeStop(next)}</div>}
         {later.map((stop) => <div key={stop.level} className={classes.hint}>{describeStop(stop)}</div>)}
       </div>

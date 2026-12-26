@@ -142,7 +142,7 @@ function AdvancedOptions() {
           description={t(($) => $.Rules.CopiesHint)}
           value={rules.copies}
           min={1}
-          max={10}
+          max={20}
           w={280}
           allowDecimal={false}
           onChange={(next) => typeof next === 'number' && next >= 1 && setRules({ copies: next })}
@@ -152,7 +152,7 @@ function AdvancedOptions() {
           description={t(($) => $.Rules.FutureHint)}
           value={rules.future}
           min={0}
-          max={200}
+          max={500}
           w={280}
           allowDecimal={false}
           onChange={(next) => typeof next === 'number' && next >= 0 && setRules({ future: next })}

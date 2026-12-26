@@ -2,12 +2,17 @@ import {
   DEFAULT_KEEP_RULES,
   DEFAULT_SALVAGE_OPTIONS,
   DEFAULT_SALVAGER_SESSION,
+  type KeepRules,
   type RelicSalvagerSession,
+  RULES_VERSION,
   type Strictness,
 } from 'lib/relics/salvage/salvageTypes'
 import type { CharacterId } from 'types/character'
 
 export const TEAM_SIZE = 4
+
+// The limits before version 2
+const OLD_LIMITS = { copies: 3, future: 30 }
 
 /**
  * Fills in settings added since the save was made and drops characters that no longer exist.
@@ -51,7 +56,19 @@ export function normalizeSalvagerSession(
       considerTopTier,
       farmForPlanned,
       protectLocked,
-      rules: { ...DEFAULT_KEEP_RULES, ...rules, tiers: { ...DEFAULT_KEEP_RULES.tiers, ...rules?.tiers } },
+      rules: normalizeRules(rules, saved.options?.rulesVersion === RULES_VERSION),
+      rulesVersion: RULES_VERSION,
     },
+  }
+}
+
+/** Saves hold every limit, also those the player never changed. An old default counts as not changed. */
+function normalizeRules(saved: Partial<KeepRules> | undefined, isCurrent: boolean): KeepRules {
+  const rules = { ...DEFAULT_KEEP_RULES, ...saved, tiers: { ...DEFAULT_KEEP_RULES.tiers, ...saved?.tiers } }
+  if (isCurrent) return rules
+  return {
+    ...rules,
+    copies: rules.copies === OLD_LIMITS.copies ? DEFAULT_KEEP_RULES.copies : rules.copies,
+    future: rules.future === OLD_LIMITS.future ? DEFAULT_KEEP_RULES.future : rules.future,
   }
 }

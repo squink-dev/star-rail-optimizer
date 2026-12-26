@@ -65,7 +65,7 @@ The chance a relic needs grows with its level, because the later levels cost far
 
 ## Verdicts
 
-- **Level next:** the best use of relic EXP for characters in use and planned ones, one relic per slot. Empty slots come first, then relics that can beat what is worn. Each has checks on the way ("go on only if at least 1 of 2 upgrades went into CRIT Rate, CRIT DMG").
+- **Level next:** the best use of relic EXP for characters in use and planned ones, one relic per slot. Empty slots come first, then relics that can beat what is worn. Without a possible failure on the way it still stops at +9 and +12, because the last levels cost the most EXP. Otherwise it has checks on the way ("go on only if at least 1 of 2 upgrades went into CRIT Rate, CRIT DMG").
 - **Quick tests:** promising drops that aren't the best use of relic EXP, mostly for characters nobody plays, to +3 or +6 only. After that they are kept or salvaged, but never leveled further.
 - **Keep:** suggested or set aside for someone, good enough, promising, or needed for a best build.
 - **Your call:** close to what is worn, or from a set newer than the lists in this app.
@@ -73,8 +73,8 @@ The chance a relic needs grows with its level, because the later levels cost far
 
 Limits, so that the inventory doesn't fill up:
 
-- 3 relics with the same set, slot and main stat per character. For characters in use, 2 per slot.
-- 30 tested relics for all characters nobody plays, the best ones.
+- 5 relics with the same set, slot and main stat per character. For characters in use, 4 per slot.
+- 100 tested relics for all characters nobody plays, the best ones.
 
 Safety nets: relics kept by hand or in saved builds, locked relics (toggle, off by default because nearly everything is locked in game), exceptional rolls (best 0.5% of drops), the last relic with a rare main stat, and relics without which a best build would be more than 2% worse.
 
@@ -90,7 +90,7 @@ A week is played out 120 times, day by day, with 240 Trailblaze Power a day. Eac
 
 ## Checked with simulations
 
-Following all advice for six simulated weeks of farming with a mid-game inventory (about 88 drops a week) left about 115 loose relics with "keep more", 75 with "balanced" and 55 with "salvage more", and the numbers level off. A smaller version of this is a test.
+Following all advice for 20 simulated weeks of farming with a mid-game inventory (about 88 drops a week) left about 200 loose relics with "balanced", where the numbers level off, and about 325 with "keep more". With the earlier limits of 3 and 30, "balanced" stayed near 120. Without a limit on tested relics the pile keeps growing. A smaller version of this is a test.
 
 ## Sources
 

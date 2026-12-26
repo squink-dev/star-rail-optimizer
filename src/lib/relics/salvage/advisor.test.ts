@@ -98,6 +98,21 @@ describe('leveling plan', () => {
     expect(advice[0].relicId).toBe(hands.id)
   })
 
+  it('takes sure upgrades up in steps, as the last levels cost the most', () => {
+    const wrongMain = finished({
+      part: Parts.Body,
+      main: { stat: Stats.DEF_P, value: 54 },
+      substats: [line(Stats.HP, 3), line(Stats.DEF, 3), line(Stats.RES, 2), line(Stats.HP_P)],
+    })
+    const levels = [0, 9, 12].map((enhance) => {
+      const body = strong({ part: Parts.Body, main: { stat: Stats.CR, value: 1 }, enhance })
+      return plan([body], [makeDemand({ equipped: { Body: wrongMain } })])[0]
+    })
+    expect(levels.map(({ kind }) => kind)).toEqual([LevelKind.UPGRADE, LevelKind.UPGRADE, LevelKind.UPGRADE])
+    expect(levels.map(({ levelTo }) => levelTo)).toEqual([9, 12, 15])
+    expect(levels.every(({ goal }) => goal === 15)).toBe(true)
+  })
+
   it('stops at the first check', () => {
     const worn = finished({ substats: [line(Stats.CR, 3), line(Stats.CD, 3), line(Stats.ATK_P), line(Stats.DEF, 2)] })
     const [advice] = plan([strong()], [makeDemand({ equipped: { Head: worn } })])

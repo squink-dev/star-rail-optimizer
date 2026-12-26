@@ -62,7 +62,9 @@ import {
   DEFAULT_SALVAGE_OPTIONS,
   DEFAULT_SALVAGER_SESSION,
   DemandGroup,
+  type KeepRules,
   LevelKind,
+  RULES_VERSION,
   type SalvageDemand,
   SalvageReason,
   type SalvageResult,
@@ -306,19 +308,19 @@ describe('evaluateSalvage', () => {
       evaluate([...relics, best], { demands: [demand], options: { ...DEFAULT_SALVAGE_OPTIONS, strictness } })
         .filter((result) => result.verdict === SalvageVerdict.KEEP)
     // The next upgrade is all that counts for someone in use
-    expect(kept(makeDemand())).toHaveLength(2)
-    expect(kept(planned())).toHaveLength(3)
-    expect(kept(owned())).toHaveLength(3)
-    expect(kept(owned(), -1)).toHaveLength(4)
+    expect(kept(makeDemand())).toHaveLength(4)
+    expect(kept(planned())).toHaveLength(5)
+    expect(kept(owned())).toHaveLength(5)
+    expect(kept(owned(), -1)).toHaveLength(6)
     expect(kept(owned()).map(({ relicId }) => relicId)).toContain(best.id)
   })
 
   it('limits what is kept for characters nobody plays, all of them together', () => {
     const sets = FARMING_DOMAINS.filter(({ type }) => type === 'cavern').flatMap((domain) => domain.sets) as Relic['set'][]
-    const relics = sets.flatMap((set) => [Parts.Head, Parts.Hands].flatMap((part) => [great({ set, part }), great({ set, part })]))
+    const relics = sets.flatMap((set) => [Parts.Head, Parts.Hands].flatMap((part) => Array.from({ length: 4 }, () => great({ set, part }))))
     const demands = [owned({ sets: { ...SETS, fourPiece: sets as typeof SETS.fourPiece } })]
     const results = evaluate(relics, { demands })
-    expect(relics.length).toBeGreaterThan(50)
+    expect(relics.length).toBeGreaterThan(futureLimit(DEFAULT_SALVAGE_OPTIONS))
     expect(results.filter(({ reason }) => reason === SalvageReason.GOOD)).toHaveLength(futureLimit(DEFAULT_SALVAGE_OPTIONS))
     expect(results.some(({ reason }) => reason === SalvageReason.LIMIT)).toBe(true)
   })
@@ -419,6 +421,18 @@ describe('demands', () => {
       strictness: -1,
       rules: { ...DEFAULT_SALVAGE_OPTIONS.rules, copies: 5 },
     })
+  })
+
+  it('moves saves from the old limits to the new ones, but keeps limits the player chose', () => {
+    const limits = (rules: Partial<KeepRules>, rulesVersion?: number) => {
+      const options = { rules, rulesVersion } as typeof DEFAULT_SALVAGE_OPTIONS
+      const { copies, future } = normalizeSalvagerSession({ options }, () => true, () => true).options.rules
+      return [copies, future]
+    }
+    const { copies, future } = DEFAULT_SALVAGE_OPTIONS.rules
+    expect(limits({ copies: 3, future: 30 })).toEqual([copies, future])
+    expect(limits({ copies: 2, future: 40 })).toEqual([2, 40])
+    expect(limits({ copies: 3, future: 30 }, RULES_VERSION)).toEqual([3, 30])
   })
 
   it('weighs characters by how they count', () => {

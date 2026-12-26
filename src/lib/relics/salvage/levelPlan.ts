@@ -36,7 +36,8 @@ const EXP_TO_LEVEL: Record<number, Record<number, number>> = {
 const MAX_ADVICE = 8
 // The later levels cost far more, so they need better odds
 const CHANCE_AT: Record<number, number> = { 0: 0.2, 3: 0.2, 6: 0.3, 9: 0.45, 12: 0.65 }
-const OPEN_SLOT_GOALS = [9, 12, 15]
+// The last levels cost the most, so even a sure upgrade stops here first to see whether something else needs the EXP more
+const STAGES = [9, 12, 15]
 // Under this an upgrade isn't worth the materials. About 1% of the character's damage
 const MIN_GAIN = 5
 // A relic counts as better if it wins by at least this much
@@ -108,7 +109,7 @@ function rateWorn(relic: Relic, demand: SalvageDemand): Option | null {
       characterId: demand.characterId,
       kind: LevelKind.WORN,
       levelTo: best.level,
-      goal: best.level,
+      goal: maxLevel(relic),
       stopPoints: [],
       chance: 1,
       exp: best.exp,
@@ -132,16 +133,15 @@ function rateLoose(relic: Relic, demand: SalvageDemand, goodDrop: GoodDrop): Opt
   if (isOpen) {
     // The main stat alone is worth it, so there is nothing to check on the way
     const now = relicUnits(relic, meta, relic.enhance, outlook)
-    const goal = OPEN_SLOT_GOALS.find((level) => level > relic.enhance && level <= maxLevel(relic))
-    if (!goal) return null
-    const gain = relicUnits(relic, meta, goal, outlook) - now + setChange(demand.equipped, relic, demand.sets)
-    const exp = expBetween(relic, relic.enhance, goal)
+    const levelTo = nextStage(relic)
+    const gain = relicUnits(relic, meta, levelTo, outlook) - now + setChange(demand.equipped, relic, demand.sets)
+    const exp = expBetween(relic, relic.enhance, levelTo)
     if (gain < MIN_GAIN) return null
     return {
       demand,
       relic,
       priority: demand.weight * gradeFactor(relic) * gain / exp,
-      advice: { relicId: relic.id, characterId: demand.characterId, kind: LevelKind.OPEN_SLOT, levelTo: goal, goal, stopPoints: [], chance: 1, exp },
+      advice: { relicId: relic.id, characterId: demand.characterId, kind: LevelKind.OPEN_SLOT, levelTo, goal: maxLevel(relic), stopPoints: [], chance: 1, exp },
     }
   }
 
@@ -150,7 +150,7 @@ function rateLoose(relic: Relic, demand: SalvageDemand, goodDrop: GoodDrop): Opt
   // The average includes the failures, so compare the gain if it works out
   if (cost <= 0 || gain / chance < MIN_GAIN) return null
   const stopPoints = computeStopPoints(outlook, target, chanceAt)
-  const levelTo = stopPoints[0]?.level ?? maxLevel(relic)
+  const levelTo = Math.min(stopPoints[0]?.level ?? maxLevel(relic), nextStage(relic))
   return {
     demand,
     relic,
@@ -171,6 +171,10 @@ function rateLoose(relic: Relic, demand: SalvageDemand, goodDrop: GoodDrop): Opt
 /** 4★ relics are cheap to level but soon replaced. */
 function gradeFactor(relic: Relic): number {
   return relic.grade < 5 ? 0.5 : 1
+}
+
+function nextStage(relic: Relic): number {
+  return STAGES.find((level) => level > relic.enhance && level <= maxLevel(relic)) ?? maxLevel(relic)
 }
 
 function nextLevels(relic: Relic): number[] {

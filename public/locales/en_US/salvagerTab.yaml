@@ -71,6 +71,7 @@ Todo:
   ShowMore_other: Show {{count}} more
 Level:
   To: Level to +{{level}}
+  Again: Then import again. Take it to +{{goal}} only if it still shows up here.
   OPEN_SLOT: "{{character}} has nothing in this slot"
   UPGRADE: "{{chance}}% chance to beat what {{character}} has"
   SURE: "Will beat what {{character}} has"

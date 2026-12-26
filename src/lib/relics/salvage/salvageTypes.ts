@@ -45,9 +45,12 @@ export type KeepRules = {
 export const DEFAULT_KEEP_RULES: KeepRules = {
   tiers: { [TierGroup.TOP]: 0.1, [TierGroup.HIGH]: 0.05, [TierGroup.LOW]: 0.02 },
   planned: 0.2,
-  copies: 3,
-  future: 30,
+  copies: 5,
+  future: 100,
 }
+
+// Goes up when defaults change, so that saves that never touched the old ones get the new ones
+export const RULES_VERSION = 2
 
 // Keep more, balanced, salvage more
 export type Strictness = -1 | 0 | 1
@@ -75,6 +78,7 @@ export type SalvageOptions = {
   // Never salvage relics locked in game
   protectLocked: boolean,
   rules: KeepRules,
+  rulesVersion: number,
 }
 
 export const DEFAULT_SALVAGE_OPTIONS: SalvageOptions = {
@@ -83,6 +87,7 @@ export const DEFAULT_SALVAGE_OPTIONS: SalvageOptions = {
   farmForPlanned: true,
   protectLocked: false,
   rules: DEFAULT_KEEP_RULES,
+  rulesVersion: RULES_VERSION,
 }
 
 export enum SalvageVerdict {
@@ -165,7 +170,7 @@ export type LevelAdvice = {
   relicId: RelicId,
   characterId: CharacterId,
   kind: LevelKind,
-  // Where to stop next: the first check, or the goal if there is none
+  // Where to stop next: the first check, or the next of the expensive steps
   levelTo: number,
   // How far it goes if every check passes
   goal: number,
