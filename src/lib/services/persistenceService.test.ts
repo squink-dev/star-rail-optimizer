@@ -666,7 +666,7 @@ describe('salvager session', () => {
       teams: [[null, Kafka.id, null, null]],
       // From a save with only teams, and Kafka isn't owned
       plannedCharacters: [Pela.id, Kafka.id],
-      options: { ...DEFAULT_SALVAGER_SESSION.options, strictness: 5 },
+      options: { ...DEFAULT_SALVAGER_SESSION.options, strictness: 1 },
     })
   })
 

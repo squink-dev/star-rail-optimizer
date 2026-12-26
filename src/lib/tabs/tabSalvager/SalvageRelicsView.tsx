@@ -116,8 +116,11 @@ function describeReason(result: SalvageResult, t: TFunction<'salvagerTab', 'Reas
   if (result.reason === SalvageReason.BUILD) {
     return t(($) => $.BUILD, { character: name, gain: Math.max(1, Math.round((result.buildGain ?? 0) * 100)) })
   }
+  if (result.reason === SalvageReason.SPARE) {
+    return t(($) => $.SPARE, { character, count: result.spares ?? 1 })
+  }
   if (result.verdict !== SalvageVerdict.LEVEL && result.reason !== SalvageReason.FIT) {
-    return t(($) => $[result.reason as Exclude<SalvageReason, 'FIT' | 'LAST_USABLE' | 'BUILD'>])
+    return t(($) => $[result.reason as Exclude<SalvageReason, 'FIT' | 'LAST_USABLE' | 'BUILD' | 'SPARE'>])
   }
   if (!fit) return t(($) => $.NoCharacters)
   // A finished relic either meets the bar or doesn't, so only relics with rolls left have a chance in between

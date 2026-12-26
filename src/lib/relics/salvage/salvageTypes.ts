@@ -33,15 +33,24 @@ export type FitTargets = {
   usedMin: number,
   usedMax: number,
   planned: number,
+  // Subtracted from the tier's number for characters the player owns but doesn't use
+  ownedLeniency: number,
   tiers: Record<JudgedTier, number>,
+  // How many good relics to keep per character for the same set, slot and main stat
+  spares: { used: number, planned: number, others: number },
 }
 
 export const DEFAULT_FIT_TARGETS: FitTargets = {
   usedMin: 30,
   usedMax: 75,
   planned: 50,
+  ownedLeniency: 5,
   tiers: { [Tier.T0]: 65, [Tier.T0_5]: 70, [Tier.T1]: 75, [Tier.T1_5]: 80, [Tier.T2]: 85, [Tier.T3]: 90, [Tier.T4]: 95 },
+  spares: { used: 3, planned: 2, others: 1 },
 }
+
+// Keep more, balanced, salvage more
+export type Strictness = -1 | 0 | 1
 
 /** One character that relics are judged for. */
 export type SalvageDemand = {
@@ -55,13 +64,12 @@ export type SalvageDemand = {
 }
 
 export type SalvageOptions = {
-  // Added to every bar. Positive salvages more, negative keeps more
-  strictness: number,
+  // Moves every bar by a share of what is left up to 100, so high bars barely change
+  strictness: Strictness,
   // Lowest chance (0-1) of reaching the target that still justifies leveling
   minChance: number,
   protectLocked: boolean,
   protectLastUsable: boolean,
-  suggestDuplicates: boolean,
   // Also judge relics for characters the player doesn't own
   considerTopTier: boolean,
   // Keep relics that the best build of a character in use can't do without
@@ -74,7 +82,6 @@ export const DEFAULT_SALVAGE_OPTIONS: SalvageOptions = {
   minChance: 0.2,
   protectLocked: false,
   protectLastUsable: true,
-  suggestDuplicates: false,
   considerTopTier: false,
   checkBuilds: true,
   fit: DEFAULT_FIT_TARGETS,
@@ -94,7 +101,7 @@ export enum SalvageReason {
   SAVED_BUILD = 'SAVED_BUILD',
   LAST_USABLE = 'LAST_USABLE',
   EXCEPTIONAL = 'EXCEPTIONAL',
-  DUPLICATE = 'DUPLICATE',
+  SPARE = 'SPARE',
   LOW_RARITY = 'LOW_RARITY',
   BUILD = 'BUILD',
 }
@@ -144,6 +151,8 @@ export type SalvageResult = {
   stopPoints: StopPoint[],
   // Only for the reason BUILD: how much better the character's best build is with this relic, 0.05 is 5%
   buildGain?: number,
+  // For the spare reason: how many better ones the character has
+  spares?: number,
 }
 
 export type FarmingBeneficiary = {

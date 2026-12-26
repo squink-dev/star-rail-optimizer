@@ -3,6 +3,7 @@ import {
   DEFAULT_SALVAGE_OPTIONS,
   DEFAULT_SALVAGER_SESSION,
   type RelicSalvagerSession,
+  type Strictness,
 } from 'lib/relics/salvage/salvageTypes'
 import type { CharacterId } from 'types/character'
 
@@ -38,7 +39,14 @@ export function normalizeSalvagerSession(
     options: {
       ...DEFAULT_SALVAGE_OPTIONS,
       ...session.options,
-      fit: { ...DEFAULT_FIT_TARGETS, ...session.options.fit, tiers: { ...DEFAULT_FIT_TARGETS.tiers, ...session.options.fit?.tiers } },
+      // Older saves have a number from -20 to 20
+      strictness: Math.sign(session.options.strictness ?? 0) as Strictness,
+      fit: {
+        ...DEFAULT_FIT_TARGETS,
+        ...session.options.fit,
+        tiers: { ...DEFAULT_FIT_TARGETS.tiers, ...session.options.fit?.tiers },
+        spares: { ...DEFAULT_FIT_TARGETS.spares, ...session.options.fit?.spares },
+      },
     },
   }
 }

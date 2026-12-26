@@ -39,14 +39,14 @@ export function FitTargetsButton() {
               <div className={classes.hint}>{t(($) => $.UsedHint)}</div>
             </div>
             <div className={classes.percentages}>
-              <PercentInput label={t(($) => $.UsedMin)} value={fit.usedMin} max={fit.usedMax} onChange={(usedMin) => save({ usedMin })} />
-              <PercentInput label={t(($) => $.UsedMax)} value={fit.usedMax} min={fit.usedMin} onChange={(usedMax) => save({ usedMax })} />
+              <TargetInput label={t(($) => $.UsedMin)} value={fit.usedMin} max={fit.usedMax} onChange={(usedMin) => save({ usedMin })} />
+              <TargetInput label={t(($) => $.UsedMax)} value={fit.usedMax} min={fit.usedMin} onChange={(usedMax) => save({ usedMax })} />
             </div>
           </section>
           <section className={classes.stack}>
             <HeaderText>{t(($) => $.Planned) /* Planned pulls */}</HeaderText>
             <div className={classes.percentages}>
-              <PercentInput label={t(($) => $.PlannedAll)} value={fit.planned} onChange={(planned) => save({ planned })} />
+              <TargetInput label={t(($) => $.PlannedAll)} value={fit.planned} onChange={(planned) => save({ planned })} />
             </div>
           </section>
           <section className={classes.stack}>
@@ -56,11 +56,39 @@ export function FitTargetsButton() {
             </div>
             <div className={classes.percentages}>
               {JUDGED_TIERS.map((tier) => (
-                <PercentInput
+                <TargetInput
                   key={tier}
                   label={tier}
                   value={fit.tiers[tier]}
                   onChange={(value) => save({ tiers: { ...fit.tiers, [tier]: value } })}
+                />
+              ))}
+            </div>
+            <div style={{ width: 204 }}>
+              <TargetInput
+                label={t(($) => $.OwnedLeniency) /* Less for characters you own */}
+                value={fit.ownedLeniency}
+                max={50}
+                onChange={(ownedLeniency) => save({ ownedLeniency })}
+              />
+            </div>
+          </section>
+          <section className={classes.stack}>
+            <div>
+              <HeaderText>{t(($) => $.Spares) /* Spares to keep */}</HeaderText>
+              <div className={classes.hint}>{t(($) => $.SparesHint)}</div>
+            </div>
+            <div className={classes.percentages}>
+              {(['used', 'planned', 'others'] as const).map((group) => (
+                <TargetInput
+                  key={group}
+                  label={t(($) => $.SpareGroups[group])}
+                  value={fit.spares[group]}
+                  min={1}
+                  max={20}
+                  step={1}
+                  suffix=''
+                  onChange={(value) => save({ spares: { ...fit.spares, [group]: value } })}
                 />
               ))}
             </div>
@@ -72,11 +100,13 @@ export function FitTargetsButton() {
   )
 }
 
-function PercentInput({ label, value, min = 0, max = 100, onChange }: {
+function TargetInput({ label, value, min = 0, max = 100, step = 5, suffix = '%', onChange }: {
   label: string,
   value: number,
   min?: number,
   max?: number,
+  step?: number,
+  suffix?: string,
   onChange: (value: number) => void,
 }) {
   return (
@@ -85,8 +115,8 @@ function PercentInput({ label, value, min = 0, max = 100, onChange }: {
       value={value}
       min={min}
       max={max}
-      step={5}
-      suffix='%'
+      step={step}
+      suffix={suffix}
       allowDecimal={false}
       allowNegative={false}
       onChange={(next) => {

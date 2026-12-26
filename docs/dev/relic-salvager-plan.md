@@ -65,7 +65,11 @@ Each character sets a bar, and a relic is kept if it clears any one of them.
 | Everyone else, by tier: T0, T0.5, T1, T1.5, T2, T3, T4 | 65, 70, 75, 80, 85, 90, 95                                                                                                               |
 | T5                                                     | Not considered                                                                                                                           |
 
-"Everyone else" is every character the player owns but doesn't use. Characters they don't own are judged the same way, only if a toggle is on. The player can change every number in this table. Strictness is added on top, up to 100.
+"Everyone else" is every character the player owns but doesn't use, who needs 5 less than the table says. Characters they don't own are judged only if a toggle is on. The player can change every number in this table.
+
+Characters the player owns but doesn't use also have to gain something: a relic must beat what they wear in that slot.
+
+"How much to keep" (keep more, balanced, salvage more) moves every bar by 20% of the distance to 100. A flat step pushed the low tiers to 100.
 
 The first match wins:
 
@@ -92,9 +96,16 @@ A stop point is the lowest score where the remaining rolls still have the minimu
 
 - **Last usable piece** (toggle, on by default): for each character in use or planned, and each slot they haven't filled with a wanted set and main stat, keep their best relic that has both, even below the bar. It needs a fit of at least 20 (start value). If a character in use wears nothing in the slot, any set counts, at half that fit.
 - **Exceptional rolls:** keep anything with `averagePct` of 80 or more for any character, whatever its set. T3 and T4 need their own bar, and T5 doesn't count.
-- **Duplicates** (toggle, off by default): suggest a relic if at least 3 others with the same set, slot and main stat beat it for everyone in use or planned, and for others whose bar it clears.
 
-### 5. Build check
+### 5. Spares
+
+A bar alone lets any number of relics through: a T0 character nobody plays could hold 20 chest pieces. So each character only keeps their best relics with the same set, slot and main stat: 3 for characters in use, 2 for planned pulls, 1 for everyone else (start values, and the player can change them).
+
+- Only relics that clear the bar themselves count as better.
+- For characters in use and planned pulls, a relic is only better if it stays better with the worst possible rolls. For others the average decides.
+- A relic worth leveling is never called a spare.
+
+### 6. Build check
 
 A toggle, on by default. It covers characters in use, once per team they are on and per role they can be scored for (damage, support). Without a team they get their default teammates. It only rescues relics:
 
@@ -130,8 +141,8 @@ The player picks the characters they use in the tab. If they pick none, characte
 
 ## Tab layout
 
-- **Top:** counts for each verdict, a strictness slider that shifts all bars, and the toggles.
-- **Characters:** the ones in use, planned pulls, ignored ones, optional teams, and the wanted sets per character.
+- **Top:** counts for each verdict, "How much to keep", and the toggles.
+- **Characters:** every character as an icon, grouped by how they count. Selecting one shows their status, wanted sets and teammates. Teammates only matter for the build check, so there is no separate team list.
 - **Relics:** a grid with the verdict and a reason, such as "Best fit: Acheron 31%, needs 60%". Selecting a relic shows its best characters, its stop points, the locator and a Keep button.
 - **Farming:** the ranked domains.
 
@@ -166,7 +177,7 @@ The app can't change the game's inventory, so the Salvage view is a checklist: o
 - Passing a stop point means the chance is still above the minimum, and one step below it is not
 - A right-set relic beats the same relic with a wrong set
 - With "last usable piece" on, no used character loses their only option
-- Raising strictness never makes a verdict more generous
+- "Salvage more" never makes a verdict more generous
 - Missing lock data (older imports, manual relics) shows a warning
 - The build check only needs relics whose loss costs more than the tolerance, and never moves one towards Salvage
 

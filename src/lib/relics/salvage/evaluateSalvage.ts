@@ -23,6 +23,7 @@ import {
   SalvageReason,
   type SalvageResult,
   SalvageVerdict,
+  type Strictness,
 } from 'lib/relics/salvage/salvageTypes'
 import { computeFutureScores } from 'lib/relics/scoring/futureScore'
 import { computeOptimalScore } from 'lib/relics/scoring/optimalScore'
@@ -46,7 +47,7 @@ const MIN_USABLE_FIT = 20
 const KEEP_CHANCE = 0.5
 const REVIEW_MARGIN = 10
 const EXCEPTIONAL_PCT = 80
-const DUPLICATE_COUNT = 3
+const STRICTNESS_STEP = 0.2
 export const MIN_GRADE = 4
 
 export type ExceptionalTarget = { meta: ScorerMetadata, minPct: number }
@@ -90,12 +91,17 @@ export function computeBar(
   options: Pick<SalvageOptions, 'fit' | 'strictness'>,
 ): number {
   const { fit, strictness } = options
-  const base = () => {
-    if (group === DemandGroup.PLANNED) return fit.planned
-    if (group !== DemandGroup.USED) return fit.tiers[tier ?? Tier.T0]
-    return equippedFit == null ? fit.usedMin : Math.min(fit.usedMax, Math.max(fit.usedMin, equippedFit - EQUIPPED_BAR_MARGIN))
-  }
-  return Math.min(100, base() + strictness)
+  if (group === DemandGroup.PLANNED) return applyStrictness(fit.planned, strictness)
+  if (group === DemandGroup.UNOWNED) return applyStrictness(fit.tiers[tier ?? Tier.T0], strictness)
+  // There is no reason to keep something worse than what a character nobody uses already wears
+  if (group === DemandGroup.OWNED) return Math.max(applyStrictness(fit.tiers[tier ?? Tier.T0] - fit.ownedLeniency, strictness), equippedFit ?? 0)
+  const wanted = equippedFit == null ? fit.usedMin : Math.min(fit.usedMax, Math.max(fit.usedMin, equippedFit - EQUIPPED_BAR_MARGIN))
+  return applyStrictness(wanted, strictness)
+}
+
+/** Moves a bar by a share of the distance to 100. A flat step would push the high bars of low tiers out of reach. */
+export function applyStrictness(bar: number, strictness: Strictness): number {
+  return bar + strictness * STRICTNESS_STEP * (100 - bar)
 }
 
 /** Rolls this good are kept whatever the set, unless the character is in the lowest tier. */
@@ -107,7 +113,8 @@ export function getExceptionalTargets(ids: CharacterId[], getMeta: (id: Characte
 }
 
 // floorFit is the fit the relic ends with even if every remaining roll is the worst one
-type EvaluatedFit = RelicFit & { outlook: RollOutlook, floorFit: number }
+// spare means the character has enough better relics for the same set, slot and main stat
+type EvaluatedFit = RelicFit & { outlook: RollOutlook, floorFit: number, spare: boolean }
 
 function floorOutcome(outlook: RollOutlook): number {
   return outlook.toPct(Math.min(...outlook.branches.map((branch) => {
@@ -132,15 +139,14 @@ export function evaluateSalvage(input: SalvageInput): SalvageResult[] {
   })
 
   const loose = relics.filter((relic) => !relic.equippedBy)
-  const fitsByRelic = new Map<RelicId, EvaluatedFit[]>()
 
-  const results = loose.map((relic): SalvageResult => {
-    const fits = demands.map((demand, i): EvaluatedFit => {
+  const evaluated = loose.map((relic) => {
+    return demands.map((demand, i): EvaluatedFit => {
       const outlook = computeRollOutlook(relic, demand.meta, ideals.get(relic, demand.meta))
       const setFactor = getSetFactor(relic, demand.sets)
       const equippedFit = equippedFits[i][relic.part]
       const bar = computeBar(demand, equippedFit, options)
-      const target = Math.max(bar, equippedFit ?? 0, MIN_LEVEL_TARGET + options.strictness)
+      const target = Math.max(bar, equippedFit ?? 0, applyStrictness(MIN_LEVEL_TARGET, options.strictness))
       const known = outlook.branches.length === 1 ? outlook.branches[0].base : undefined
       return {
         characterId: demand.characterId,
@@ -154,14 +160,14 @@ export function evaluateSalvage(input: SalvageInput): SalvageResult[] {
         keepChance: chanceToReach(outlook, bar / setFactor),
         upgradeChance: chanceToReach(outlook, target / setFactor),
         outlook,
+        spare: false,
       }
     })
-    fitsByRelic.set(relic.id, fits)
-    return judge(relic, fits, options)
   })
+  markSpares(loose, evaluated, options.fit)
+  const results = loose.map((relic, i) => judge(relic, evaluated[i], options))
 
   const byId = new Map(results.map((result) => [result.relicId, result]))
-  if (options.suggestDuplicates) markDuplicates(loose, fitsByRelic, byId)
   if (options.protectLastUsable) protectLastUsable(relics, demands, byId, ideals)
 
   loose.forEach((relic, i) => {
@@ -182,7 +188,7 @@ function currentPotential(relic: Relic, meta: ScorerMetadata, ideals: IdealScore
 }
 
 function judge(relic: Relic, fits: EvaluatedFit[], options: SalvageOptions): SalvageResult {
-  const strip = ({ outlook, floorFit, ...fit }: EvaluatedFit): RelicFit => fit
+  const strip = ({ outlook, floorFit, spare, ...fit }: EvaluatedFit): RelicFit => fit
   const ranked = fits.slice().sort((a, b) => (b.averageFit - b.bar) - (a.averageFit - a.bar))
   const result = (verdict: SalvageVerdict, fit?: EvaluatedFit, reason = SalvageReason.FIT): SalvageResult => ({
     relicId: relic.id,
@@ -204,19 +210,28 @@ function judge(relic: Relic, fits: EvaluatedFit[], options: SalvageOptions): Sal
 
   // Characters the player doesn't play can save a relic, but are no reason to spend materials on it
   const own = ranked.filter((fit) => isActiveGroup(fit.group))
-  if (own.length) {
+  if (own.length && !isFinished(relic)) {
     const upgrade = best(own, 'upgradeChance')
-    if (!isFinished(relic) && upgrade.upgradeChance >= options.minChance) return levelResult(upgrade)
-    const keep = best(own, 'keepChance')
+    if (upgrade.upgradeChance >= options.minChance) return levelResult(upgrade)
+  }
+
+  const needed = ranked.filter((fit) => !fit.spare)
+  for (const fits of [needed.filter((fit) => isActiveGroup(fit.group)), needed]) {
+    if (!fits.length) continue
+    const keep = best(fits, 'keepChance')
     if (keep.keepChance >= KEEP_CHANCE) return result(SalvageVerdict.KEEP, keep)
   }
 
-  const keep = best(ranked, 'keepChance')
-  if (keep.keepChance >= KEEP_CHANCE) return result(SalvageVerdict.KEEP, keep)
-  if (keep.keepChance >= options.minChance) return result(SalvageVerdict.REVIEW, keep)
-  const closest = own[0] ?? ranked[0]
-  if (isFinished(relic) && closest.averageFit >= closest.bar - REVIEW_MARGIN) return result(SalvageVerdict.REVIEW, closest)
-  return result(SalvageVerdict.SALVAGE, closest)
+  // Good enough for someone, but they have better ones
+  const spare = ranked.find((fit) => fit.spare && fit.keepChance >= KEEP_CHANCE)
+  if (needed.length) {
+    const maybe = best(needed, 'keepChance')
+    if (maybe.keepChance >= options.minChance) return result(SalvageVerdict.REVIEW, maybe)
+    const closest = needed.find((fit) => isActiveGroup(fit.group)) ?? needed[0]
+    if (!spare && isFinished(relic) && closest.averageFit >= closest.bar - REVIEW_MARGIN) return result(SalvageVerdict.REVIEW, closest)
+  }
+  if (spare) return { ...result(SalvageVerdict.SALVAGE, spare, SalvageReason.SPARE), spares: spareLimit(spare.group, options.fit) }
+  return result(SalvageVerdict.SALVAGE, own[0] ?? ranked[0])
 }
 
 function protect(result: SalvageResult, reason: SalvageReason) {
@@ -232,32 +247,36 @@ function isExceptional(relic: Relic, targets: ExceptionalTarget[], ideals: Ideal
   return targets.some(({ meta, minPct }) => computeFutureScores(relic, meta, ideals.get(relic, meta), false).average >= minPct)
 }
 
-/** A relic is a duplicate if enough others like it are sure to be at least as good for everyone it matters to. */
-function markDuplicates(relics: Relic[], fitsByRelic: Map<RelicId, EvaluatedFit[]>, results: Map<RelicId, SalvageResult>) {
-  const groups = new Map<string, Relic[]>()
-  for (const relic of relics) {
-    if (relic.grade < MIN_GRADE) continue
+function spareLimit(group: DemandGroup, { spares }: FitTargets): number {
+  if (group === DemandGroup.USED) return spares.used
+  return group === DemandGroup.PLANNED ? spares.planned : spares.others
+}
+
+/**
+ * Marks relics that a character has enough better ones than. Only relics that are good enough themselves count as better.
+ * For characters the player plays they have to be better even with the worst rolls. For others the average is enough.
+ */
+function markSpares(relics: Relic[], evaluated: EvaluatedFit[][], targets: FitTargets) {
+  const groups = new Map<string, number[]>()
+  relics.forEach((relic, i) => {
+    if (relic.grade < MIN_GRADE) return
     const key = `${relic.set}|${relic.part}|${relic.main.stat}`
-    groups.set(key, [...(groups.get(key) ?? []), relic])
-  }
+    groups.set(key, [...(groups.get(key) ?? []), i])
+  })
 
   for (const group of groups.values()) {
-    // Worst first, and only count relics that are still there, so a tie never marks the whole group
-    const total = (relic: Relic) => fitsByRelic.get(relic.id)!.reduce((sum, fit) => sum + fit.averageFit, 0)
-    const remaining = group.slice().sort((a, b) => total(a) - total(b))
-    for (const relic of remaining.slice()) {
-      const fits = fitsByRelic.get(relic.id)!
-      const matters = fits.map((fit) => isActiveGroup(fit.group) || fit.averageFit >= fit.bar)
-      const better = remaining.filter((other) =>
-        other !== relic && fitsByRelic.get(other.id)!.every((fit, i) => !matters[i] || fit.floorFit >= fits[i].averageFit)
-      )
-      const result = results.get(relic.id)!
-      if (result.verdict === SalvageVerdict.LEVEL || !fits.length || better.length < DUPLICATE_COUNT) continue
-      remaining.splice(remaining.indexOf(relic), 1)
-      result.verdict = SalvageVerdict.SALVAGE
-      result.reason = SalvageReason.DUPLICATE
-      result.stopPoints = []
-    }
+    evaluated[group[0]].forEach(({ group: demandGroup }, demand) => {
+      const sureFit = (i: number) => isActiveGroup(demandGroup) ? evaluated[i][demand].floorFit : evaluated[i][demand].averageFit
+      const good = group.filter((i) => evaluated[i][demand].keepChance >= KEEP_CHANCE)
+      const isBetter = (other: number, i: number) => {
+        if (other === i || sureFit(other) < evaluated[i][demand].averageFit) return false
+        // Of two equal relics, the first one stays
+        return sureFit(i) < evaluated[other][demand].averageFit || other < i
+      }
+      for (const i of group) {
+        evaluated[i][demand].spare = good.filter((other) => isBetter(other, i)).length >= spareLimit(demandGroup, targets)
+      }
+    })
   }
 }
 

@@ -32,6 +32,7 @@ import { useSelectModal } from 'lib/ui/selectors/useSelectModal'
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-react'
 import {
   type CSSProperties,
+  type ReactNode,
   useMemo,
 } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -52,6 +53,7 @@ export function CharacterSelect({
   clearable = true,
   withSimulation = false,
   optionFilter,
+  renderTrigger,
 }: {
   value: CharacterId | null,
   onChange: (id: CharacterId | null) => void,
@@ -63,6 +65,8 @@ export function CharacterSelect({
   clearable?: boolean,
   withSimulation?: boolean,
   optionFilter?: (option: CharacterOptions[CharacterId]) => boolean,
+  // Replaces the text field
+  renderTrigger?: (open: () => void) => ReactNode,
 }) {
   const { t } = useTranslation('modals', { keyPrefix: 'CharacterSelect' })
   const characterOptions = useMemo(() => {
@@ -107,28 +111,30 @@ export function CharacterSelect({
 
   return (
     <>
-      <TextInput
-        readOnly
-        label={label}
-        style={selectStyle}
-        value={selectedLabel}
-        placeholder={t(($) => $.SingleSelect.Placeholder)}
-        onClick={open}
-        leftSection={showIcon && value ? <img src={Assets.getCharacterAvatarById(value)} className={iconClasses.icon20} /> : null}
-        rightSectionPointerEvents={clearable && value ? 'all' : 'none'}
-        rightSection={clearable && value
-          ? (
-            <CloseButton
-              size='xs'
-              onClick={(e) => {
-                e.stopPropagation()
-                onChange(null)
-              }}
-            />
-          )
-          : null}
-        styles={{ input: { cursor: 'pointer', textOverflow: 'ellipsis', paddingRight: clearable && value ? 28 : undefined, fontSize: 13 } }}
-      />
+      {renderTrigger ? renderTrigger(open) : (
+        <TextInput
+          readOnly
+          label={label}
+          style={selectStyle}
+          value={selectedLabel}
+          placeholder={t(($) => $.SingleSelect.Placeholder)}
+          onClick={open}
+          leftSection={showIcon && value ? <img src={Assets.getCharacterAvatarById(value)} className={iconClasses.icon20} /> : null}
+          rightSectionPointerEvents={clearable && value ? 'all' : 'none'}
+          rightSection={clearable && value
+            ? (
+              <CloseButton
+                size='xs'
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onChange(null)
+                }}
+              />
+            )
+            : null}
+          styles={{ input: { cursor: 'pointer', textOverflow: 'ellipsis', paddingRight: clearable && value ? 28 : undefined, fontSize: 13 } }}
+        />
+      )}
 
       <Modal
         opened={isOpen}

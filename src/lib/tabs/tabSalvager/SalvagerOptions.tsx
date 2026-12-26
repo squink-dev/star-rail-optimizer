@@ -1,11 +1,19 @@
 import {
+  SegmentedControl,
   Slider,
   Switch,
 } from '@mantine/core'
 import { BUILD_TOLERANCE } from 'lib/relics/salvage/buildCheck'
-import { TIERS_UPDATED } from 'lib/relics/salvage/characterTiers'
+import {
+  Tier,
+  TIERS_UPDATED,
+} from 'lib/relics/salvage/characterTiers'
+import { applyStrictness } from 'lib/relics/salvage/evaluateSalvage'
 import { getUnownedCharacters } from 'lib/relics/salvage/salvageDemands'
-import type { SalvageOptions } from 'lib/relics/salvage/salvageTypes'
+import type {
+  SalvageOptions,
+  Strictness,
+} from 'lib/relics/salvage/salvageTypes'
 import { useCharacterStore } from 'lib/stores/character/characterStore'
 import { useRelicStore } from 'lib/stores/relic/relicStore'
 import { FitTargetsButton } from 'lib/tabs/tabSalvager/FitTargetsButton'
@@ -43,6 +51,8 @@ export function SalvagerOptions({ buildCheck, uncheckedCharacters }: { buildChec
     }
   }, [relics])
 
+  const need = (bar: number) => Math.round(applyStrictness(bar, options.strictness))
+
   function buildCheckHint(): string {
     if (buildCheck === BuildCheckStatus.RUNNING) return t(($) => $.CheckBuildsRunning)
     if (buildCheck === BuildCheckStatus.FAILED) return t(($) => $.CheckBuildsFailed)
@@ -52,16 +62,31 @@ export function SalvagerOptions({ buildCheck, uncheckedCharacters }: { buildChec
 
   return (
     <div className={`${classes.panel} ${classes.options}`}>
-      <OptionSlider
-        label={t(($) => $.Strictness) /* Strictness */}
-        hint={t(($) => $.StrictnessHint)}
-        value={options.strictness}
-        min={-20}
-        max={20}
-        step={5}
-        format={(value) => value > 0 ? `+${value}` : `${value}`}
-        onCommit={(strictness) => SalvagerController.setOptions({ strictness })}
-      />
+      <div>
+        <HeaderText>{t(($) => $.Amount) /* How much to keep */}</HeaderText>
+        <SegmentedControl
+          fullWidth
+          size='xs'
+          my={6}
+          aria-label={t(($) => $.Amount)}
+          value={String(options.strictness)}
+          data={[
+            { value: '-1', label: t(($) => $.KeepMore) /* Keep more */ },
+            { value: '0', label: t(($) => $.Balanced) /* Balanced */ },
+            { value: '1', label: t(($) => $.SalvageMore) /* Salvage more */ },
+          ]}
+          onChange={(value) => SalvagerController.setOptions({ strictness: Number(value) as Strictness })}
+        />
+        <div className={classes.hint}>
+          {t(($) => $.AmountHint, {
+            min: need(options.fit.usedMin),
+            max: need(options.fit.usedMax),
+            planned: need(options.fit.planned),
+            top: need(options.fit.tiers[Tier.T0]),
+            low: need(options.fit.tiers[Tier.T4]),
+          })}
+        </div>
+      </div>
       <OptionSlider
         label={t(($) => $.MinChance) /* Minimum chance to level */}
         hint={t(($) => $.MinChanceHint)}
@@ -87,11 +112,6 @@ export function SalvagerOptions({ buildCheck, uncheckedCharacters }: { buildChec
         option='checkBuilds'
         label={t(($) => $.CheckBuilds) /* Keep relics your best builds need */}
         hint={buildCheckHint()}
-      />
-      <OptionSwitch
-        option='suggestDuplicates'
-        label={t(($) => $.SuggestDuplicates) /* Salvage duplicates */}
-        hint={t(($) => $.SuggestDuplicatesHint)}
       />
       <OptionSwitch
         option='considerTopTier'

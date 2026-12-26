@@ -1,4 +1,5 @@
 import { SavedSessionKeys } from 'lib/constants/constantsSession'
+import { getUsedCharacters } from 'lib/relics/salvage/salvageDemands'
 import { TEAM_SIZE } from 'lib/relics/salvage/salvagerSession'
 import {
   type RelicSalvagerSession,
@@ -8,10 +9,16 @@ import {
 import type { SetPreference } from 'lib/sets/recommendations/setPreferences'
 import { SaveState } from 'lib/state/saveState'
 import { useGlobalStore } from 'lib/stores/app/appStore'
+import { useCharacterStore } from 'lib/stores/character/characterStore'
 import type { CharacterId } from 'types/character'
 import type { RelicId } from 'types/relic'
 
-export type CharacterList = 'usedCharacters' | 'plannedCharacters' | 'ignoredCharacters'
+export enum CharacterStatus {
+  USED = 'USED',
+  PLANNED = 'PLANNED',
+  TIER = 'TIER',
+  IGNORED = 'IGNORED',
+}
 
 function getSession(): RelicSalvagerSession {
   return useGlobalStore.getState().savedSession.relicSalvager
@@ -49,8 +56,10 @@ export const SalvagerController = {
     update({ salvageGoal })
   },
 
-  addTeam() {
-    update({ teams: [...getSession().teams, emptyTeam()] })
+  addTeam(id: CharacterId) {
+    const team = emptyTeam()
+    team[0] = id
+    update({ teams: [...getSession().teams, team] })
   },
 
   removeTeam(index: number) {
@@ -66,27 +75,22 @@ export const SalvagerController = {
     })
   },
 
-  /** Adds Team Showcase teams that aren't here yet. */
-  copySavedTeams() {
-    const { teams } = getSession()
-    const known = new Set(teams.map(teamKey))
-    const added = useGlobalStore.getState().savedSession.teamShowcaseSavedTeams
-      .map((team) => emptyTeam().map((_, i) => team.characterIds[i] ?? null))
-      .filter((team) => team.some(Boolean) && !known.has(teamKey(team)))
-    if (added.length) update({ teams: [...teams.filter((team) => team.some(Boolean)), ...added] })
+  /** Moves a character to one of the lists, or to none so that their tier decides. */
+  setStatus(id: CharacterId, status: CharacterStatus) {
+    const session = getSession()
+    const used = session.usedCharacters.length ? session.usedCharacters : getUsedCharacters(session, useCharacterStore.getState().characters)
+    // Until the player changes who is in use, everyone wearing relics counts
+    const changesUsed = status === CharacterStatus.USED || used.includes(id)
+    const place = (ids: CharacterId[], list: CharacterStatus) => [...ids.filter((x) => x !== id), ...(status === list ? [id] : [])]
+    update({
+      usedCharacters: changesUsed ? place(used, CharacterStatus.USED) : session.usedCharacters,
+      plannedCharacters: place(session.plannedCharacters, CharacterStatus.PLANNED),
+      ignoredCharacters: place(session.ignoredCharacters, CharacterStatus.IGNORED),
+    })
   },
 
   planCharacters(ids: CharacterId[]) {
     update({ plannedCharacters: [...new Set([...getSession().plannedCharacters, ...ids])] })
-  },
-
-  addCharacter(list: CharacterList, id: CharacterId) {
-    const current = getSession()[list]
-    if (!current.includes(id)) update({ [list]: [...current, id] })
-  },
-
-  removeCharacter(list: CharacterList, id: CharacterId) {
-    update({ [list]: getSession()[list].filter((x) => x !== id) })
   },
 
   setSetPreference(id: CharacterId, sets: SetPreference) {
@@ -105,8 +109,4 @@ export const SalvagerController = {
 
 function emptyTeam(): SalvagerTeam {
   return Array.from({ length: TEAM_SIZE }, () => null)
-}
-
-function teamKey(team: SalvagerTeam): string {
-  return team.filter(Boolean).sort().join(',')
 }

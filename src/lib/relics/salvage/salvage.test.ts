@@ -22,6 +22,7 @@ import { prepareBuildCheck } from 'lib/relics/salvage/buildScenarios'
 import {
   getTier,
   JUDGED_TIERS,
+  type JudgedTier,
   Tier,
 } from 'lib/relics/salvage/characterTiers'
 import {
@@ -54,6 +55,7 @@ import {
   SalvageReason,
   type SalvageResult,
   SalvageVerdict,
+  type Strictness,
 } from 'lib/relics/salvage/salvageTypes'
 import { computeFutureScores } from 'lib/relics/scoring/futureScore'
 import { RelicScorer } from 'lib/relics/scoring/relicScorer'
@@ -323,7 +325,7 @@ describe('evaluateSalvage', () => {
 
   it('keeps the last usable piece until the slot is filled', () => {
     const spare = finished({ substats: [line(Stats.CR, 2), line(Stats.HP), line(Stats.DEF, 4), line(Stats.RES, 2)] })
-    const options = { ...DEFAULT_SALVAGE_OPTIONS, strictness: 20 }
+    const options = { ...DEFAULT_SALVAGE_OPTIONS, fit: { ...DEFAULT_FIT_TARGETS, usedMin: 50 } }
     expect(evaluate([spare], { options })[0]).toMatchObject({ verdict: SalvageVerdict.KEEP, reason: SalvageReason.LAST_USABLE })
     expect(evaluate([spare], { options: { ...options, protectLastUsable: false } })[0].verdict).not.toBe(SalvageVerdict.KEEP)
     expect(evaluate([spare], { options, demands: [makeDemand({ equipped: { Head: finished() } })] })[0].reason).toBe(SalvageReason.FIT)
@@ -332,7 +334,7 @@ describe('evaluateSalvage', () => {
   it('keeps an off-set piece for a team character with an empty slot, but not over a wanted one', () => {
     const substats = [line(Stats.CR, 2), line(Stats.HP), line(Stats.DEF, 4), line(Stats.RES, 2)]
     const offSet = finished({ set: UNWANTED, substats })
-    const options = { ...DEFAULT_SALVAGE_OPTIONS, strictness: 20 }
+    const options = { ...DEFAULT_SALVAGE_OPTIONS, fit: { ...DEFAULT_FIT_TARGETS, usedMin: 50 } }
     const reasons = (relics: Relic[], demand: Partial<SalvageDemand> = {}) =>
       evaluate(relics, { options, demands: [makeDemand(demand)] }).map((result) => result.reason)
 
@@ -352,35 +354,53 @@ describe('evaluateSalvage', () => {
     expect(evaluate([strong()], { demands: [other, makeDemand()] })[0].verdict).toBe(SalvageVerdict.LEVEL)
   })
 
-  it('suggests duplicates but always leaves the best three', () => {
-    const relics = Array.from({ length: 5 }, () => finished())
-    const options = { ...DEFAULT_SALVAGE_OPTIONS, protectLastUsable: false, suggestDuplicates: true }
-    const duplicates = evaluate(relics, { options }).filter((result) => result.reason === SalvageReason.DUPLICATE)
-    expect(duplicates).toHaveLength(2)
-    expect(evaluate(relics).every((result) => result.reason === SalvageReason.FIT)).toBe(true)
+  const spareOptions = { ...DEFAULT_SALVAGE_OPTIONS, protectLastUsable: false }
+  const isSpare = (result: SalvageResult) => result.reason === SalvageReason.SPARE
+
+  it('keeps three spares for a character in use, and one for everyone else', () => {
+    const relics = Array.from({ length: 20 }, () => finished())
+    const kept = (demands: SalvageDemand[]) => evaluate(relics, { demands }).filter((result) => result.verdict === SalvageVerdict.KEEP).length
+    const owned = makeDemand({ group: DemandGroup.OWNED, tier: Tier.T0 })
+    expect(kept([makeDemand()])).toBe(3)
+    expect(kept([makeDemand({ group: DemandGroup.PLANNED })])).toBe(2)
+    expect(kept([owned])).toBe(1)
+    expect(kept([owned, makeDemand()])).toBe(3)
+    expect(evaluate(relics, { demands: [owned] })[19]).toMatchObject({ verdict: SalvageVerdict.SALVAGE, reason: SalvageReason.SPARE, spares: 1 })
   })
 
-  it('does not call a finished relic a duplicate of unlevelled ones with only a better average', () => {
+  it('counts spares per main stat and keeps the best ones', () => {
+    const better = finished({ substats: [line(Stats.CR, 4), line(Stats.CD, 4), line(Stats.ATK_P), line(Stats.SPD)] })
+    const body = (stat: typeof Stats.CR | typeof Stats.CD) => finished({ part: Parts.Body, main: { stat, value: 32 } })
+    const demands = [makeDemand({ group: DemandGroup.UNOWNED, tier: Tier.T0, sets: { ...SETS } })]
+    const fit = { ...DEFAULT_FIT_TARGETS, tiers: { ...DEFAULT_FIT_TARGETS.tiers, [Tier.T0]: 40 } }
+    const results = evaluate([finished(), better, body(Stats.CR), body(Stats.CD)], { demands, options: { ...spareOptions, fit } })
+    expect(results.map(isSpare)).toEqual([true, false, false, false])
+  })
+
+  it('does not keep a relic an unused character already wears better than', () => {
+    const owned = (equipped: SalvageDemand['equipped']) => [makeDemand({ group: DemandGroup.OWNED, tier: Tier.T0, equipped })]
+    const best = finished({ substats: [line(Stats.CR, 4), line(Stats.CD, 4), line(Stats.ATK_P), line(Stats.SPD)] })
+    expect(evaluate([finished()], { demands: owned({}) })[0].verdict).toBe(SalvageVerdict.KEEP)
+    expect(evaluate([finished()], { demands: owned({ Head: best }) })[0].verdict).not.toBe(SalvageVerdict.KEEP)
+  })
+
+  it('does not count unlevelled relics with only a better average as better for a character in use', () => {
     const done = finished({ substats: [line(Stats.CR, 2), line(Stats.CD, 2), line(Stats.ATK_P), line(Stats.SPD)] })
-    const unlevelled = Array.from({ length: 3 }, () => strong())
-    const options = { ...DEFAULT_SALVAGE_OPTIONS, protectLastUsable: false, suggestDuplicates: true }
-    const [result, ...others] = evaluate([done, ...unlevelled], { options })
+    const [result, ...others] = evaluate([done, ...Array.from({ length: 3 }, () => strong())], { options: spareOptions })
     expect(others[0].fits[0].averageFit).toBeGreaterThan(result.fits[0].averageFit)
-    expect(result.reason).not.toBe(SalvageReason.DUPLICATE)
+    expect(isSpare(result)).toBe(false)
   })
 
-  it('never turns a level verdict into a duplicate', () => {
+  it('never turns a level verdict into a spare', () => {
     const relics = [strong(), finished({ substats: [line(Stats.CR, 6), line(Stats.CD, 4), line(Stats.ATK_P), line(Stats.SPD)] })]
     relics.push({ ...relics[1], id: 'copy-1' as Relic['id'] }, { ...relics[1], id: 'copy-2' as Relic['id'] })
-    const options = { ...DEFAULT_SALVAGE_OPTIONS, protectLastUsable: false, suggestDuplicates: true, minChance: 0.01 }
-    expect(evaluate(relics, { options })[0].verdict).toBe(SalvageVerdict.LEVEL)
+    expect(evaluate(relics, { options: { ...spareOptions, minChance: 0.01 } })[0].verdict).toBe(SalvageVerdict.LEVEL)
   })
 
-  it('never gets more lenient as strictness rises', () => {
+  it('never keeps more when asked to salvage more', () => {
     const relics = [strong(), weak(), finished(), strong({ set: UNWANTED }), makeRelic({ enhance: 6 })]
-    const salvaged = [-20, -10, 0, 10, 20].map((strictness) =>
-      evaluate(relics, { options: { ...DEFAULT_SALVAGE_OPTIONS, protectLastUsable: false, strictness } })
-        .filter((result) => result.verdict === SalvageVerdict.SALVAGE).length
+    const salvaged = ([-1, 0, 1] as const).map((strictness) =>
+      evaluate(relics, { options: { ...spareOptions, strictness } }).filter((result) => result.verdict === SalvageVerdict.SALVAGE).length
     )
     expect(salvaged).toEqual(salvaged.slice().sort((a, b) => a - b))
   })
@@ -395,15 +415,24 @@ describe('evaluateSalvage', () => {
   })
 
   it('asks for more the lower the tier, and follows custom percentages', () => {
-    const bars = JUDGED_TIERS.map((tier) => computeBar({ group: DemandGroup.OWNED, tier }, 99, DEFAULT_SALVAGE_OPTIONS))
-    expect(bars).toEqual([65, 70, 75, 80, 85, 90, 95])
+    const bars = (group: DemandGroup) => JUDGED_TIERS.map((tier) => computeBar({ group, tier }, 50, DEFAULT_SALVAGE_OPTIONS))
+    expect(bars(DemandGroup.UNOWNED)).toEqual([65, 70, 75, 80, 85, 90, 95])
+    expect(bars(DemandGroup.OWNED)).toEqual([60, 65, 70, 75, 80, 85, 90])
 
     const fit = { ...DEFAULT_FIT_TARGETS, usedMin: 40, planned: 45, tiers: { ...DEFAULT_FIT_TARGETS.tiers, [Tier.T1]: 60 } }
-    const options = { ...DEFAULT_SALVAGE_OPTIONS, fit, strictness: 5 }
-    expect(computeBar({ group: DemandGroup.USED }, undefined, options)).toBe(45)
-    expect(computeBar({ group: DemandGroup.PLANNED }, undefined, options)).toBe(50)
-    expect(computeBar({ group: DemandGroup.UNOWNED, tier: Tier.T1 }, undefined, options)).toBe(65)
-    expect(computeBar({ group: DemandGroup.OWNED, tier: Tier.T4 }, undefined, { ...options, strictness: 20 })).toBe(100)
+    const options = { ...DEFAULT_SALVAGE_OPTIONS, fit }
+    expect(computeBar({ group: DemandGroup.USED }, undefined, options)).toBe(40)
+    expect(computeBar({ group: DemandGroup.PLANNED }, undefined, options)).toBe(45)
+    expect(computeBar({ group: DemandGroup.UNOWNED, tier: Tier.T1 }, undefined, options)).toBe(60)
+  })
+
+  it('moves low bars more than high ones, and never to 100', () => {
+    const bars = (strictness: Strictness) =>
+      [Tier.T0, Tier.T2, Tier.T4].map((tier) =>
+        Math.round(computeBar({ group: DemandGroup.UNOWNED, tier: tier as JudgedTier }, undefined, { ...DEFAULT_SALVAGE_OPTIONS, strictness }))
+      )
+    expect(bars(-1)).toEqual([58, 82, 94])
+    expect(bars(1)).toEqual([72, 88, 96])
   })
 })
 
