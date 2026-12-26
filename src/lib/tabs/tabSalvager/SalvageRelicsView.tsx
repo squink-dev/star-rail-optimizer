@@ -16,6 +16,7 @@ import type {
   Parts,
 } from 'lib/constants/constants'
 import {
+  DemandGroup,
   type RelicFit,
   SalvageReason,
   type SalvageResult,
@@ -96,7 +97,8 @@ function neededFit(fit: RelicFit, verdict: SalvageVerdict): number {
 
 function describeReason(result: SalvageResult, t: TFunction<'salvagerTab', 'Reason'>, characterName: (id: CharacterId) => string): string {
   const fit = getMainFit(result)
-  const character = fit ? characterName(fit.characterId) : ''
+  const name = fit ? characterName(fit.characterId) : ''
+  const character = fit?.group === DemandGroup.TOP_TIER ? t(($) => $.NotOwned, { character: name }) : name
 
   if (result.reason === SalvageReason.LAST_USABLE) {
     return t(($) => $.LAST_USABLE, { character: result.characterId ? characterName(result.characterId) : character })
@@ -305,6 +307,7 @@ function FitsTable({ fits, verdict }: { fits: RelicFit[], verdict: SalvageVerdic
   const { t } = useTranslation('salvagerTab', { keyPrefix: 'Detail' })
   const { characterName } = useSalvagerNames()
 
+  const ownedNote = (fit: RelicFit) => fit.group === DemandGroup.TOP_TIER ? ` (${t(($) => $.NotOwned)})` : ''
   const setNote = (fit: RelicFit) => {
     if (fit.setFactor === OFF_SET_FACTOR) return ` (${t(($) => $.OffSet)})`
     if (fit.setFactor === TWO_PIECE_SET_FACTOR) return ` (${t(($) => $.TwoPiece)})`
@@ -330,7 +333,7 @@ function FitsTable({ fits, verdict }: { fits: RelicFit[], verdict: SalvageVerdic
               <Table.Td>
                 <div className={classes.row}>
                   <img src={Assets.getCharacterAvatarById(fit.characterId)} alt='' className={classes.avatar} />
-                  <span>{characterName(fit.characterId)}{setNote(fit)}</span>
+                  <span>{characterName(fit.characterId)}{ownedNote(fit)}{setNote(fit)}</span>
                 </div>
               </Table.Td>
               <Table.Td ta='right'>{percent(fit.currentFit)}%</Table.Td>

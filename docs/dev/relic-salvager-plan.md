@@ -64,7 +64,7 @@ Each character sets a bar, and a relic is kept if it clears any one of them.
 | Owned, not on a team                          | 50                                                                                                                                       |
 | Planned pull (Warp planner or picked by hand) | 50                                                                                                                                       |
 | Not owned, top tier                           | 65                                                                                                                                       |
-| Not owned, next tier                          | 75                                                                                                                                       |
+| Not owned, next tier (not built)              | 75                                                                                                                                       |
 | Not owned, lower tiers                        | Not considered                                                                                                                           |
 
 The first match wins:
@@ -90,7 +90,7 @@ A stop point is the lowest score where the remaining rolls still have the minimu
 
 ### 4. Safety nets
 
-- **Last usable piece** (toggle, on by default): for each character on a team or planned, and each slot they haven't filled with a wanted set and main stat, keep their best relic that has both, even below the bar. It needs a fit of at least 20 (start value).
+- **Last usable piece** (toggle, on by default): for each character on a team or planned, and each slot they haven't filled with a wanted set and main stat, keep their best relic that has both, even below the bar. It needs a fit of at least 20 (start value). If a team character wears nothing in the slot, any set counts, at half that fit.
 - **Exceptional rolls:** keep anything with `averagePct` of 80 or more for any character, whatever its set. This covers future characters.
 - **Duplicates** (toggle, off by default): suggest a relic if at least 3 others with the same set, slot and main stat beat it for every character that wants it.
 
@@ -117,8 +117,9 @@ Teams are made in the tab. Teams saved in the Team Showcase tab can be copied in
 
 ## Tier list
 
-- Store tiers in a small checked-in file: character id, tier, source, game version, date.
-- Show the version and date in the tab, and let the player override any character.
+- `topTierCharacters.ts` lists the characters that are T0 in at least one endgame mode, with the date it was read. Update both by hand.
+- A toggle (off by default) judges relics for the ones the player doesn't own. They need a fit of 65. They can turn Salvage into Keep or Review, but never cause Level up.
+- Ignored and planned characters are left out, so the player can override any of them.
 - Do not fetch Prydwen from the app. The set lists were read by hand in a browser. The site returned HTTP 403 to an automated request, its robots.txt disallows `/api/`, and its reuse terms are unconfirmed.
 - Tiers only affect characters the player doesn't own. Phase 1 works without them.
 
@@ -144,7 +145,7 @@ The app can't change the game's inventory, so the output is a checklist. Locator
 
 **Phase 2**
 
-- Tier file for characters the player doesn't own
+- Tier file for characters the player doesn't own (done)
 - Salvage goal and oldest-first checklist
 
 **Phase 3**

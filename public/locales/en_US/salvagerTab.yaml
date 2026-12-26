@@ -17,9 +17,12 @@ Options:
   ProtectLockedHint: "{{lockedCount}} of {{looseCount}} loose relics are locked in game."
   NoLockData: Your import has no lock data. Import a new scan to use this.
   ProtectLastUsable: Keep the last usable piece
-  ProtectLastUsableHint: For characters on a team or planned, keeps their best piece for a slot they have not filled with a wanted set and main stat.
+  ProtectLastUsableHint: For characters on a team or planned, keeps their best piece for a slot they have not filled with a wanted set and main stat. If a team character has nothing in that slot, any set counts.
   SuggestDuplicates: Salvage duplicates
   SuggestDuplicatesHint: Suggests a relic if at least 3 others with the same set, slot and main stat are as good for everyone.
+  ConsiderTopTier: Keep relics for top-tier characters
+  ConsiderTopTierHint_one: Also judges relics for {{count}} character you don't have who is T0 on Prydwen ({{date}}). A relic needs {{bar}}% fit for them.
+  ConsiderTopTierHint_other: Also judges relics for {{count}} characters you don't have who are T0 on Prydwen ({{date}}). A relic needs {{bar}}% fit for them.
 Empty:
   NoRelics: Import your relics to see what to keep, level and salvage.
   NoCharacters: Add characters or a team so relics can be judged for someone.
@@ -49,6 +52,7 @@ Reason:
   DUPLICATE: 3 or more others are as good
   LOW_RARITY: 3★ or lower
   NoCharacters: No characters to judge it for
+  NotOwned: "{{character}} (not owned)"
 Detail:
   SelectRelic: Select a relic to see who it fits and when to stop leveling.
   Keep: Always keep
@@ -66,6 +70,7 @@ Detail:
   Average: At max
   Bar: Needs
   Chance: Chance
+  NotOwned: not owned
   OffSet: off-set
   TwoPiece: 2-piece
 Farming:

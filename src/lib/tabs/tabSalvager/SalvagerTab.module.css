@@ -16,8 +16,8 @@
 
 .options {
   display: grid;
-  grid-template-columns: 220px 220px 1fr 1fr 1fr;
-  gap: 24px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px 32px;
   align-items: start;
 }
 

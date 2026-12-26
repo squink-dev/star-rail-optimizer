@@ -2,7 +2,13 @@ import {
   Slider,
   Switch,
 } from '@mantine/core'
+import { getUnownedTopTier } from 'lib/relics/salvage/salvageDemands'
 import type { SalvageOptions } from 'lib/relics/salvage/salvageTypes'
+import {
+  TOP_TIER_BAR,
+  TOP_TIER_UPDATED,
+} from 'lib/relics/salvage/topTierCharacters'
+import { useCharacterStore } from 'lib/stores/character/characterStore'
 import { useRelicStore } from 'lib/stores/relic/relicStore'
 import {
   SalvagerController,
@@ -19,8 +25,11 @@ import { useTranslation } from 'react-i18next'
 
 export function SalvagerOptions() {
   const { t } = useTranslation('salvagerTab', { keyPrefix: 'Options' })
-  const { options } = useSalvagerSession()
+  const session = useSalvagerSession()
+  const { options } = session
   const relics = useRelicStore((s) => s.relics)
+  const characters = useCharacterStore((s) => s.characters)
+  const topTierCount = useMemo(() => getUnownedTopTier(session, characters).length, [session, characters])
 
   const locks = useMemo(() => {
     const loose = relics.filter((relic) => !relic.equippedBy)
@@ -68,6 +77,11 @@ export function SalvagerOptions() {
         option='suggestDuplicates'
         label={t(($) => $.SuggestDuplicates) /* Salvage duplicates */}
         hint={t(($) => $.SuggestDuplicatesHint)}
+      />
+      <OptionSwitch
+        option='considerTopTier'
+        label={t(($) => $.ConsiderTopTier) /* Keep relics for top-tier characters */}
+        hint={t(($) => $.ConsiderTopTierHint, { count: topTierCount, bar: TOP_TIER_BAR + options.strictness, date: TOP_TIER_UPDATED })}
       />
     </div>
   )

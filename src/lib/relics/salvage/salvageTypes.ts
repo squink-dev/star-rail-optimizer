@@ -14,6 +14,8 @@ export enum DemandGroup {
   USED = 'USED',
   PLANNED = 'PLANNED',
   OWNED = 'OWNED',
+  // Strong characters the player doesn't have
+  TOP_TIER = 'TOP_TIER',
 }
 
 /** One character that relics are judged for. */
@@ -33,6 +35,8 @@ export type SalvageOptions = {
   protectLocked: boolean,
   protectLastUsable: boolean,
   suggestDuplicates: boolean,
+  // Also keep relics that would be great for top-tier characters the player doesn't own
+  considerTopTier: boolean,
 }
 
 export const DEFAULT_SALVAGE_OPTIONS: SalvageOptions = {
@@ -41,6 +45,7 @@ export const DEFAULT_SALVAGE_OPTIONS: SalvageOptions = {
   protectLocked: false,
   protectLastUsable: true,
   suggestDuplicates: false,
+  considerTopTier: false,
 }
 
 export enum SalvageVerdict {

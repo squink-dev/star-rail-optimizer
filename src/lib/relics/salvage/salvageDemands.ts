@@ -4,8 +4,12 @@ import {
   type RelicSalvagerSession,
   type SalvageDemand,
 } from 'lib/relics/salvage/salvageTypes'
+import { TOP_TIER_CHARACTERS } from 'lib/relics/salvage/topTierCharacters'
 import type { ScorerMetadata } from 'lib/relics/scoring/types'
-import { resolveSetPreference } from 'lib/sets/recommendations/setPreferences'
+import {
+  getPrydwenBuild,
+  resolveSetPreference,
+} from 'lib/sets/recommendations/setPreferences'
 import type {
   Character,
   CharacterId,
@@ -16,7 +20,7 @@ import type {
   RelicId,
 } from 'types/relic'
 
-type DemandSession = Pick<RelicSalvagerSession, 'teams' | 'plannedCharacters' | 'ignoredCharacters' | 'setPreferences'>
+type DemandSession = Pick<RelicSalvagerSession, 'teams' | 'plannedCharacters' | 'ignoredCharacters' | 'setPreferences' | 'options'>
 
 /** Sorts characters into groups. Without any team, characters wearing relics count as used. */
 export function groupCharacters(session: DemandSession, characters: Character[]): Map<CharacterId, DemandGroup> {
@@ -33,7 +37,21 @@ export function groupCharacters(session: DemandSession, characters: Character[])
   characters.forEach(({ id }) => {
     if (!groups.has(id) && !session.ignoredCharacters.includes(id)) groups.set(id, DemandGroup.OWNED)
   })
+  if (session.options.considerTopTier) {
+    getUnownedTopTier(session, characters).forEach((id) => groups.set(id, DemandGroup.TOP_TIER))
+  }
   return groups
+}
+
+/** Buffed versions and both Trailblazers share a guide, so having one of them counts as having the character. */
+export function getUnownedTopTier(session: Pick<DemandSession, 'teams' | 'plannedCharacters' | 'ignoredCharacters'>, characters: Character[]): CharacterId[] {
+  const guideOf = (id: CharacterId) => getPrydwenBuild(id)?.slug ?? id
+  const known = new Set(
+    [...characters.map(({ id }) => id), ...session.teams.flat().filter((id) => id != null), ...session.plannedCharacters, ...session.ignoredCharacters].map(
+      guideOf,
+    ),
+  )
+  return TOP_TIER_CHARACTERS.filter((id) => !known.has(guideOf(id)))
 }
 
 export function buildSalvageDemands(

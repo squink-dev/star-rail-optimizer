@@ -18,6 +18,7 @@ import {
   type SalvageResult,
   SalvageVerdict,
 } from 'lib/relics/salvage/salvageTypes'
+import { TOP_TIER_BAR } from 'lib/relics/salvage/topTierCharacters'
 import { computeFutureScores } from 'lib/relics/scoring/futureScore'
 import { computeOptimalScore } from 'lib/relics/scoring/optimalScore'
 import { GRADE_CONFIG } from 'lib/relics/scoring/scoringConstants'
@@ -80,6 +81,7 @@ export function averageFit(relic: Relic, demand: SalvageDemand, ideals: IdealSco
 }
 
 export function computeBar(group: DemandGroup, equippedFit: number | undefined, strictness: number): number {
+  if (group === DemandGroup.TOP_TIER) return TOP_TIER_BAR + strictness
   if (group !== DemandGroup.USED) return UNUSED_BAR + strictness
   const bar = equippedFit == null ? MIN_USED_BAR : equippedFit - EQUIPPED_BAR_MARGIN
   return Math.min(MAX_USED_BAR, Math.max(MIN_USED_BAR, bar)) + strictness
@@ -179,18 +181,23 @@ function judge(relic: Relic, fits: EvaluatedFit[], options: SalvageOptions): Sal
   if (!ranked.length) return result(SalvageVerdict.REVIEW)
   if (relic.grade < MIN_GRADE) return result(SalvageVerdict.SALVAGE, ranked[0], SalvageReason.LOW_RARITY)
 
-  const best = (key: 'keepChance' | 'upgradeChance') => ranked.reduce((a, b) => b[key] > a[key] ? b : a)
+  const best = (list: EvaluatedFit[], key: 'keepChance' | 'upgradeChance') => list.reduce((a, b) => b[key] > a[key] ? b : a)
 
-  if (!isFinished(relic)) {
-    const upgrade = best('upgradeChance')
-    if (upgrade.upgradeChance >= options.minChance) return levelResult(upgrade)
+  // A character the player doesn't have can save a relic, but is no reason to spend materials on it
+  const own = ranked.filter((fit) => fit.group !== DemandGroup.TOP_TIER)
+  if (own.length) {
+    const upgrade = best(own, 'upgradeChance')
+    if (!isFinished(relic) && upgrade.upgradeChance >= options.minChance) return levelResult(upgrade)
+    const keep = best(own, 'keepChance')
+    if (keep.keepChance >= KEEP_CHANCE) return result(SalvageVerdict.KEEP, keep)
   }
 
-  const keep = best('keepChance')
+  const keep = best(ranked, 'keepChance')
   if (keep.keepChance >= KEEP_CHANCE) return result(SalvageVerdict.KEEP, keep)
   if (keep.keepChance >= options.minChance) return result(SalvageVerdict.REVIEW, keep)
-  if (isFinished(relic) && ranked[0].averageFit >= ranked[0].bar - REVIEW_MARGIN) return result(SalvageVerdict.REVIEW, ranked[0])
-  return result(SalvageVerdict.SALVAGE, ranked[0])
+  const closest = own[0] ?? ranked[0]
+  if (isFinished(relic) && closest.averageFit >= closest.bar - REVIEW_MARGIN) return result(SalvageVerdict.REVIEW, closest)
+  return result(SalvageVerdict.SALVAGE, closest)
 }
 
 function protect(result: SalvageResult, reason: SalvageReason) {
@@ -233,27 +240,34 @@ function markDuplicates(relics: Relic[], fitsByRelic: Map<RelicId, EvaluatedFit[
 }
 
 function wantsRelic(relic: Relic, demand: SalvageDemand): boolean {
-  if (getSetFactor(relic, demand.sets) < WANTED_SET_FACTOR) return false
+  return getSetFactor(relic, demand.sets) >= WANTED_SET_FACTOR && wantsMainStat(relic, demand)
+}
+
+function wantsMainStat(relic: Relic, demand: SalvageDemand): boolean {
   if (relic.part === Parts.Head || relic.part === Parts.Hands) return true
   return (demand.meta.parts[relic.part] as MainStats[]).includes(relic.main.stat)
 }
 
 /**
  * For characters on a team or planned, keep the best relic with a wanted set and main stat in each slot
- * they have not filled with one yet.
+ * they have not filled with one yet. A team character wearing nothing in a slot can use any set until then.
  */
 function protectLastUsable(relics: Relic[], demands: SalvageDemand[], results: Map<RelicId, SalvageResult>, ideals: IdealScores) {
   for (const demand of demands) {
-    if (demand.group === DemandGroup.OWNED) continue
+    if (demand.group !== DemandGroup.USED && demand.group !== DemandGroup.PLANNED) continue
     for (const part of Object.values(Parts)) {
       const equipped = demand.equipped[part]
       if (equipped && wantsRelic(equipped, demand)) continue
 
-      const options = relics
-        .filter((relic) => relic.part === part && relic.grade >= MIN_GRADE && !relic.equippedBy && wantsRelic(relic, demand))
-        .map((relic) => ({ relic, fit: averageFit(relic, demand, ideals) }))
-        .filter(({ fit }) => fit >= MIN_USABLE_FIT)
-        .sort((a, b) => b.fit - a.fit)
+      const usable = (wants: typeof wantsRelic) =>
+        relics
+          .filter((relic) => relic.part === part && relic.grade >= MIN_GRADE && !relic.equippedBy && wants(relic, demand))
+          .map((relic) => ({ relic, fit: averageFit(relic, demand, ideals) }))
+          .filter(({ relic, fit }) => fit >= MIN_USABLE_FIT * getSetFactor(relic, demand.sets))
+          .sort((a, b) => b.fit - a.fit)
+
+      let options = usable(wantsRelic)
+      if (!options.length && !equipped && demand.group === DemandGroup.USED) options = usable(wantsMainStat)
       if (!options.length) continue
 
       const result = results.get(options[0].relic.id)!
