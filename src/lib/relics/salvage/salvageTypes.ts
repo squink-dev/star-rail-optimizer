@@ -2,6 +2,10 @@ import type {
   Parts,
   SubStats,
 } from 'lib/constants/constants'
+import {
+  type JudgedTier,
+  Tier,
+} from 'lib/relics/salvage/characterTiers'
 import type { ScorerMetadata } from 'lib/relics/scoring/types'
 import type { SetPreference } from 'lib/sets/recommendations/setPreferences'
 import type { CharacterId } from 'types/character'
@@ -13,15 +17,38 @@ import type {
 export enum DemandGroup {
   USED = 'USED',
   PLANNED = 'PLANNED',
+  // Owned but not used, and not owned at all. Both are judged by tier
   OWNED = 'OWNED',
-  // Strong characters the player doesn't have
-  TOP_TIER = 'TOP_TIER',
+  UNOWNED = 'UNOWNED',
+}
+
+/** Characters the player plays or wants to play. Only these are worth spending materials on. */
+export function isActiveGroup(group: DemandGroup): boolean {
+  return group === DemandGroup.USED || group === DemandGroup.PLANNED
+}
+
+/** Fit a relic needs, 0-100. */
+export type FitTargets = {
+  // Characters in use need about what they wear now, within these limits
+  usedMin: number,
+  usedMax: number,
+  planned: number,
+  tiers: Record<JudgedTier, number>,
+}
+
+export const DEFAULT_FIT_TARGETS: FitTargets = {
+  usedMin: 30,
+  usedMax: 75,
+  planned: 50,
+  tiers: { [Tier.T0]: 65, [Tier.T0_5]: 70, [Tier.T1]: 75, [Tier.T1_5]: 80, [Tier.T2]: 85, [Tier.T3]: 90, [Tier.T4]: 95 },
 }
 
 /** One character that relics are judged for. */
 export type SalvageDemand = {
   characterId: CharacterId,
   group: DemandGroup,
+  // Only matters for characters that aren't used or planned
+  tier?: JudgedTier,
   meta: ScorerMetadata,
   sets: SetPreference,
   equipped: Partial<Record<Parts, Relic>>,
@@ -35,8 +62,11 @@ export type SalvageOptions = {
   protectLocked: boolean,
   protectLastUsable: boolean,
   suggestDuplicates: boolean,
-  // Also keep relics that would be great for top-tier characters the player doesn't own
+  // Also judge relics for characters the player doesn't own
   considerTopTier: boolean,
+  // Keep relics that the best build of a character in use can't do without
+  checkBuilds: boolean,
+  fit: FitTargets,
 }
 
 export const DEFAULT_SALVAGE_OPTIONS: SalvageOptions = {
@@ -46,6 +76,8 @@ export const DEFAULT_SALVAGE_OPTIONS: SalvageOptions = {
   protectLastUsable: true,
   suggestDuplicates: false,
   considerTopTier: false,
+  checkBuilds: true,
+  fit: DEFAULT_FIT_TARGETS,
 }
 
 export enum SalvageVerdict {
@@ -64,6 +96,7 @@ export enum SalvageReason {
   EXCEPTIONAL = 'EXCEPTIONAL',
   DUPLICATE = 'DUPLICATE',
   LOW_RARITY = 'LOW_RARITY',
+  BUILD = 'BUILD',
 }
 
 /** How well a relic serves one character. All fits are potential percentages times the set factor. */
@@ -109,6 +142,8 @@ export type SalvageResult = {
   // Only for relics worth leveling: the first stop point, or the maximum if there is none
   levelTo?: number,
   stopPoints: StopPoint[],
+  // Only for the reason BUILD: how much better the character's best build is with this relic, 0.05 is 5%
+  buildGain?: number,
 }
 
 export type FarmingBeneficiary = {
@@ -131,19 +166,31 @@ export type SalvagerTeam = (CharacterId | null)[]
 
 /** Saved with the rest of the session. */
 export type RelicSalvagerSession = {
+  usedCharacters: CharacterId[],
+  // Optional. The build check uses them as teammates
   teams: SalvagerTeam[],
   plannedCharacters: CharacterId[],
   ignoredCharacters: CharacterId[],
   setPreferences: Partial<Record<CharacterId, SetPreference>>,
   keptRelicIds: RelicId[],
+  // Ticked off in the salvage list, until the next import removes them
+  salvagedRelicIds: RelicId[],
+  // How many relics to salvage. Null means all of the suggested ones
+  salvageGoal: number | null,
+  // Time of the last import, in ms
+  importedAt: number | null,
   options: SalvageOptions,
 }
 
 export const DEFAULT_SALVAGER_SESSION: RelicSalvagerSession = {
+  usedCharacters: [],
   teams: [],
   plannedCharacters: [],
   ignoredCharacters: [],
   setPreferences: {},
   keptRelicIds: [],
+  salvagedRelicIds: [],
+  salvageGoal: null,
+  importedAt: null,
   options: DEFAULT_SALVAGE_OPTIONS,
 }

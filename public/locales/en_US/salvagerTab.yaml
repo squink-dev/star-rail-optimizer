@@ -1,7 +1,7 @@
 Views:
   Relics: Relics
   Farming: Farming priority
-  Teams: Teams and sets
+  Teams: Characters and sets
 Verdict:
   LEVEL: Level up
   KEEP: Keep
@@ -10,26 +10,46 @@ Verdict:
   All: All
 Options:
   Strictness: Strictness
-  StrictnessHint: Raises or lowers every bar. Higher salvages more.
+  StrictnessHint: Raises or lowers the fit every relic needs. Higher salvages more.
   MinChance: Minimum chance to level
   MinChanceHint: A relic is worth leveling if it has at least this chance to reach its target.
   ProtectLocked: Keep locked relics
   ProtectLockedHint: "{{lockedCount}} of {{looseCount}} loose relics are locked in game."
   NoLockData: Your import has no lock data. Import a new scan to use this.
   ProtectLastUsable: Keep the last usable piece
-  ProtectLastUsableHint: For characters on a team or planned, keeps their best piece for a slot they have not filled with a wanted set and main stat. If a team character has nothing in that slot, any set counts.
+  ProtectLastUsableHint: For characters you use or plan to pull, keeps their best piece for a slot without a wanted set and main stat. If a character you use has nothing there, any set counts.
   SuggestDuplicates: Salvage duplicates
-  SuggestDuplicatesHint: Suggests a relic if at least 3 others with the same set, slot and main stat are as good for everyone.
-  ConsiderTopTier: Keep relics for top-tier characters
-  ConsiderTopTierHint_one: Also judges relics for {{count}} character you don't have who is T0 on Prydwen ({{date}}). A relic needs {{bar}}% fit for them.
-  ConsiderTopTierHint_other: Also judges relics for {{count}} characters you don't have who are T0 on Prydwen ({{date}}). A relic needs {{bar}}% fit for them.
+  SuggestDuplicatesHint: Suggests a relic if at least 3 others with the same set, slot and main stat are as good for everyone it matters to.
+  ConsiderTopTier: Keep relics for characters you don't have
+  ConsiderTopTierHint_one: Also judges relics for {{count}} character you don't have, by their tier on Prydwen ({{date}}). T5 is left out.
+  ConsiderTopTierHint_other: Also judges relics for {{count}} characters you don't have, by their tier on Prydwen ({{date}}). T5 is left out.
+  CheckBuilds: Keep relics your best builds need
+  CheckBuildsHint: Looks for the best build of each character you use and keeps relics it would be more than {{percent}}% worse without.
+  CheckBuildsSkipped: "Can't check {{names}}."
+  CheckBuildsRunning: Looking for the best builds...
+  CheckBuildsFailed: The builds could not be checked. Change a setting or reload the page to try again.
 Empty:
   NoRelics: Import your relics to see what to keep, level and salvage.
-  NoCharacters: Add characters or a team so relics can be judged for someone.
+  NoCharacters: Add characters so relics can be judged for someone.
   NoMatches: No relics with this verdict.
   Error: The relics could not be evaluated. Change a setting or reload the page to try again.
-FitHint: Fit is how close a relic comes to a perfect one for that character at max level. What they need depends on what they wear now.
+FitHint: Fit is how close a relic comes to a perfect one for that character at max level. What a relic needs depends on who it is for.
+Import:
+  Today: Relics imported today.
+  DaysAgo_one: Relics imported {{count}} day ago.
+  DaysAgo_other: Relics imported {{count}} days ago.
+  Stale: Import again if you have new ones.
+Checklist:
+  Goal: How many to salvage
+  GoalAll: All {{count}}
+  GoalTooHigh_one: Only {{count}} relic is safe to salvage. Raise the strictness to find more.
+  GoalTooHigh_other: Only {{count}} relics are safe to salvage. Raise the strictness to find more.
+  Progress: "{{done}} of {{count}} done"
+  Hint: Work from the top. The oldest relics come first, so salvaging them doesn't move the others. Your next import clears the ticks.
+  Clear: Clear ticks
 Columns:
+  Done: Done
+  Position: Position
   Verdict: Verdict
   Set: Set
   Part: Part
@@ -51,6 +71,7 @@ Reason:
   EXCEPTIONAL: Exceptional rolls
   DUPLICATE: 3 or more others are as good
   LOW_RARITY: 3★ or lower
+  BUILD: "Makes {{character}}'s best build {{gain}}% better"
   NoCharacters: No characters to judge it for
   NotOwned: "{{character}} (not owned)"
 Detail:
@@ -71,11 +92,12 @@ Detail:
   Bar: Needs
   Chance: Chance
   NotOwned: not owned
+  NotUsed: not used
   OffSet: off-set
   TwoPiece: 2-piece
 Farming:
-  Intro: Average improvement per 40 Trailblaze Power for your teams. Only drops from sets they want count.
-  NoTeams: Add a team, or equip relics on your characters, to see what to farm.
+  Intro: Average improvement per 40 Trailblaze Power for the characters you use. Only drops from sets they want count.
+  NoTeams: Pick the characters you use under Characters and sets to see what to farm.
   Domain: Domain
   Gain: Gain per run
   Upgrade: Runs per upgrade
@@ -83,16 +105,37 @@ Farming:
   Never: No upgrades
   Cavern: Relics
   Planar: Ornaments
+FitTargets:
+  Open: Customize percentages
+  OpenHint: How good a relic has to be for the characters you use, plan to pull, or don't use.
+  Title: Fit a relic needs
+  Used: Characters you use
+  UsedHint: A relic needs 5% less than what they wear in that slot, within these limits. An empty slot needs the lowest.
+  UsedMin: Lowest
+  UsedMax: Highest
+  Planned: Planned pulls
+  PlannedAll: Everyone
+  Others: Everyone else, by tier
+  OthersHint: For characters you own but don't use, and those you don't have. Tiers are from Prydwen ({{date}}), and T5 is left out.
+  Reset: Reset to defaults
 Teams:
-  Title: Your teams
-  Fallback: "No teams yet, so characters wearing relics count as used: {{names}}"
+  Title: Teams (optional)
+  TitleHint: Used to work out best builds with the right teammates. Characters without a team get typical ones.
+  Fallback: "None picked yet, so everyone wearing relics counts: {{names}}"
   Add: Add team
   CopySaved: Copy from Team Showcase
   Remove: Remove team
-  Planned: Planned pulls
-  PlannedHint: Characters you want. Relics are kept for them as if you owned them.
-  Ignored: Ignored characters
-  IgnoredHint: Characters you own but won't build. Relics are not kept for them.
+  Lists:
+    usedCharacters:
+      Title: Characters you use
+      Hint: Relics are kept and leveled for them first. Everyone else you own is judged by tier.
+    plannedCharacters:
+      Title: Planned pulls
+      Hint: Characters you want but don't have yet. Good relics are kept and leveled for them.
+    ignoredCharacters:
+      Title: Ignored characters
+      Hint: Never keep relics for these, whatever their tier.
+  CopyWarp: Copy from Warps
   AddCharacter: Add character
   RemoveCharacter: "Remove {{character}}"
 Sets:

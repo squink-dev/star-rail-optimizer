@@ -5,8 +5,7 @@ import {
 } from '@mantine/core'
 import { modals } from '@mantine/modals'
 import { IconTrash } from '@tabler/icons-react'
-import { groupCharacters } from 'lib/relics/salvage/salvageDemands'
-import { DemandGroup } from 'lib/relics/salvage/salvageTypes'
+import { getUsedCharacters } from 'lib/relics/salvage/salvageDemands'
 import { Assets } from 'lib/rendering/assets'
 import { toggleValue } from 'lib/sets/recommendations/recommendedSetFilters'
 import {
@@ -28,11 +27,14 @@ import {
   useScoringStore,
 } from 'lib/stores/scoring/scoringStore'
 import {
+  type CharacterList,
   SalvagerController,
   useSalvagerSession,
 } from 'lib/tabs/tabSalvager/salvagerController'
 import classes from 'lib/tabs/tabSalvager/SalvagerTab.module.css'
 import { useSalvagerNames } from 'lib/tabs/tabSalvager/useSalvagerNames'
+import { useWarpCalculatorStore } from 'lib/tabs/tabWarp/useWarpCalculatorStore'
+import { WarpTargetKind } from 'lib/tabs/tabWarp/warpCalculatorTypes'
 import { HeaderText } from 'lib/ui/HeaderText'
 import { MultiSelectPills } from 'lib/ui/MultiSelectPills'
 import { CharacterSelect } from 'lib/ui/selectors/CharacterSelect'
@@ -47,9 +49,10 @@ export function TeamsView() {
   return (
     <div className={classes.columns}>
       <div className={classes.stack}>
-        <TeamsPanel />
+        <CharacterListPanel list='usedCharacters' />
         <CharacterListPanel list='plannedCharacters' />
         <CharacterListPanel list='ignoredCharacters' />
+        <TeamsPanel />
       </div>
       <SetsPanel />
     </div>
@@ -58,21 +61,13 @@ export function TeamsView() {
 
 function TeamsPanel() {
   const { t } = useTranslation('salvagerTab', { keyPrefix: 'Teams' })
-  const { characterName } = useSalvagerNames()
   const session = useSalvagerSession()
-  const characters = useCharacterStore((s) => s.characters)
   const hasSavedTeams = useGlobalStore((s) => s.savedSession.teamShowcaseSavedTeams.length > 0)
-
-  const usingFallback = !session.teams.some((team) => team.some(Boolean))
-  const fallback = useMemo(() =>
-    usingFallback
-      ? [...groupCharacters(session, characters)].filter(([, group]) => group === DemandGroup.USED).map(([id]) => characterName(id))
-      : [], [usingFallback, session, characters, characterName])
 
   return (
     <div className={`${classes.panel} ${classes.stack}`}>
-      <HeaderText>{t(($) => $.Title) /* Your teams */}</HeaderText>
-      {fallback.length > 0 && <div className={classes.hint}>{t(($) => $.Fallback, { names: fallback.join(', ') })}</div>}
+      <HeaderText>{t(($) => $.Title) /* Teams (optional) */}</HeaderText>
+      <div className={classes.hint}>{t(($) => $.TitleHint)}</div>
       {session.teams.map((team, teamIndex) => (
         <div key={teamIndex} className={classes.row}>
           <div className={classes.teamSlots}>
@@ -98,16 +93,33 @@ function TeamsPanel() {
   )
 }
 
-function CharacterListPanel({ list }: { list: 'plannedCharacters' | 'ignoredCharacters' }) {
+function CharacterListPanel({ list }: { list: CharacterList }) {
   const { t } = useTranslation('salvagerTab', { keyPrefix: 'Teams' })
   const { characterName } = useSalvagerNames()
-  const ids = useSalvagerSession()[list]
+  const session = useSalvagerSession()
+  const ids = session[list]
   const planned = list === 'plannedCharacters'
+  const characters = useCharacterStore((s) => s.characters)
+  const fallback = list === 'usedCharacters' && !ids.length ? getUsedCharacters(session, characters) : []
+  // Characters in use have to be owned, and there is no point in planning to pull one again
+  const optionFilter = useMemo(() => {
+    const owned = new Set(characters.map((character) => character.id))
+    return ({ id }: { id: CharacterId }) => !ids.includes(id) && (list === 'ignoredCharacters' || owned.has(id) === (list === 'usedCharacters'))
+  }, [characters, ids, list])
+  const warpTargets = useWarpCalculatorStore((s) => s.request.targets)
+
+  const warpIds = useMemo(() => {
+    const known = new Set([...characters.map((character) => character.id), ...ids])
+    return warpTargets.flatMap((target) =>
+      target.kind === WarpTargetKind.WARP && target.characterId && !known.has(target.characterId) ? [target.characterId] : []
+    )
+  }, [characters, ids, warpTargets])
 
   return (
     <div className={`${classes.panel} ${classes.stack}`}>
-      <HeaderText>{planned ? t(($) => $.Planned) : t(($) => $.Ignored)}</HeaderText>
-      <div className={classes.hint}>{planned ? t(($) => $.PlannedHint) : t(($) => $.IgnoredHint)}</div>
+      <HeaderText>{t(($) => $.Lists[list].Title)}</HeaderText>
+      <div className={classes.hint}>{t(($) => $.Lists[list].Hint)}</div>
+      {fallback.length > 0 && <div className={classes.hint}>{t(($) => $.Fallback, { names: fallback.map(characterName).join(', ') })}</div>}
       {ids.length > 0 && (
         <div className={classes.wrap}>
           {ids.map((id) => (
@@ -129,7 +141,13 @@ function CharacterListPanel({ list }: { list: 'plannedCharacters' | 'ignoredChar
         label={t(($) => $.AddCharacter)}
         selectStyle={{ width: 220 }}
         clearable={false}
+        optionFilter={optionFilter}
       />
+      {planned && warpIds.length > 0 && (
+        <div className={classes.row}>
+          <Button variant='default' onClick={() => SalvagerController.planCharacters(warpIds)}>{t(($) => $.CopyWarp) /* Copy from Warps */}</Button>
+        </div>
+      )}
     </div>
   )
 }
@@ -142,7 +160,7 @@ function SetsPanel() {
   const scoringVersion = useScoringStore((s) => s.scoringVersion)
   const [pickedId, setPickedId] = useState<CharacterId | null>(null)
 
-  const id = pickedId ?? session.teams.flat().find(Boolean) ?? characters[0]?.id ?? null
+  const id = pickedId ?? getUsedCharacters(session, characters)[0] ?? characters[0]?.id ?? null
   const resolved = useMemo(
     () => id ? resolveSetPreference(id, getScoringMetadata(id), session.setPreferences) : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps

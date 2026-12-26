@@ -16,8 +16,8 @@
 
 .options {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px 32px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px 28px;
   align-items: start;
 }
 
@@ -25,6 +25,36 @@
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 1.4;
+}
+
+.fitTargets {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.percentages {
+  display: grid;
+  grid-template-columns: repeat(4, 96px);
+  align-items: end;
+  gap: 12px;
+}
+
+.hints {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.checklist {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.checklistText {
+  flex: 1;
 }
 
 .split {

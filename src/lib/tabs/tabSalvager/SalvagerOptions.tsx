@@ -2,19 +2,20 @@ import {
   Slider,
   Switch,
 } from '@mantine/core'
-import { getUnownedTopTier } from 'lib/relics/salvage/salvageDemands'
+import { BUILD_TOLERANCE } from 'lib/relics/salvage/buildCheck'
+import { TIERS_UPDATED } from 'lib/relics/salvage/characterTiers'
+import { getUnownedCharacters } from 'lib/relics/salvage/salvageDemands'
 import type { SalvageOptions } from 'lib/relics/salvage/salvageTypes'
-import {
-  TOP_TIER_BAR,
-  TOP_TIER_UPDATED,
-} from 'lib/relics/salvage/topTierCharacters'
 import { useCharacterStore } from 'lib/stores/character/characterStore'
 import { useRelicStore } from 'lib/stores/relic/relicStore'
+import { FitTargetsButton } from 'lib/tabs/tabSalvager/FitTargetsButton'
 import {
   SalvagerController,
   useSalvagerSession,
 } from 'lib/tabs/tabSalvager/salvagerController'
 import classes from 'lib/tabs/tabSalvager/SalvagerTab.module.css'
+import { BuildCheckStatus } from 'lib/tabs/tabSalvager/useSalvageResults'
+import { useSalvagerNames } from 'lib/tabs/tabSalvager/useSalvagerNames'
 import { HeaderText } from 'lib/ui/HeaderText'
 import {
   useEffect,
@@ -22,14 +23,16 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { CharacterId } from 'types/character'
 
-export function SalvagerOptions() {
+export function SalvagerOptions({ buildCheck, uncheckedCharacters }: { buildCheck: BuildCheckStatus, uncheckedCharacters: CharacterId[] }) {
   const { t } = useTranslation('salvagerTab', { keyPrefix: 'Options' })
+  const { characterName } = useSalvagerNames()
   const session = useSalvagerSession()
   const { options } = session
   const relics = useRelicStore((s) => s.relics)
   const characters = useCharacterStore((s) => s.characters)
-  const topTierCount = useMemo(() => getUnownedTopTier(session, characters).length, [session, characters])
+  const unownedCount = useMemo(() => getUnownedCharacters(session, characters).size, [session, characters])
 
   const locks = useMemo(() => {
     const loose = relics.filter((relic) => !relic.equippedBy)
@@ -39,6 +42,13 @@ export function SalvagerOptions() {
       lockedCount: loose.filter((relic) => relic.locked).length,
     }
   }, [relics])
+
+  function buildCheckHint(): string {
+    if (buildCheck === BuildCheckStatus.RUNNING) return t(($) => $.CheckBuildsRunning)
+    if (buildCheck === BuildCheckStatus.FAILED) return t(($) => $.CheckBuildsFailed)
+    const hint = t(($) => $.CheckBuildsHint, { percent: BUILD_TOLERANCE * 100 })
+    return uncheckedCharacters.length ? `${hint} ${t(($) => $.CheckBuildsSkipped, { names: uncheckedCharacters.map(characterName).join(', ') })}` : hint
+  }
 
   return (
     <div className={`${classes.panel} ${classes.options}`}>
@@ -74,15 +84,21 @@ export function SalvagerOptions() {
         hint={t(($) => $.ProtectLastUsableHint)}
       />
       <OptionSwitch
+        option='checkBuilds'
+        label={t(($) => $.CheckBuilds) /* Keep relics your best builds need */}
+        hint={buildCheckHint()}
+      />
+      <OptionSwitch
         option='suggestDuplicates'
         label={t(($) => $.SuggestDuplicates) /* Salvage duplicates */}
         hint={t(($) => $.SuggestDuplicatesHint)}
       />
       <OptionSwitch
         option='considerTopTier'
-        label={t(($) => $.ConsiderTopTier) /* Keep relics for top-tier characters */}
-        hint={t(($) => $.ConsiderTopTierHint, { count: topTierCount, bar: TOP_TIER_BAR + options.strictness, date: TOP_TIER_UPDATED })}
+        label={t(($) => $.ConsiderTopTier) /* Keep relics for characters you don't have */}
+        hint={t(($) => $.ConsiderTopTierHint, { count: unownedCount, date: TIERS_UPDATED })}
       />
+      <FitTargetsButton />
     </div>
   )
 }

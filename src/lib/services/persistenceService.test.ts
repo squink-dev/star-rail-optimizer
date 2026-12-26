@@ -664,7 +664,8 @@ describe('salvager session', () => {
     expect(useGlobalStore.getState().savedSession.relicSalvager).toEqual({
       ...DEFAULT_SALVAGER_SESSION,
       teams: [[null, Kafka.id, null, null]],
-      plannedCharacters: [Pela.id],
+      // From a save with only teams, and Kafka isn't owned
+      plannedCharacters: [Pela.id, Kafka.id],
       options: { ...DEFAULT_SALVAGER_SESSION.options, strictness: 5 },
     })
   })

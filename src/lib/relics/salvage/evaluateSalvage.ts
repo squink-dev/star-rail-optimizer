@@ -3,6 +3,10 @@ import {
   Parts,
 } from 'lib/constants/constants'
 import {
+  getTier,
+  Tier,
+} from 'lib/relics/salvage/characterTiers'
+import {
   averageOutcome,
   chanceToReach,
   computeRollOutlook,
@@ -11,6 +15,8 @@ import {
 } from 'lib/relics/salvage/rollOutlook'
 import {
   DemandGroup,
+  type FitTargets,
+  isActiveGroup,
   type RelicFit,
   type SalvageDemand,
   type SalvageOptions,
@@ -18,7 +24,6 @@ import {
   type SalvageResult,
   SalvageVerdict,
 } from 'lib/relics/salvage/salvageTypes'
-import { TOP_TIER_BAR } from 'lib/relics/salvage/topTierCharacters'
 import { computeFutureScores } from 'lib/relics/scoring/futureScore'
 import { computeOptimalScore } from 'lib/relics/scoring/optimalScore'
 import { GRADE_CONFIG } from 'lib/relics/scoring/scoringConstants'
@@ -27,15 +32,13 @@ import {
   getSetFactor,
   WANTED_SET_FACTOR,
 } from 'lib/sets/recommendations/setPreferences'
+import type { CharacterId } from 'types/character'
 import type {
   Relic,
   RelicId,
 } from 'types/relic'
 
 const EQUIPPED_BAR_MARGIN = 5
-const MIN_USED_BAR = 30
-const MAX_USED_BAR = 75
-const UNUSED_BAR = 50
 // Beating a bad relic is not enough reason to spend materials
 export const MIN_LEVEL_TARGET = 40
 // Below this a relic doesn't count as usable
@@ -44,13 +47,14 @@ const KEEP_CHANCE = 0.5
 const REVIEW_MARGIN = 10
 const EXCEPTIONAL_PCT = 80
 const DUPLICATE_COUNT = 3
-const MIN_GRADE = 4
+export const MIN_GRADE = 4
+
+export type ExceptionalTarget = { meta: ScorerMetadata, minPct: number }
 
 export type SalvageInput = {
   relics: Relic[],
   demands: SalvageDemand[],
-  // Every character in the game, to recognize relics with exceptional rolls
-  allMetadata: ScorerMetadata[],
+  exceptional: ExceptionalTarget[],
   keptRelicIds: RelicId[],
   savedBuildRelicIds: RelicId[],
   options: SalvageOptions,
@@ -71,7 +75,7 @@ export class IdealScores {
   }
 }
 
-function isFinished(relic: Relic): boolean {
+export function isFinished(relic: Relic): boolean {
   return relic.enhance >= (GRADE_CONFIG[relic.grade as keyof typeof GRADE_CONFIG]?.maxEnhance ?? 15)
 }
 
@@ -80,11 +84,26 @@ export function averageFit(relic: Relic, demand: SalvageDemand, ideals: IdealSco
   return averageOutcome(outlook) * getSetFactor(relic, demand.sets)
 }
 
-export function computeBar(group: DemandGroup, equippedFit: number | undefined, strictness: number): number {
-  if (group === DemandGroup.TOP_TIER) return TOP_TIER_BAR + strictness
-  if (group !== DemandGroup.USED) return UNUSED_BAR + strictness
-  const bar = equippedFit == null ? MIN_USED_BAR : equippedFit - EQUIPPED_BAR_MARGIN
-  return Math.min(MAX_USED_BAR, Math.max(MIN_USED_BAR, bar)) + strictness
+export function computeBar(
+  { group, tier }: Pick<SalvageDemand, 'group' | 'tier'>,
+  equippedFit: number | undefined,
+  options: Pick<SalvageOptions, 'fit' | 'strictness'>,
+): number {
+  const { fit, strictness } = options
+  const base = () => {
+    if (group === DemandGroup.PLANNED) return fit.planned
+    if (group !== DemandGroup.USED) return fit.tiers[tier ?? Tier.T0]
+    return equippedFit == null ? fit.usedMin : Math.min(fit.usedMax, Math.max(fit.usedMin, equippedFit - EQUIPPED_BAR_MARGIN))
+  }
+  return Math.min(100, base() + strictness)
+}
+
+/** Rolls this good are kept whatever the set, unless the character is in the lowest tier. */
+export function getExceptionalTargets(ids: CharacterId[], getMeta: (id: CharacterId) => ScorerMetadata, fit: FitTargets): ExceptionalTarget[] {
+  return ids.flatMap((id) => {
+    const tier = getTier(id) ?? Tier.T0
+    return tier === Tier.T5 ? [] : [{ meta: getMeta(id), minPct: Math.max(EXCEPTIONAL_PCT, fit.tiers[tier]) }]
+  })
 }
 
 // floorFit is the fit the relic ends with even if every remaining roll is the worst one
@@ -120,7 +139,7 @@ export function evaluateSalvage(input: SalvageInput): SalvageResult[] {
       const outlook = computeRollOutlook(relic, demand.meta, ideals.get(relic, demand.meta))
       const setFactor = getSetFactor(relic, demand.sets)
       const equippedFit = equippedFits[i][relic.part]
-      const bar = computeBar(demand.group, equippedFit, options.strictness)
+      const bar = computeBar(demand, equippedFit, options)
       const target = Math.max(bar, equippedFit ?? 0, MIN_LEVEL_TARGET + options.strictness)
       const known = outlook.branches.length === 1 ? outlook.branches[0].base : undefined
       return {
@@ -147,7 +166,7 @@ export function evaluateSalvage(input: SalvageInput): SalvageResult[] {
 
   loose.forEach((relic, i) => {
     const result = results[i]
-    if (result.verdict !== SalvageVerdict.LEVEL && relic.grade >= MIN_GRADE && isExceptional(relic, input.allMetadata, ideals)) {
+    if (result.verdict !== SalvageVerdict.LEVEL && relic.grade >= MIN_GRADE && isExceptional(relic, input.exceptional, ideals)) {
       protect(result, SalvageReason.EXCEPTIONAL)
     }
     if (saved.has(relic.id)) protect(result, SalvageReason.SAVED_BUILD)
@@ -183,8 +202,8 @@ function judge(relic: Relic, fits: EvaluatedFit[], options: SalvageOptions): Sal
 
   const best = (list: EvaluatedFit[], key: 'keepChance' | 'upgradeChance') => list.reduce((a, b) => b[key] > a[key] ? b : a)
 
-  // A character the player doesn't have can save a relic, but is no reason to spend materials on it
-  const own = ranked.filter((fit) => fit.group !== DemandGroup.TOP_TIER)
+  // Characters the player doesn't play can save a relic, but are no reason to spend materials on it
+  const own = ranked.filter((fit) => isActiveGroup(fit.group))
   if (own.length) {
     const upgrade = best(own, 'upgradeChance')
     if (!isFinished(relic) && upgrade.upgradeChance >= options.minChance) return levelResult(upgrade)
@@ -209,11 +228,11 @@ function protect(result: SalvageResult, reason: SalvageReason) {
   result.reason = reason
 }
 
-function isExceptional(relic: Relic, metadata: ScorerMetadata[], ideals: IdealScores): boolean {
-  return metadata.some((meta) => computeFutureScores(relic, meta, ideals.get(relic, meta), false).average >= EXCEPTIONAL_PCT)
+function isExceptional(relic: Relic, targets: ExceptionalTarget[], ideals: IdealScores): boolean {
+  return targets.some(({ meta, minPct }) => computeFutureScores(relic, meta, ideals.get(relic, meta), false).average >= minPct)
 }
 
-/** A relic is a duplicate if enough others like it are sure to be at least as good for every character. */
+/** A relic is a duplicate if enough others like it are sure to be at least as good for everyone it matters to. */
 function markDuplicates(relics: Relic[], fitsByRelic: Map<RelicId, EvaluatedFit[]>, results: Map<RelicId, SalvageResult>) {
   const groups = new Map<string, Relic[]>()
   for (const relic of relics) {
@@ -228,7 +247,10 @@ function markDuplicates(relics: Relic[], fitsByRelic: Map<RelicId, EvaluatedFit[
     const remaining = group.slice().sort((a, b) => total(a) - total(b))
     for (const relic of remaining.slice()) {
       const fits = fitsByRelic.get(relic.id)!
-      const better = remaining.filter((other) => other !== relic && fitsByRelic.get(other.id)!.every((fit, i) => fit.floorFit >= fits[i].averageFit))
+      const matters = fits.map((fit) => isActiveGroup(fit.group) || fit.averageFit >= fit.bar)
+      const better = remaining.filter((other) =>
+        other !== relic && fitsByRelic.get(other.id)!.every((fit, i) => !matters[i] || fit.floorFit >= fits[i].averageFit)
+      )
       const result = results.get(relic.id)!
       if (result.verdict === SalvageVerdict.LEVEL || !fits.length || better.length < DUPLICATE_COUNT) continue
       remaining.splice(remaining.indexOf(relic), 1)
@@ -249,12 +271,12 @@ function wantsMainStat(relic: Relic, demand: SalvageDemand): boolean {
 }
 
 /**
- * For characters on a team or planned, keep the best relic with a wanted set and main stat in each slot
- * they have not filled with one yet. A team character wearing nothing in a slot can use any set until then.
+ * For characters in use or planned, keep the best relic with a wanted set and main stat in each slot
+ * they have not filled with one yet. A character in use wearing nothing in a slot can use any set until then.
  */
 function protectLastUsable(relics: Relic[], demands: SalvageDemand[], results: Map<RelicId, SalvageResult>, ideals: IdealScores) {
   for (const demand of demands) {
-    if (demand.group !== DemandGroup.USED && demand.group !== DemandGroup.PLANNED) continue
+    if (!isActiveGroup(demand.group)) continue
     for (const part of Object.values(Parts)) {
       const equipped = demand.equipped[part]
       if (equipped && wantsRelic(equipped, demand)) continue

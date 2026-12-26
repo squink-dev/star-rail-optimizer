@@ -11,6 +11,8 @@ import { useGlobalStore } from 'lib/stores/app/appStore'
 import type { CharacterId } from 'types/character'
 import type { RelicId } from 'types/relic'
 
+export type CharacterList = 'usedCharacters' | 'plannedCharacters' | 'ignoredCharacters'
+
 function getSession(): RelicSalvagerSession {
   return useGlobalStore.getState().savedSession.relicSalvager
 }
@@ -32,6 +34,19 @@ export const SalvagerController = {
   toggleKept(id: RelicId) {
     const { keptRelicIds } = getSession()
     update({ keptRelicIds: keptRelicIds.includes(id) ? keptRelicIds.filter((x) => x !== id) : [...keptRelicIds, id] })
+  },
+
+  toggleSalvaged(id: RelicId) {
+    const { salvagedRelicIds } = getSession()
+    update({ salvagedRelicIds: salvagedRelicIds.includes(id) ? salvagedRelicIds.filter((x) => x !== id) : [...salvagedRelicIds, id] })
+  },
+
+  clearSalvaged() {
+    update({ salvagedRelicIds: [] })
+  },
+
+  setSalvageGoal(salvageGoal: number | null) {
+    update({ salvageGoal })
   },
 
   addTeam() {
@@ -61,12 +76,16 @@ export const SalvagerController = {
     if (added.length) update({ teams: [...teams.filter((team) => team.some(Boolean)), ...added] })
   },
 
-  addCharacter(list: 'plannedCharacters' | 'ignoredCharacters', id: CharacterId) {
+  planCharacters(ids: CharacterId[]) {
+    update({ plannedCharacters: [...new Set([...getSession().plannedCharacters, ...ids])] })
+  },
+
+  addCharacter(list: CharacterList, id: CharacterId) {
     const current = getSession()[list]
     if (!current.includes(id)) update({ [list]: [...current, id] })
   },
 
-  removeCharacter(list: 'plannedCharacters' | 'ignoredCharacters', id: CharacterId) {
+  removeCharacter(list: CharacterList, id: CharacterId) {
     update({ [list]: getSession()[list].filter((x) => x !== id) })
   },
 

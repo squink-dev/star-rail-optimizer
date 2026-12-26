@@ -9,9 +9,25 @@ import {
   type SubStats,
   SubStatValues,
 } from 'lib/constants/constants'
+import { getRelicPosition } from 'lib/relics/relicPosition'
+import {
+  applyBuildCheck,
+  type BuildRelic,
+  type BuildScore,
+  checkBuilds,
+  findBestBuild,
+  findNeededRelics,
+} from 'lib/relics/salvage/buildCheck'
+import { prepareBuildCheck } from 'lib/relics/salvage/buildScenarios'
+import {
+  getTier,
+  JUDGED_TIERS,
+  Tier,
+} from 'lib/relics/salvage/characterTiers'
 import {
   computeBar,
   evaluateSalvage,
+  getExceptionalTargets,
   IdealScores,
   type SalvageInput,
 } from 'lib/relics/salvage/evaluateSalvage'
@@ -23,19 +39,22 @@ import {
   computeRollOutlook,
   computeStopPoints,
 } from 'lib/relics/salvage/rollOutlook'
+import { getSalvageChecklist } from 'lib/relics/salvage/salvageChecklist'
 import {
   buildSalvageDemands,
   groupCharacters,
 } from 'lib/relics/salvage/salvageDemands'
+import { normalizeSalvagerSession } from 'lib/relics/salvage/salvagerSession'
 import {
+  DEFAULT_FIT_TARGETS,
   DEFAULT_SALVAGE_OPTIONS,
   DEFAULT_SALVAGER_SESSION,
   DemandGroup,
   type SalvageDemand,
   SalvageReason,
+  type SalvageResult,
   SalvageVerdict,
 } from 'lib/relics/salvage/salvageTypes'
-import { TOP_TIER_CHARACTERS } from 'lib/relics/salvage/topTierCharacters'
 import { computeFutureScores } from 'lib/relics/scoring/futureScore'
 import { RelicScorer } from 'lib/relics/scoring/relicScorer'
 import {
@@ -47,6 +66,7 @@ import {
   TWO_PIECE_SET_FACTOR,
   WANTED_SET_FACTOR,
 } from 'lib/sets/recommendations/setPreferences'
+import { getGameMetadata } from 'lib/state/gameMetadata'
 import { Metadata } from 'lib/state/metadataInitializer'
 import { getScoringMetadata } from 'lib/stores/scoring/scoringStore'
 import type {
@@ -107,7 +127,7 @@ function evaluate(relics: Relic[], overrides: Partial<SalvageInput> = {}) {
   return evaluateSalvage({
     relics,
     demands: [makeDemand()],
-    allMetadata: [],
+    exceptional: [],
     keptRelicIds: [],
     savedBuildRelicIds: [],
     options: { ...DEFAULT_SALVAGE_OPTIONS, protectLastUsable: false },
@@ -295,7 +315,10 @@ describe('evaluateSalvage', () => {
     const relic = finished({ set: UNWANTED, substats: [line(Stats.CR, 5), line(Stats.CD, 2), line(Stats.ATK_P), line(Stats.SPD)] })
     const demands = [makeDemand({ equipped: { Head: finished() } })]
     expect(evaluate([relic], { demands })[0].verdict).not.toBe(SalvageVerdict.KEEP)
-    expect(evaluate([relic], { demands, allMetadata: [acheronMeta] })[0]).toMatchObject({ verdict: SalvageVerdict.KEEP, reason: SalvageReason.EXCEPTIONAL })
+    expect(evaluate([relic], { demands, exceptional: [{ meta: acheronMeta, minPct: 80 }] })[0]).toMatchObject({
+      verdict: SalvageVerdict.KEEP,
+      reason: SalvageReason.EXCEPTIONAL,
+    })
   })
 
   it('keeps the last usable piece until the slot is filled', () => {
@@ -319,14 +342,14 @@ describe('evaluateSalvage', () => {
     expect(reasons([offSet], { group: DemandGroup.PLANNED })).toEqual([SalvageReason.FIT])
   })
 
-  it('lets top-tier characters save a relic, but never level it', () => {
-    const topTier = makeDemand({ group: DemandGroup.TOP_TIER })
+  it.each([DemandGroup.OWNED, DemandGroup.UNOWNED])('lets characters the player does not play save a relic, but never level it: %s', (group) => {
+    const other = makeDemand({ group, tier: Tier.T0 })
     const own = makeDemand({ characterId: Pela.id, meta: scorer.getMeta(Pela.id), sets: { ...SETS, fourPiece: [UNWANTED] } })
 
-    expect(evaluate([finished()], { demands: [topTier] })[0]).toMatchObject({ verdict: SalvageVerdict.KEEP, characterId: Acheron.id })
-    expect(evaluate([strong()], { demands: [topTier] })[0].verdict).toBe(SalvageVerdict.KEEP)
-    expect(evaluate([weak()], { demands: [own, topTier] })[0]).toMatchObject({ verdict: SalvageVerdict.SALVAGE, characterId: Pela.id })
-    expect(evaluate([strong()], { demands: [topTier, makeDemand()] })[0].verdict).toBe(SalvageVerdict.LEVEL)
+    expect(evaluate([finished()], { demands: [other] })[0]).toMatchObject({ verdict: SalvageVerdict.KEEP, characterId: Acheron.id })
+    expect(evaluate([strong()], { demands: [other] })[0].verdict).not.toBe(SalvageVerdict.LEVEL)
+    expect(evaluate([weak()], { demands: [own, other] })[0]).toMatchObject({ verdict: SalvageVerdict.SALVAGE, characterId: Pela.id })
+    expect(evaluate([strong()], { demands: [other, makeDemand()] })[0].verdict).toBe(SalvageVerdict.LEVEL)
   })
 
   it('suggests duplicates but always leaves the best three', () => {
@@ -367,10 +390,20 @@ describe('evaluateSalvage', () => {
   })
 
   it('bases the bar on equipped gear, within limits', () => {
-    expect(computeBar(DemandGroup.USED, undefined, 0)).toBe(30)
-    expect(computeBar(DemandGroup.USED, 60, 0)).toBe(55)
-    expect(computeBar(DemandGroup.USED, 99, 0)).toBe(75)
-    expect(computeBar(DemandGroup.OWNED, 99, 5)).toBe(55)
+    const used = (equippedFit?: number) => computeBar({ group: DemandGroup.USED }, equippedFit, DEFAULT_SALVAGE_OPTIONS)
+    expect([used(), used(60), used(99)]).toEqual([30, 55, 75])
+  })
+
+  it('asks for more the lower the tier, and follows custom percentages', () => {
+    const bars = JUDGED_TIERS.map((tier) => computeBar({ group: DemandGroup.OWNED, tier }, 99, DEFAULT_SALVAGE_OPTIONS))
+    expect(bars).toEqual([65, 70, 75, 80, 85, 90, 95])
+
+    const fit = { ...DEFAULT_FIT_TARGETS, usedMin: 40, planned: 45, tiers: { ...DEFAULT_FIT_TARGETS.tiers, [Tier.T1]: 60 } }
+    const options = { ...DEFAULT_SALVAGE_OPTIONS, fit, strictness: 5 }
+    expect(computeBar({ group: DemandGroup.USED }, undefined, options)).toBe(45)
+    expect(computeBar({ group: DemandGroup.PLANNED }, undefined, options)).toBe(50)
+    expect(computeBar({ group: DemandGroup.UNOWNED, tier: Tier.T1 }, undefined, options)).toBe(65)
+    expect(computeBar({ group: DemandGroup.OWNED, tier: Tier.T4 }, undefined, { ...options, strictness: 20 })).toBe(100)
   })
 })
 
@@ -379,26 +412,57 @@ describe('demands', () => {
   const relic = strong({ equippedBy: Kafka.id })
   const characters = [character(Kafka.id, { Head: relic.id }), character(Pela.id)]
 
-  it('uses geared characters until a team exists', () => {
-    expect([...groupCharacters(DEFAULT_SALVAGER_SESSION, characters)]).toEqual([[Kafka.id, DemandGroup.USED], [Pela.id, DemandGroup.OWNED]])
-    const session = { ...DEFAULT_SALVAGER_SESSION, teams: [[Pela.id, null, null, null]], plannedCharacters: [Acheron.id], ignoredCharacters: [Kafka.id] }
-    expect([...groupCharacters(session, characters)]).toEqual([[Pela.id, DemandGroup.USED], [Acheron.id, DemandGroup.PLANNED]])
+  const ARLAN = '1008' as CharacterId
+
+  it('uses geared characters until the player picks some', () => {
+    const owned = { group: DemandGroup.OWNED, tier: Tier.T4 }
+    expect([...groupCharacters(DEFAULT_SALVAGER_SESSION, characters)]).toEqual([[Kafka.id, { group: DemandGroup.USED }], [Pela.id, owned]])
+
+    const session = { ...DEFAULT_SALVAGER_SESSION, usedCharacters: [Pela.id], plannedCharacters: [Acheron.id], ignoredCharacters: [Kafka.id] }
+    expect([...groupCharacters(session, characters)]).toEqual([
+      [Pela.id, { group: DemandGroup.USED }],
+      [Acheron.id, { group: DemandGroup.PLANNED }],
+    ])
   })
 
-  it('adds top-tier characters the player has no version of, if asked', () => {
-    const topTier = (owned: string[], changes: Partial<typeof DEFAULT_SALVAGER_SESSION> = {}) => {
+  it('leaves out the lowest tier, unless the player uses it', () => {
+    expect(getTier(ARLAN)).toBe(Tier.T5)
+    const withArlan = [...characters, character(ARLAN)]
+    expect(groupCharacters(DEFAULT_SALVAGER_SESSION, withArlan).has(ARLAN)).toBe(false)
+    expect(groupCharacters({ ...DEFAULT_SALVAGER_SESSION, usedCharacters: [ARLAN] }, withArlan).get(ARLAN)?.group).toBe(DemandGroup.USED)
+
+    const targets = getExceptionalTargets([Acheron.id, Pela.id, ARLAN], (id) => scorer.getMeta(id), DEFAULT_FIT_TARGETS)
+    expect(targets.map(({ minPct }) => minPct)).toEqual([80, 95])
+  })
+
+  it('has a tier for every character in the game', () => {
+    const missing = (Object.keys(getGameMetadata().characters) as CharacterId[]).filter((id) => !getTier(id))
+    expect(missing).toEqual([])
+  })
+
+  it('adds characters the player has no version of, if asked', () => {
+    const unowned = (owned: string[], changes: Partial<typeof DEFAULT_SALVAGER_SESSION> = {}) => {
       const session = { ...DEFAULT_SALVAGER_SESSION, options: { ...DEFAULT_SALVAGE_OPTIONS, considerTopTier: true }, ...changes }
       const groups = groupCharacters(session, owned.map((id) => character(id as CharacterId)))
-      return [...groups].filter(([, group]) => group === DemandGroup.TOP_TIER).map(([id]) => id)
+      return [...groups].filter(([, { group }]) => group === DemandGroup.UNOWNED).map(([id]) => id as string)
     }
 
-    expect(topTier([], { options: DEFAULT_SALVAGE_OPTIONS })).toEqual([])
-    expect(topTier([])).toEqual(TOP_TIER_CHARACTERS)
-    expect(TOP_TIER_CHARACTERS.every((id) => getScoringMetadata(id))).toBe(true)
+    expect(unowned([], { options: DEFAULT_SALVAGE_OPTIONS })).toEqual([])
+    const all = unowned([])
+    expect(all).toEqual(expect.arrayContaining([Acheron.id, '1217b1', '8010', Pela.id]))
+    expect(all).not.toContain('1217')
+    expect(all).not.toContain(ARLAN)
     // The unbuffed Huohuo and the other Elation Trailblazer count as the same characters
-    expect(topTier(['1217', '8009'])).toEqual(TOP_TIER_CHARACTERS.filter((id) => id !== '1217b1' && id !== '8010'))
-    expect(topTier([], { plannedCharacters: [Acheron.id] })).not.toContain(Acheron.id)
-    expect(topTier([], { ignoredCharacters: [Acheron.id] })).not.toContain(Acheron.id)
+    expect(unowned(['1217', '8009'])).toEqual(all.filter((id) => id !== '1217b1' && id !== '8010'))
+    expect(unowned([], { plannedCharacters: [Acheron.id] })).not.toContain(Acheron.id)
+    expect(unowned([], { ignoredCharacters: [Acheron.id] })).not.toContain(Acheron.id)
+  })
+
+  it('turns the teams of older saves into characters in use and planned pulls', () => {
+    const load = (saved: Partial<typeof DEFAULT_SALVAGER_SESSION>) => normalizeSalvagerSession(saved, () => true, (id) => id === Kafka.id)
+    const teams = [[Kafka.id, Acheron.id, null, null]]
+    expect(load({ teams })).toMatchObject({ teams, usedCharacters: [Kafka.id], plannedCharacters: [Acheron.id] })
+    expect(load({ teams, usedCharacters: [] })).toMatchObject({ teams, usedCharacters: [], plannedCharacters: [] })
   })
 
   it('collects equipped relics', () => {
@@ -424,7 +488,93 @@ describe('farming priority', () => {
     expect(wanted(filled).runsPerUpgrade).toBeGreaterThan(wanted(makeDemand()).runsPerUpgrade)
   })
 
-  it('ignores characters that are not on a team', () => {
+  it('ignores characters that are not in use', () => {
     expect(computeFarmingPriority([makeDemand({ group: DemandGroup.OWNED })])).toEqual([])
+  })
+})
+
+describe('build check', () => {
+  const buildRelic = (id: string, part: Parts, set: string, value: number, atRisk = false): BuildRelic => ({
+    id: id as Relic['id'],
+    part,
+    set,
+    condensedStats: [[0, value]],
+    atRisk,
+  })
+  // Adds up the stats, with a bonus for 4 pieces of set A
+  const score: BuildScore = (build) => {
+    const relics = Object.values(build)
+    return relics.reduce((sum, relic) => sum + relic.condensedStats[0][1], 0) + (relics.filter((relic) => relic.set === 'A').length === 4 ? 100 : 0)
+  }
+  const cavern = [Parts.Head, Parts.Hands, Parts.Body, Parts.Feet]
+
+  it('finds a full set even if every single swap looks worse', () => {
+    const pool = cavern.flatMap((part) => [buildRelic(`a-${part}`, part, 'A', 10), buildRelic(`b-${part}`, part, 'B', 20)])
+    const best = findBestBuild(pool, score)
+    expect(best.score).toBe(140)
+    expect(Object.values(best.build).every((relic) => relic.set === 'A')).toBe(true)
+  })
+
+  it('only needs relics the build loses more than the tolerance without', () => {
+    const pool = cavern.map((part) => buildRelic(`kept-${part}`, part, 'B', 100))
+    expect(findNeededRelics([...pool, buildRelic('slightly', Parts.Head, 'B', 104, true)], score)).toEqual([])
+    const needed = findNeededRelics([...pool, buildRelic('slightly', Parts.Head, 'B', 104, true), buildRelic('much', Parts.Body, 'B', 200, true)], score)
+    expect(needed.map(({ relicId }) => relicId)).toEqual(['much'])
+    expect(needed[0].gain).toBeGreaterThan(0.2)
+  })
+
+  it('only ever moves relics to keep', () => {
+    const results = [SalvageVerdict.SALVAGE, SalvageVerdict.REVIEW, SalvageVerdict.LEVEL].map((verdict, i): SalvageResult => ({
+      relicId: `r${i}` as Relic['id'],
+      verdict,
+      reason: SalvageReason.FIT,
+      fits: [],
+      stopPoints: [],
+    }))
+    const checked = applyBuildCheck(results, results.map(({ relicId }) => ({ relicId, characterId: Kafka.id, gain: 0.1 })))
+    expect(checked.map(({ verdict }) => verdict)).toEqual([SalvageVerdict.KEEP, SalvageVerdict.KEEP, SalvageVerdict.LEVEL])
+    expect(checked[0]).toMatchObject({ reason: SalvageReason.BUILD, characterId: Kafka.id, buildGain: 0.1 })
+  })
+
+  it('rescues the only relic of a character in use, with real damage', () => {
+    const relics = [finished({ set: UNWANTED }), finished({ set: UNWANTED, substats: weak().substats })]
+    const byId = Object.fromEntries(relics.map((relic) => [relic.id, relic]))
+    const acheron = { id: Acheron.id, equipped: {}, builds: [], form: {} } as unknown as Character
+    const gallagher = { ...acheron, id: '1301' as CharacterId }
+    const results = relics.map((relic): SalvageResult => ({
+      relicId: relic.id,
+      verdict: SalvageVerdict.SALVAGE,
+      reason: SalvageReason.FIT,
+      fits: [],
+      stopPoints: [],
+    }))
+    const session = { ...DEFAULT_SALVAGER_SESSION, usedCharacters: [Acheron.id, gallagher.id] }
+    const { input, unsupported } = prepareBuildCheck(session, [acheron, gallagher], byId, results)
+    expect(unsupported).toEqual([gallagher.id])
+    // It has to survive the trip to the worker
+    expect(checkBuilds(structuredClone(input))).toMatchObject([{ relicId: relics[0].id, characterId: Acheron.id }])
+  })
+})
+
+describe('salvage checklist', () => {
+  const entry = (ageIndex: number, averageFit: number, overrides: Partial<Relic> = {}, verdict = SalvageVerdict.SALVAGE) => {
+    const relic = makeRelic({ ageIndex, ...overrides })
+    const fits = [{ averageFit, bar: 50 }] as SalvageResult['fits']
+    return { ...relic, result: { relicId: relic.id, verdict, reason: SalvageReason.FIT, fits, stopPoints: [] } }
+  }
+
+  it('lists the oldest first, and picks the weakest for a goal', () => {
+    const entries = [entry(3, 10), entry(1, 40), entry(2, 20), entry(4, 45, { grade: 3 }), entry(0, 5, {}, SalvageVerdict.KEEP)]
+    const ages = (goal: number | null) => getSalvageChecklist(entries, goal).map(({ ageIndex }) => ageIndex)
+    expect(ages(null)).toEqual([1, 2, 3, 4])
+    expect(ages(2)).toEqual([3, 4])
+    expect(ages(99)).toEqual([1, 2, 3, 4])
+  })
+
+  it('finds the place of a relic in game, with a set filter if it is far down', () => {
+    const relics = Array.from({ length: 12 }, (_, i) => makeRelic({ ageIndex: i, set: i % 2 ? WANTED : UNWANTED }))
+    expect(getRelicPosition(relics[11], relics, 5, 2)).toEqual({ row: 1, column: 1, part: Parts.Head, set: null })
+    expect(getRelicPosition(relics[4], relics, 5, 2)).toEqual({ row: 2, column: 3, part: Parts.Head, set: null })
+    expect(getRelicPosition(relics[1], relics, 5, 2)).toEqual({ row: 2, column: 1, part: Parts.Head, set: WANTED })
   })
 })

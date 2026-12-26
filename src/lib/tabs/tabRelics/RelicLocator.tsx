@@ -8,6 +8,7 @@ import {
   type Sets,
 } from 'lib/constants/constants'
 import { Hint } from 'lib/interactions/hint'
+import { getRelicPosition } from 'lib/relics/relicPosition'
 import { Assets } from 'lib/rendering/assets'
 import { SaveState } from 'lib/state/saveState'
 import { createTabAwareStore } from 'lib/stores/infrastructure/createTabAwareStore'
@@ -58,25 +59,14 @@ export function RelicLocator(props: { relic: Relic | null, compact?: boolean, st
 
   const { t } = useTranslation('relicsTab', { keyPrefix: 'Toolbar.RelicLocator' })
 
-  const [relicPositionIndex, setRelicPositionIndex] = useState(0)
+  const [location, setLocation] = useState({ rowIndex: 1, columnIndex: 1 })
   const [locatorFilters, setLocatorFilters] = useState<LocatorFilters>({ set: null, part: relic?.part ?? null })
 
   useEffect(() => {
     if (!relic) return
-    const indexLimit = Math.max(1, rowLimit) * Math.max(1, inventoryWidth)
-    const newerRelics = getRelics().filter((x) => x.ageIndex! > relic.ageIndex!)
-
-    // Part-only filter
-    const partFilteredIndex = newerRelics.filter((x) => relic.part === x.part).length
-    if (partFilteredIndex < indexLimit) {
-      setRelicPositionIndex(partFilteredIndex)
-      setLocatorFilters({ set: null, part: relic.part })
-      return
-    }
-
-    const filteredIndex = newerRelics.filter((x) => relic.part === x.part && relic.set === x.set).length
-    setRelicPositionIndex(filteredIndex)
-    setLocatorFilters({ set: relic.set, part: relic.part })
+    const { row, column, part, set } = getRelicPosition(relic, getRelics(), inventoryWidth, rowLimit)
+    setLocation({ rowIndex: row, columnIndex: column })
+    setLocatorFilters({ set, part })
   }, [relic, inventoryWidth, rowLimit])
 
   return (
@@ -111,10 +101,7 @@ export function RelicLocator(props: { relic: Relic | null, compact?: boolean, st
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
                 <LocatorFilterImage filters={locatorFilters} compact={compact} />
                 <div style={compact ? { fontSize: 13 } : undefined}>
-                  {t($ => $.Location, {
-                    rowIndex: Math.ceil((relicPositionIndex + 1) / inventoryWidth),
-                    columnIndex: relicPositionIndex % inventoryWidth + 1
-                  })}
+                  {t(($) => $.Location, location)}
                 </div>
                 <IconSettings size={compact ? 20 : 24} />
               </div>
@@ -122,7 +109,7 @@ export function RelicLocator(props: { relic: Relic | null, compact?: boolean, st
             : (
               <div style={{ display: 'flex', width: '100%', paddingBottom: compact ? 0 : 2, justifyContent: 'space-between', alignItems: 'center' }}>
                 <div style={{ width: compact ? 4 : 10 }}></div>
-                <div style={compact ? { fontSize: 13 } : undefined}>{t($ => $.NoneSelected)}</div>
+                <div style={compact ? { fontSize: 13 } : undefined}>{t(($) => $.NoneSelected)}</div>
                 <div style={{ width: compact ? 14 : 24 }} />
               </div>
             )}
@@ -132,7 +119,7 @@ export function RelicLocator(props: { relic: Relic | null, compact?: boolean, st
         <div style={{ display: 'flex', gap: 8, minWidth: 260 }}>
           <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <HeaderText>{t($ => $.Width) /* Inventory width */}</HeaderText>
+              <HeaderText>{t(($) => $.Width) /* Inventory width */}</HeaderText>
               <TooltipImage type={Hint.locatorParams()} />
             </div>
             <NumberInput
@@ -145,7 +132,7 @@ export function RelicLocator(props: { relic: Relic | null, compact?: boolean, st
 
           <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <HeaderText>{t($ => $.Filter) /* Auto filter rows */}</HeaderText>
+              <HeaderText>{t(($) => $.Filter) /* Auto filter rows */}</HeaderText>
               <TooltipImage type={Hint.relicLocation()} />
             </div>
             <NumberInput
@@ -158,10 +145,10 @@ export function RelicLocator(props: { relic: Relic | null, compact?: boolean, st
         </div>
       </Popover.Dropdown>
     </Popover>
-  );
+  )
 }
 
-function LocatorFilterImage(props: { filters: LocatorFilters, compact?: boolean }) {
+export function LocatorFilterImage(props: { filters: LocatorFilters, compact?: boolean }) {
   const { part, set } = props.filters
   const compact = props.compact ?? false
   return (

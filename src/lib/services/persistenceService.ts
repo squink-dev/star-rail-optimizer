@@ -169,7 +169,7 @@ export function loadSaveData(saveData: HsrOptimizerSaveFormat, autosave = true, 
         }
       }
 
-      overriddenSavedSessionDefaults.relicSalvager = normalizeSalvagerSession(session.relicSalvager, (id) => !!dbCharacters[id])
+      overriddenSavedSessionDefaults.relicSalvager = normalizeSalvagerSession(session.relicSalvager, (id) => !!dbCharacters[id], (id) => !!charactersById[id])
 
       useGlobalStore.getState().setSavedSession(overriddenSavedSessionDefaults)
     }
@@ -364,12 +364,13 @@ export function mergeRelics(newRelics: Relic[], newCharacters: ImportedCharacter
 
   // Manual keeps in the salvager follow relics whose id changed
   const { relicSalvager } = useGlobalStore.getState().savedSession
-  if (relicSalvager.keptRelicIds.some((id) => relicIdMapping[id])) {
-    useGlobalStore.getState().setSavedSessionKey(SavedSessionKeys.relicSalvager, {
-      ...relicSalvager,
-      keptRelicIds: relicSalvager.keptRelicIds.map((id) => relicIdMapping[id] ?? id),
-    })
-  }
+  useGlobalStore.getState().setSavedSessionKey(SavedSessionKeys.relicSalvager, {
+    ...relicSalvager,
+    keptRelicIds: relicSalvager.keptRelicIds.map((id) => relicIdMapping[id] ?? id),
+    // Salvaged relics are gone from the new import, and any that are still there were not salvaged
+    salvagedRelicIds: [],
+    importedAt: Date.now(),
+  })
 
   useRelicStore.getState().setRelics(replacementRelics)
   const reconRelicIdByPart = reconRelics?.reduce((map, id) => {

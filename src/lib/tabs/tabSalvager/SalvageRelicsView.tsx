@@ -1,6 +1,8 @@
 import {
   Badge,
   Button,
+  Checkbox,
+  NumberInput,
   SegmentedControl,
   Table,
 } from '@mantine/core'
@@ -15,6 +17,8 @@ import type {
   MainStats,
   Parts,
 } from 'lib/constants/constants'
+import { getRelicPosition } from 'lib/relics/relicPosition'
+import { getSalvageChecklist } from 'lib/relics/salvage/salvageChecklist'
 import {
   DemandGroup,
   type RelicFit,
@@ -37,7 +41,11 @@ import {
   useRelicById,
   useRelicStore,
 } from 'lib/stores/relic/relicStore'
-import { RelicLocator } from 'lib/tabs/tabRelics/RelicLocator'
+import {
+  LocatorFilterImage,
+  RelicLocator,
+  useRelicLocatorStore,
+} from 'lib/tabs/tabRelics/RelicLocator'
 import { RelicPreview } from 'lib/tabs/tabRelics/RelicPreview'
 import {
   SalvagerController,
@@ -67,6 +75,8 @@ const VERDICT_COLORS: Record<SalvageVerdict, string> = {
 }
 const ALL = 'ALL'
 const TOP_FITS = 5
+const DAY_MS = 24 * 60 * 60 * 1000
+const STALE_DAYS = 7
 
 type SalvageRow = Relic & { result: SalvageResult }
 
@@ -98,13 +108,16 @@ function neededFit(fit: RelicFit, verdict: SalvageVerdict): number {
 function describeReason(result: SalvageResult, t: TFunction<'salvagerTab', 'Reason'>, characterName: (id: CharacterId) => string): string {
   const fit = getMainFit(result)
   const name = fit ? characterName(fit.characterId) : ''
-  const character = fit?.group === DemandGroup.TOP_TIER ? t(($) => $.NotOwned, { character: name }) : name
+  const character = fit?.group === DemandGroup.UNOWNED ? t(($) => $.NotOwned, { character: name }) : name
 
   if (result.reason === SalvageReason.LAST_USABLE) {
     return t(($) => $.LAST_USABLE, { character: result.characterId ? characterName(result.characterId) : character })
   }
+  if (result.reason === SalvageReason.BUILD) {
+    return t(($) => $.BUILD, { character: name, gain: Math.max(1, Math.round((result.buildGain ?? 0) * 100)) })
+  }
   if (result.verdict !== SalvageVerdict.LEVEL && result.reason !== SalvageReason.FIT) {
-    return t(($) => $[result.reason as Exclude<SalvageReason, 'FIT' | 'LAST_USABLE'>])
+    return t(($) => $[result.reason as Exclude<SalvageReason, 'FIT' | 'LAST_USABLE' | 'BUILD'>])
   }
   if (!fit) return t(($) => $.NoCharacters)
   // A finished relic either meets the bar or doesn't, so only relics with rolls left have a chance in between
@@ -125,6 +138,7 @@ export function SalvageRelicsView({ results }: { results: SalvageResult[] }) {
   const { t } = useTranslation('salvagerTab')
   const { t: tReason } = useTranslation('salvagerTab', { keyPrefix: 'Reason' })
   const { t: tCommon } = useTranslation('common')
+  const { t: tLocator } = useTranslation('relicsTab', { keyPrefix: 'Toolbar.RelicLocator' })
   const { characterName } = useSalvagerNames()
   const [verdict, setVerdict] = useState<SalvageVerdict | typeof ALL>(ALL)
   const [selectedId, setSelectedId] = useState<RelicId | null>(null)
@@ -136,10 +150,52 @@ export function SalvageRelicsView({ results }: { results: SalvageResult[] }) {
       const relic = relicsById[result.relicId]
       return relic ? [{ ...relic, result }] : []
     }), [results, relicsById])
-  const visible = useMemo(() => verdict === ALL ? rows : rows.filter((row) => row.result.verdict === verdict), [rows, verdict])
+  const { salvagedRelicIds, salvageGoal, importedAt } = useSalvagerSession()
+  const relics = useRelicStore((s) => s.relics)
+  const inventoryWidth = useRelicLocatorStore((s) => s.inventoryWidth)
+  const rowLimit = useRelicLocatorStore((s) => s.rowLimit)
+  const isChecklist = verdict === SalvageVerdict.SALVAGE
+  const visible = useMemo(() => {
+    if (verdict === ALL) return rows
+    return verdict === SalvageVerdict.SALVAGE ? getSalvageChecklist(rows, salvageGoal) : rows.filter((row) => row.result.verdict === verdict)
+  }, [rows, verdict, salvageGoal])
+  const salvaged = useMemo(() => new Set(salvagedRelicIds), [salvagedRelicIds])
   const count = (value: SalvageVerdict) => rows.filter((row) => row.result.verdict === value).length
 
-  const columnDefs = useMemo((): ColDef<SalvageRow>[] => [
+  const checklistColumns = useMemo((): ColDef<SalvageRow>[] => [
+    {
+      headerName: t(($) => $.Columns.Done),
+      width: 55,
+      sortable: false,
+      cellRenderer: (p: { data?: SalvageRow }) =>
+        p.data && (
+          <Checkbox
+            size='xs'
+            aria-label={t(($) => $.Columns.Done)}
+            checked={salvaged.has(p.data.id)}
+            onChange={() => SalvagerController.toggleSalvaged(p.data!.id)}
+            onClick={(event) => event.stopPropagation()}
+          />
+        ),
+    },
+    {
+      headerName: t(($) => $.Columns.Position),
+      width: 130,
+      sortable: false,
+      cellRenderer: (p: { data?: SalvageRow }) => {
+        if (!p.data) return null
+        const { row, column, part, set } = getRelicPosition(p.data, relics, inventoryWidth, rowLimit)
+        return (
+          <div className={classes.row}>
+            <LocatorFilterImage filters={{ part, set }} compact />
+            {tLocator(($) => $.Location, { rowIndex: row, columnIndex: column })}
+          </div>
+        )
+      },
+    },
+  ], [t, tLocator, relics, inventoryWidth, rowLimit, salvaged])
+
+  const verdictColumns = useMemo((): ColDef<SalvageRow>[] => [
     {
       headerName: t(($) => $.Columns.Verdict),
       width: 100,
@@ -189,6 +245,12 @@ export function SalvageRelicsView({ results }: { results: SalvageResult[] }) {
     },
   ], [t, tReason, tCommon, characterName])
 
+  const columnDefs = useMemo(() => isChecklist ? [...checklistColumns, ...verdictColumns.slice(1)] : verdictColumns, [
+    isChecklist,
+    checklistColumns,
+    verdictColumns,
+  ])
+
   const selected = rows.find((row) => row.id === selectedId)?.result
 
   return (
@@ -201,7 +263,11 @@ export function SalvageRelicsView({ results }: { results: SalvageResult[] }) {
           ...VERDICTS.map((value) => ({ value, label: `${t(($) => $.Verdict[value])} ${count(value)}` })),
         ]}
       />
-      <div className={classes.hint}>{t(($) => $.FitHint) /* Fit is how close a relic comes to a perfect one... */}</div>
+      <div className={classes.hints}>
+        <div className={classes.hint}>{t(($) => $.FitHint) /* Fit is how close a relic comes to a perfect one... */}</div>
+        {importedAt != null && <ImportAge importedAt={importedAt} />}
+      </div>
+      {isChecklist && <ChecklistBar suggested={count(SalvageVerdict.SALVAGE)} listed={visible} salvaged={salvaged} goal={salvageGoal} />}
       <div className={classes.split}>
         {visible.length > 0
           ? (
@@ -223,6 +289,40 @@ export function SalvageRelicsView({ results }: { results: SalvageResult[] }) {
           : <div className={`${classes.panel} ${classes.empty}`}>{t(($) => $.Empty.NoMatches)}</div>}
         <SalvageDetail result={selected} />
       </div>
+    </div>
+  )
+}
+
+function ImportAge({ importedAt }: { importedAt: number }) {
+  const { t } = useTranslation('salvagerTab', { keyPrefix: 'Import' })
+  const days = Math.floor((Date.now() - importedAt) / DAY_MS)
+  const age = days < 1 ? t(($) => $.Today) : t(($) => $.DaysAgo, { count: days })
+  return <div className={classes.hint}>{days < STALE_DAYS ? age : `${age} ${t(($) => $.Stale)}`}</div>
+}
+
+function ChecklistBar({ suggested, listed, salvaged, goal }: { suggested: number, listed: SalvageRow[], salvaged: Set<RelicId>, goal: number | null }) {
+  const { t } = useTranslation('salvagerTab', { keyPrefix: 'Checklist' })
+  const done = listed.filter((row) => salvaged.has(row.id)).length
+
+  return (
+    <div className={`${classes.panel} ${classes.checklist}`}>
+      <NumberInput
+        label={t(($) => $.Goal) /* How many to salvage */}
+        placeholder={t(($) => $.GoalAll, { count: suggested }) /* All {{count}} */}
+        value={goal ?? ''}
+        min={1}
+        allowDecimal={false}
+        allowNegative={false}
+        w={180}
+        onChange={(value) => SalvagerController.setSalvageGoal(typeof value === 'number' && value > 0 ? value : null)}
+      />
+      <div className={classes.checklistText}>
+        <div>{t(($) => $.Progress, { done, count: listed.length }) /* {{done}} of {{count}} done */}</div>
+        <div className={classes.hint}>
+          {goal != null && goal > suggested ? t(($) => $.GoalTooHigh, { count: suggested }) : t(($) => $.Hint)}
+        </div>
+      </div>
+      <Button variant='default' disabled={!salvaged.size} onClick={SalvagerController.clearSalvaged}>{t(($) => $.Clear) /* Clear ticks */}</Button>
     </div>
   )
 }
@@ -307,7 +407,11 @@ function FitsTable({ fits, verdict }: { fits: RelicFit[], verdict: SalvageVerdic
   const { t } = useTranslation('salvagerTab', { keyPrefix: 'Detail' })
   const { characterName } = useSalvagerNames()
 
-  const ownedNote = (fit: RelicFit) => fit.group === DemandGroup.TOP_TIER ? ` (${t(($) => $.NotOwned)})` : ''
+  const groupNote = (fit: RelicFit) => {
+    if (fit.group === DemandGroup.UNOWNED) return ` (${t(($) => $.NotOwned)})`
+    if (fit.group === DemandGroup.OWNED) return ` (${t(($) => $.NotUsed)})`
+    return ''
+  }
   const setNote = (fit: RelicFit) => {
     if (fit.setFactor === OFF_SET_FACTOR) return ` (${t(($) => $.OffSet)})`
     if (fit.setFactor === TWO_PIECE_SET_FACTOR) return ` (${t(($) => $.TwoPiece)})`
@@ -333,7 +437,7 @@ function FitsTable({ fits, verdict }: { fits: RelicFit[], verdict: SalvageVerdic
               <Table.Td>
                 <div className={classes.row}>
                   <img src={Assets.getCharacterAvatarById(fit.characterId)} alt='' className={classes.avatar} />
-                  <span>{characterName(fit.characterId)}{ownedNote(fit)}{setNote(fit)}</span>
+                  <span>{characterName(fit.characterId)}{groupNote(fit)}{setNote(fit)}</span>
                 </div>
               </Table.Td>
               <Table.Td ta='right'>{percent(fit.currentFit)}%</Table.Td>

@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next'
 
 export function SalvagerTab() {
   const { t } = useTranslation('salvagerTab')
-  const { output, failed } = useSalvageResults()
+  const { output, failed, buildCheck, uncheckedCharacters } = useSalvageResults()
   const hasRelics = useRelicStore((s) => s.relics.length > 0)
   const hasCharacters = useCharacterStore((s) => s.characters.length > 0)
   const session = useSalvagerSession()
@@ -37,7 +37,7 @@ export function SalvagerTab() {
 
         <Tabs.Panel value='relics'>
           <div className={classes.stack}>
-            <SalvagerOptions />
+            <SalvagerOptions buildCheck={buildCheck} uncheckedCharacters={uncheckedCharacters} />
             {message ? <div className={`${classes.panel} ${classes.empty}`}>{message}</div> : output && <SalvageRelicsView results={output.results} />}
           </div>
         </Tabs.Panel>

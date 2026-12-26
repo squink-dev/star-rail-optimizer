@@ -1,15 +1,18 @@
 import type { Parts } from 'lib/constants/constants'
 import {
+  getTier,
+  guideOf,
+  type JudgedTier,
+  Tier,
+} from 'lib/relics/salvage/characterTiers'
+import {
   DemandGroup,
   type RelicSalvagerSession,
   type SalvageDemand,
 } from 'lib/relics/salvage/salvageTypes'
-import { TOP_TIER_CHARACTERS } from 'lib/relics/salvage/topTierCharacters'
 import type { ScorerMetadata } from 'lib/relics/scoring/types'
-import {
-  getPrydwenBuild,
-  resolveSetPreference,
-} from 'lib/sets/recommendations/setPreferences'
+import { resolveSetPreference } from 'lib/sets/recommendations/setPreferences'
+import { getGameMetadata } from 'lib/state/gameMetadata'
 import type {
   Character,
   CharacterId,
@@ -20,38 +23,51 @@ import type {
   RelicId,
 } from 'types/relic'
 
-type DemandSession = Pick<RelicSalvagerSession, 'teams' | 'plannedCharacters' | 'ignoredCharacters' | 'setPreferences' | 'options'>
+type DemandSession = Pick<RelicSalvagerSession, 'usedCharacters' | 'plannedCharacters' | 'ignoredCharacters' | 'setPreferences' | 'options'>
+type Grouped = { group: DemandGroup, tier?: JudgedTier }
 
-/** Sorts characters into groups. Without any team, characters wearing relics count as used. */
-export function groupCharacters(session: DemandSession, characters: Character[]): Map<CharacterId, DemandGroup> {
-  const inTeams = session.teams.flat().filter((id): id is CharacterId => id != null)
-  const used = inTeams.length
-    ? inTeams
-    : characters.filter((character) => Object.values(character.equipped ?? {}).some(Boolean)).map((character) => character.id)
+// Characters newer than the tier list are judged like the best ones, so nothing good for them is lost
+const UNKNOWN_TIER = Tier.T0
 
-  const groups = new Map<CharacterId, DemandGroup>()
-  used.forEach((id) => groups.set(id, DemandGroup.USED))
+/** The characters in use. Until the player picks some, those are the ones wearing relics. */
+export function getUsedCharacters(session: Pick<DemandSession, 'usedCharacters'>, characters: Character[]): CharacterId[] {
+  const picked = characters.filter(({ id }) => session.usedCharacters.includes(id))
+  const used = picked.length ? picked : characters.filter((character) => Object.values(character.equipped ?? {}).some(Boolean))
+  return used.map(({ id }) => id)
+}
+
+/** Sorts characters into groups. Relics are not judged for ignored characters, or for the lowest tier unless the player uses or wants them. */
+export function groupCharacters(session: DemandSession, characters: Character[]): Map<CharacterId, Grouped> {
+  const groups = new Map<CharacterId, Grouped>()
+  getUsedCharacters(session, characters).forEach((id) => groups.set(id, { group: DemandGroup.USED }))
   session.plannedCharacters.forEach((id) => {
-    if (!groups.has(id)) groups.set(id, DemandGroup.PLANNED)
+    if (!groups.has(id)) groups.set(id, { group: DemandGroup.PLANNED })
   })
   characters.forEach(({ id }) => {
-    if (!groups.has(id) && !session.ignoredCharacters.includes(id)) groups.set(id, DemandGroup.OWNED)
+    const tier = getTier(id) ?? UNKNOWN_TIER
+    if (!groups.has(id) && tier !== Tier.T5 && !session.ignoredCharacters.includes(id)) groups.set(id, { group: DemandGroup.OWNED, tier })
   })
   if (session.options.considerTopTier) {
-    getUnownedTopTier(session, characters).forEach((id) => groups.set(id, DemandGroup.TOP_TIER))
+    getUnownedCharacters(session, characters).forEach((tier, id) => groups.set(id, { group: DemandGroup.UNOWNED, tier }))
   }
   return groups
 }
 
-/** Buffed versions and both Trailblazers share a guide, so having one of them counts as having the character. */
-export function getUnownedTopTier(session: Pick<DemandSession, 'teams' | 'plannedCharacters' | 'ignoredCharacters'>, characters: Character[]): CharacterId[] {
-  const guideOf = (id: CharacterId) => getPrydwenBuild(id)?.slug ?? id
-  const known = new Set(
-    [...characters.map(({ id }) => id), ...session.teams.flat().filter((id) => id != null), ...session.plannedCharacters, ...session.ignoredCharacters].map(
-      guideOf,
-    ),
-  )
-  return TOP_TIER_CHARACTERS.filter((id) => !known.has(guideOf(id)))
+/** Characters worth judging that the player has no version of. */
+export function getUnownedCharacters(
+  session: Pick<DemandSession, 'plannedCharacters' | 'ignoredCharacters'>,
+  characters: Character[],
+): Map<CharacterId, JudgedTier> {
+  const known = new Set([...characters.map(({ id }) => id), ...session.plannedCharacters, ...session.ignoredCharacters].map(guideOf))
+  // One entry per guide. The last id is the buffed version, if there is one
+  const idByGuide = new Map((Object.keys(getGameMetadata().characters) as CharacterId[]).sort().map((id) => [guideOf(id), id]))
+
+  const unowned = new Map<CharacterId, JudgedTier>()
+  for (const [guide, id] of idByGuide) {
+    const tier = getTier(id)
+    if (tier && tier !== Tier.T5 && !known.has(guide)) unowned.set(id, tier)
+  }
+  return unowned
 }
 
 export function buildSalvageDemands(
@@ -63,7 +79,7 @@ export function buildSalvageDemands(
 ): SalvageDemand[] {
   const charactersById = new Map(characters.map((character) => [character.id, character]))
 
-  return [...groupCharacters(session, characters)].map(([characterId, group]) => {
+  return [...groupCharacters(session, characters)].map(([characterId, { group, tier }]) => {
     const equipped: Partial<Record<Parts, Relic>> = {}
     for (const [part, id] of Object.entries(charactersById.get(characterId)?.equipped ?? {}) as [Parts, RelicId | undefined][]) {
       const relic = id ? relicsById[id] : undefined
@@ -72,6 +88,7 @@ export function buildSalvageDemands(
     return {
       characterId,
       group,
+      tier,
       meta: getScorerMetadata(characterId),
       sets: resolveSetPreference(characterId, getMetadata(characterId), session.setPreferences).sets,
       equipped,
