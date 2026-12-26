@@ -11,6 +11,7 @@ import {
   IconTicket,
   IconUpload,
   IconUsers,
+  IconUsersGroup,
 } from '@tabler/icons-react'
 import type { TFunction } from 'i18next'
 import {
@@ -57,6 +58,7 @@ export function navigationGroups(t: TFunction<'sidebar'>): NavGroup[] {
         page(AppPages.OPTIMIZER, t(($) => $.Pages.Optimizer), IconAdjustmentsHorizontal),
         page(AppPages.CHARACTERS, t(($) => $.Pages.Characters), IconUsers),
         page(AppPages.RELICS, t(($) => $.Pages.Relics), IconHexagon),
+        page(AppPages.TEAMS, t(($) => $.Pages.Teams), IconUsersGroup),
         page(AppPages.SALVAGER, t(($) => $.Pages.Salvager), IconRecycle),
       ],
     },

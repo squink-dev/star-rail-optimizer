@@ -9,6 +9,7 @@ Pages:
   Optimizer: Optimizer
   Characters: Characters
   Relics: Relics
+  Teams: Teams
   Salvager: Salvager
   Showcase: Showcase
   Benchmarks: Benchmarks
@@ -17,6 +18,8 @@ Pages:
   Import: Import
   Settings: Settings
   Help: Help
+UpgradeCount_one: "{{count}} upgrade available"
+UpgradeCount_other: "{{count}} upgrades available"
 Roster:
   Label: Your characters
   Add: Add a character

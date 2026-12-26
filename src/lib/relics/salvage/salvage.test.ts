@@ -6,8 +6,6 @@ import {
   Parts,
   Sets,
   Stats,
-  type SubStats,
-  SubStatValues,
 } from 'lib/constants/constants'
 import { getRelicPosition } from 'lib/relics/relicPosition'
 import {
@@ -18,25 +16,26 @@ import {
   findBestBuild,
   findNeededRelics,
 } from 'lib/relics/salvage/buildCheck'
-import { prepareBuildCheck } from 'lib/relics/salvage/buildScenarios'
+import {
+  prepareBuilds,
+  toStages,
+} from 'lib/relics/salvage/buildScenarios'
 import {
   getTier,
-  JUDGED_TIERS,
-  type JudgedTier,
   Tier,
 } from 'lib/relics/salvage/characterTiers'
+import { DropQuantiles } from 'lib/relics/salvage/dropQuantiles'
 import {
-  computeBar,
   evaluateSalvage,
-  getExceptionalTargets,
-  IdealScores,
+  futureLimit,
+  keepShare,
   type SalvageInput,
 } from 'lib/relics/salvage/evaluateSalvage'
 import { FARMING_DOMAINS } from 'lib/relics/salvage/farmingDomains'
-import { computeFarmingPriority } from 'lib/relics/salvage/farmingPriority'
+import { IdealScores } from 'lib/relics/salvage/gearValue'
 import {
   averageOutcome,
-  chanceToReach,
+  chanceToReachUnits,
   computeRollOutlook,
   computeStopPoints,
 } from 'lib/relics/salvage/rollOutlook'
@@ -45,31 +44,40 @@ import {
   buildSalvageDemands,
   groupCharacters,
 } from 'lib/relics/salvage/salvageDemands'
+import {
+  acheronMeta,
+  finished,
+  line,
+  makeDemand,
+  makeRelic,
+  scorer,
+  SETS,
+  strong,
+  UNWANTED,
+  WANTED,
+  weak,
+} from 'lib/relics/salvage/salvageFixtures'
 import { normalizeSalvagerSession } from 'lib/relics/salvage/salvagerSession'
 import {
-  DEFAULT_FIT_TARGETS,
   DEFAULT_SALVAGE_OPTIONS,
   DEFAULT_SALVAGER_SESSION,
   DemandGroup,
+  LevelKind,
   type SalvageDemand,
   SalvageReason,
   type SalvageResult,
   SalvageVerdict,
-  type Strictness,
 } from 'lib/relics/salvage/salvageTypes'
 import { computeFutureScores } from 'lib/relics/scoring/futureScore'
-import { RelicScorer } from 'lib/relics/scoring/relicScorer'
 import {
   getSetFactor,
   OFF_SET_FACTOR,
   resolveSetPreference,
-  type SetPreference,
   SetPreferenceSource,
   TWO_PIECE_SET_FACTOR,
   WANTED_SET_FACTOR,
 } from 'lib/sets/recommendations/setPreferences'
 import { getGameMetadata } from 'lib/state/gameMetadata'
-import { Metadata } from 'lib/state/metadataInitializer'
 import { getScoringMetadata } from 'lib/stores/scoring/scoringStore'
 import type {
   Character,
@@ -82,62 +90,24 @@ import {
   it,
 } from 'vitest'
 
-Metadata.initialize()
-
-const scorer = new RelicScorer()
-const acheronMeta = scorer.getMeta(Acheron.id)
-const WANTED = Sets.PioneerDiverOfDeadWaters
-const UNWANTED = Sets.PasserbyOfWanderingCloud
-const SETS: SetPreference = { fourPiece: [WANTED], twoPiece: [Sets.MusketeerOfWildWheat], ornaments: [Sets.IzumoGenseiAndTakamaDivineRealm] }
-
-let nextId = 0
-
-function line(stat: SubStats, rolls = 1) {
-  return { stat, value: SubStatValues[stat][5].mid * rolls }
-}
-
-function makeRelic(overrides: Partial<Relic> = {}): Relic {
-  return {
-    id: `relic-${nextId++}` as Relic['id'],
-    set: WANTED,
-    part: Parts.Head,
-    grade: 5,
-    enhance: 0,
-    equippedBy: undefined,
-    verified: true,
-    ageIndex: 0,
-    weightScore: 0,
-    initialRolls: 4,
-    main: { stat: Stats.HP, value: 112 },
-    augmentedStats: {} as Relic['augmentedStats'],
-    substats: [line(Stats.CR), line(Stats.CD), line(Stats.ATK_P), line(Stats.SPD)],
-    previewSubstats: [],
-    ...overrides,
-  }
-}
-
-const strong = (overrides: Partial<Relic> = {}) => makeRelic(overrides)
-const weak = (overrides: Partial<Relic> = {}) => makeRelic({ substats: [line(Stats.HP), line(Stats.DEF), line(Stats.DEF_P), line(Stats.RES)], ...overrides })
-const finished = (overrides: Partial<Relic> = {}) =>
-  makeRelic({ enhance: 15, substats: [line(Stats.CR, 3), line(Stats.CD, 3), line(Stats.ATK_P, 2), line(Stats.SPD)], ...overrides })
-
-function makeDemand(overrides: Partial<SalvageDemand> = {}): SalvageDemand {
-  return { characterId: Acheron.id, group: DemandGroup.USED, meta: acheronMeta, sets: SETS, equipped: {}, ...overrides }
-}
+const quantiles = new DropQuantiles()
 
 function evaluate(relics: Relic[], overrides: Partial<SalvageInput> = {}) {
   return evaluateSalvage({
     relics,
     demands: [makeDemand()],
-    exceptional: [],
+    quantiles,
+    reserved: new Map(),
+    levelPlan: [],
     keptRelicIds: [],
     savedBuildRelicIds: [],
-    options: { ...DEFAULT_SALVAGE_OPTIONS, protectLastUsable: false },
+    options: DEFAULT_SALVAGE_OPTIONS,
     ...overrides,
   })
 }
 
 const outlookOf = (relic: Relic) => computeRollOutlook(relic, acheronMeta, new IdealScores().get(relic, acheronMeta))
+const chanceAt = () => 0.2
 
 describe('roll outlook', () => {
   it.each([
@@ -154,7 +124,7 @@ describe('roll outlook', () => {
   it('chances fall as the target rises, and add up over hidden substats', () => {
     const outlook = outlookOf(makeRelic({ substats: makeRelic().substats.slice(0, 3) }))
     expect(outlook.branches.reduce((sum, branch) => sum + branch.probability, 0)).toBeCloseTo(1)
-    const chances = [0, 30, 50, 70, 90, 150].map((pct) => chanceToReach(outlook, pct))
+    const chances = [0, 15, 25, 35, 45, 100].map((units) => chanceToReachUnits(outlook, units))
     expect(chances[0]).toBeCloseTo(1)
     expect(chances[5]).toBe(0)
     expect(chances).toEqual(chances.slice().sort((a, b) => b - a))
@@ -174,68 +144,41 @@ describe('roll outlook', () => {
         const { low, mid, high } = lines[Math.floor(random() * 4)]
         raw += [low, mid, high][Math.floor(random() * 3)]
       }
-      if (outlook.toPct(raw) >= 65) reached++
+      if (raw >= 36) reached++
     }
-    expect(chanceToReach(outlook, 65)).toBeCloseTo(reached / runs, 1)
+    expect(chanceToReachUnits(outlook, 36)).toBeCloseTo(reached / runs, 1)
   })
 })
 
 describe('stop points', () => {
-  it('sit exactly where the chance drops below the minimum', () => {
+  it('ask for as many good rolls as it takes to keep the minimum chance', () => {
     const outlook = outlookOf(makeRelic())
-    const target = averageOutcome(outlook)
-    const stops = computeStopPoints(outlook, target, 0.2)
+    const { base, lines } = outlook.branches[0]
+    const target = 32
+    const stops = computeStopPoints(outlook, target, chanceAt)
     expect(stops.length).toBeGreaterThan(0)
 
     for (const stop of stops) {
       if (stop.type !== 'rolls') throw new Error('expected roll checks')
-      const { lines } = outlook.branches[0]
-      const chanceFrom = (pct: number) =>
-        chanceToReach({
-          ...outlook,
-          rolls: outlook.rolls - stop.rollsDone,
-          branches: [{ probability: 1, base: outlook.toRaw(pct), lines, revealed: [] }],
-        }, target)
-      expect(chanceFrom(stop.minScore + 0.2)).toBeGreaterThanOrEqual(0.2)
-      expect(chanceFrom(stop.minScore - 0.2)).toBeLessThan(0.2)
+      expect([3, 6, 9, 12]).toContain(stop.level)
+      const mean = (of: typeof lines) => of.reduce((sum, { mid }) => sum + mid, 0) / of.length
+      const good = lines.filter(({ stat }) => stop.goodStats.includes(stat))
+      const rest = lines.filter(({ stat }) => !stop.goodStats.includes(stat))
+      const chanceWith = (hits: number) => {
+        const rolled = hits * mean(good) + (rest.length ? (stop.rollsDone - hits) * mean(rest) : 0)
+        const left = { ...outlook, rolls: outlook.rolls - stop.rollsDone, branches: [{ ...outlook.branches[0], base: base + rolled }] }
+        return chanceToReachUnits(left, target)
+      }
+      expect(chanceWith(stop.minGoodRolls)).toBeGreaterThanOrEqual(0.2)
+      if (stop.minGoodRolls > 0) expect(chanceWith(stop.minGoodRolls - 1)).toBeLessThan(0.2)
     }
   })
 
-  it('are at upgrade levels before the last one', () => {
-    const outlook = outlookOf(makeRelic())
-    const levels = computeStopPoints(outlook, averageOutcome(outlook) + 5, 0.2).map((stop) => stop.level)
-    expect(levels.every((level) => [3, 6, 9, 12].includes(level))).toBe(true)
-  })
-
   it('ask for the new substat first if it is unknown', () => {
-    const stops = computeStopPoints(outlookOf(makeRelic({ substats: [line(Stats.CR), line(Stats.CD), line(Stats.HP)] })), 55, 0.2)
-    expect(stops).toMatchObject([{ type: 'reveal', level: 3 }])
-  })
-})
-
-describe('level to', () => {
-  const levelTo = (relic: Relic) => evaluate([relic])[0].levelTo
-
-  it('is the first stop point', () => {
-    // The relic to beat is good, so a few bad rolls can end it
-    const equipped = finished({ substats: [line(Stats.CR, 3), line(Stats.CD, 3), line(Stats.ATK_P), line(Stats.DEF, 2)] })
-    const [result] = evaluate([strong()], { demands: [makeDemand({ equipped: { [Parts.Head]: equipped } })] })
-    expect(result.stopPoints.length).toBeGreaterThan(0)
-    expect(result.levelTo).toBe(result.stopPoints[0].level)
-    expect(result.levelTo).toBeLessThan(15)
-  })
-
-  it('is where a hidden substat shows up', () => {
-    expect(levelTo(strong({ substats: strong().substats.slice(0, 3) }))).toBe(3)
-  })
-
-  it('is the maximum if there is nothing left to check', () => {
-    expect(levelTo(strong({ enhance: 12, substats: [line(Stats.CR, 3), line(Stats.CD, 2), line(Stats.ATK_P, 2), line(Stats.SPD)] }))).toBe(15)
-  })
-
-  it('is empty for relics that are not worth leveling', () => {
-    expect(levelTo(weak())).toBeUndefined()
-    expect(levelTo(finished())).toBeUndefined()
+    const outlook = outlookOf(makeRelic({ substats: [line(Stats.CR), line(Stats.CD), line(Stats.HP)] }))
+    expect(computeStopPoints(outlook, 30, chanceAt)).toMatchObject([{ type: 'reveal', level: 3 }])
+    // Nothing to check if any substat will do
+    expect(computeStopPoints(outlook, 5, chanceAt)).toEqual([])
   })
 })
 
@@ -263,144 +206,134 @@ describe('sets', () => {
 })
 
 describe('evaluateSalvage', () => {
-  it('levels a strong +0 relic and salvages a weak one', () => {
-    const [good, bad] = evaluate([strong(), weak()])
-    expect(good.verdict).toBe(SalvageVerdict.LEVEL)
-    expect(good.characterId).toBe(Acheron.id)
-    expect(bad).toMatchObject({ verdict: SalvageVerdict.SALVAGE, reason: SalvageReason.FIT })
-  })
+  const owned = (overrides: Partial<SalvageDemand> = {}) => makeDemand({ group: DemandGroup.OWNED, tier: Tier.T0, weight: 0, ...overrides })
+  const planned = (overrides: Partial<SalvageDemand> = {}) => makeDemand({ group: DemandGroup.PLANNED, weight: 0.5, ...overrides })
+  // Better than 97%, 91% and nearly none of all drops
+  const great = (overrides: Partial<Relic> = {}) =>
+    finished({ substats: [line(Stats.CR, 3), line(Stats.CD, 2), line(Stats.ATK_P), line(Stats.SPD, 3)], ...overrides })
+  const solid = (overrides: Partial<Relic> = {}) =>
+    finished({ substats: [line(Stats.CR, 2), line(Stats.CD, 2), line(Stats.ATK_P), line(Stats.SPD, 4)], ...overrides })
+  const poor = (overrides: Partial<Relic> = {}) =>
+    finished({ substats: [line(Stats.CR), line(Stats.HP, 3), line(Stats.DEF, 3), line(Stats.RES, 2)], ...overrides })
 
   it('leaves out equipped relics and keeps the input order', () => {
     const relics = [weak(), strong({ equippedBy: Acheron.id }), strong()]
     expect(evaluate(relics).map((result) => result.relicId)).toEqual([relics[0].id, relics[2].id])
   })
 
-  it('keeps finished relics instead of leveling them', () => {
-    expect(evaluate([finished()])[0].verdict).toBe(SalvageVerdict.KEEP)
+  it('compares relics for a character in use with what they wear', () => {
+    const wearing = (relic: Relic) => ({ demands: [makeDemand({ equipped: { Head: relic } })] })
+    expect(evaluate([solid()], wearing(poor()))[0].verdict).toBe(SalvageVerdict.KEEP)
+    expect(evaluate([solid()], wearing(great()))[0].verdict).toBe(SalvageVerdict.SALVAGE)
+    expect(evaluate([strong()], wearing(poor()))[0].fits[0].chance).toBeGreaterThan(evaluate([strong()], wearing(finished()))[0].fits[0].chance)
   })
 
-  it('values an off-set relic at half', () => {
-    const [wanted, off] = evaluate([strong(), strong({ set: UNWANTED })])
-    expect(off.fits[0].averageFit).toBeCloseTo(wanted.fits[0].averageFit / 2)
+  it('leaves close calls to the player', () => {
+    const [result] = evaluate([solid()], { demands: [makeDemand({ equipped: { Head: solid() } })] })
+    expect(result).toMatchObject({ verdict: SalvageVerdict.REVIEW, reason: SalvageReason.CLOSE })
   })
 
-  it('only levels a relic that can beat the equipped one', () => {
-    const best = finished({ equippedBy: Acheron.id, substats: [line(Stats.CR, 6), line(Stats.CD, 1), line(Stats.ATK_P), line(Stats.SPD)] })
-    const worse = makeRelic({ substats: [line(Stats.CR), line(Stats.HP), line(Stats.DEF), line(Stats.RES)] })
-    const open = evaluate([worse])[0].fits[0]
-    const beaten = evaluate([worse], { demands: [makeDemand({ equipped: { Head: best } })] })[0].fits[0]
-    expect(beaten.target).toBeGreaterThan(open.target)
-    expect(beaten.upgradeChance).toBeLessThan(open.upgradeChance)
+  it('keeps only the better drops for characters nobody plays yet', () => {
+    for (const demand of [owned(), owned({ group: DemandGroup.UNOWNED }), planned()]) {
+      const [good, bad] = evaluate([great(), poor()], { demands: [demand] })
+      expect(good).toMatchObject({ verdict: SalvageVerdict.KEEP, characterId: Acheron.id })
+      expect(bad.verdict).toBe(SalvageVerdict.SALVAGE)
+    }
+    // The wrong set or main stat is no use to them
+    const others = [great({ set: UNWANTED }), great({ part: Parts.Body, main: { stat: Stats.DEF_P, value: 54 } })]
+    expect(evaluate(others, { demands: [owned()] }).map(({ fits }) => fits)).toEqual([[], []])
+  })
+
+  it('tests promising drops for them with a few cheap levels, then stops', () => {
+    const [start, tested] = evaluate([strong(), great({ enhance: 6 })], { demands: [owned()] })
+    expect(start).toMatchObject({ verdict: SalvageVerdict.LEVEL, reason: SalvageReason.TEST, advice: { kind: LevelKind.TEST } })
+    expect(start.advice!.levelTo).toBeLessThanOrEqual(6)
+    expect(tested).toMatchObject({ verdict: SalvageVerdict.KEEP, reason: SalvageReason.PROMISING })
+    expect(evaluate([weak()], { demands: [owned()] })[0].verdict).toBe(SalvageVerdict.SALVAGE)
+  })
+
+  it('does not keep a relic an unused character already wears better than', () => {
+    const best = finished({ substats: [line(Stats.CR, 6), line(Stats.CD, 5), line(Stats.ATK_P), line(Stats.SPD)] })
+    expect(evaluate([great()], { demands: [owned({ equipped: { Head: best } })] })[0].fits[0].chance).toBe(0)
+  })
+
+  it('takes the leveling plan and reserved relics over', () => {
+    const [leveled, reserved] = [weak(), weak()]
+    const advice = { relicId: leveled.id, characterId: Acheron.id, kind: LevelKind.OPEN_SLOT, levelTo: 9, goal: 9, stopPoints: [], chance: 1, exp: 1 }
+    expect(evaluate([leveled, reserved], { levelPlan: [advice], reserved: new Map([[reserved.id, makeDemand()]]) })).toMatchObject([
+      { verdict: SalvageVerdict.LEVEL, reason: SalvageReason.UPGRADE, advice },
+      { verdict: SalvageVerdict.KEEP, reason: SalvageReason.LOADOUT },
+    ])
   })
 
   it('salvages 3 star relics', () => {
     expect(evaluate([strong({ grade: 3 })])[0]).toMatchObject({ verdict: SalvageVerdict.SALVAGE, reason: SalvageReason.LOW_RARITY })
   })
 
+  const geared = { demands: [makeDemand({ equipped: { Head: great() } })] }
+
   it('protects locked relics only with the toggle on', () => {
     const relics = [weak({ locked: true })]
-    const options = { ...DEFAULT_SALVAGE_OPTIONS, protectLastUsable: false }
-    expect(evaluate(relics)[0].verdict).toBe(SalvageVerdict.SALVAGE)
-    expect(evaluate(relics, { options: { ...options, protectLocked: true } })[0])
+    expect(evaluate(relics, geared)[0].verdict).toBe(SalvageVerdict.SALVAGE)
+    expect(evaluate(relics, { ...geared, options: { ...DEFAULT_SALVAGE_OPTIONS, protectLocked: true } })[0])
       .toMatchObject({ verdict: SalvageVerdict.KEEP, reason: SalvageReason.LOCKED })
   })
 
   it('protects manual keeps and saved builds', () => {
     const [a, b] = [weak(), weak()]
-    expect(evaluate([a, b], { keptRelicIds: [a.id], savedBuildRelicIds: [b.id] })).toMatchObject([
+    expect(evaluate([a, b], { ...geared, keptRelicIds: [a.id], savedBuildRelicIds: [b.id] })).toMatchObject([
       { verdict: SalvageVerdict.KEEP, reason: SalvageReason.MANUAL },
       { verdict: SalvageVerdict.KEEP, reason: SalvageReason.SAVED_BUILD },
     ])
   })
 
   it('keeps relics with exceptional rolls even if nobody wants the set', () => {
-    const relic = finished({ set: UNWANTED, substats: [line(Stats.CR, 5), line(Stats.CD, 2), line(Stats.ATK_P), line(Stats.SPD)] })
-    const demands = [makeDemand({ equipped: { Head: finished() } })]
-    expect(evaluate([relic], { demands })[0].verdict).not.toBe(SalvageVerdict.KEEP)
-    expect(evaluate([relic], { demands, exceptional: [{ meta: acheronMeta, minPct: 80 }] })[0]).toMatchObject({
-      verdict: SalvageVerdict.KEEP,
-      reason: SalvageReason.EXCEPTIONAL,
-    })
+    const relic = finished({ set: UNWANTED, substats: [line(Stats.CR, 5), line(Stats.CD, 4), line(Stats.ATK_P), line(Stats.SPD)] })
+    expect(evaluate([relic], { demands: [owned()] })[0]).toMatchObject({ verdict: SalvageVerdict.KEEP, reason: SalvageReason.EXCEPTIONAL })
   })
 
-  it('keeps the last usable piece until the slot is filled', () => {
-    const spare = finished({ substats: [line(Stats.CR, 2), line(Stats.HP), line(Stats.DEF, 4), line(Stats.RES, 2)] })
-    const options = { ...DEFAULT_SALVAGE_OPTIONS, fit: { ...DEFAULT_FIT_TARGETS, usedMin: 50 } }
-    expect(evaluate([spare], { options })[0]).toMatchObject({ verdict: SalvageVerdict.KEEP, reason: SalvageReason.LAST_USABLE })
-    expect(evaluate([spare], { options: { ...options, protectLastUsable: false } })[0].verdict).not.toBe(SalvageVerdict.KEEP)
-    expect(evaluate([spare], { options, demands: [makeDemand({ equipped: { Head: finished() } })] })[0].reason).toBe(SalvageReason.FIT)
+  it('keeps the last relic with a rare main stat, but not a second one', () => {
+    const rope = () => weak({ set: Sets.BrokenKeel, part: Parts.LinkRope, main: { stat: Stats.ERR, value: 19 }, enhance: 15 })
+    const demands = [owned({ characterId: Pela.id, meta: scorer.getMeta(Pela.id) })]
+    const reasons = evaluate([rope(), rope()], { demands }).map(({ reason }) => reason)
+    expect(reasons.filter((reason) => reason === SalvageReason.LAST_MAIN_STAT)).toHaveLength(1)
   })
 
-  it('keeps an off-set piece for a team character with an empty slot, but not over a wanted one', () => {
-    const substats = [line(Stats.CR, 2), line(Stats.HP), line(Stats.DEF, 4), line(Stats.RES, 2)]
-    const offSet = finished({ set: UNWANTED, substats })
-    const options = { ...DEFAULT_SALVAGE_OPTIONS, fit: { ...DEFAULT_FIT_TARGETS, usedMin: 50 } }
-    const reasons = (relics: Relic[], demand: Partial<SalvageDemand> = {}) =>
-      evaluate(relics, { options, demands: [makeDemand(demand)] }).map((result) => result.reason)
-
-    expect(reasons([offSet])).toEqual([SalvageReason.LAST_USABLE])
-    expect(reasons([offSet, finished({ substats })])).toEqual([SalvageReason.FIT, SalvageReason.LAST_USABLE])
-    expect(reasons([offSet], { equipped: { Head: weak({ enhance: 15 }) } })).toEqual([SalvageReason.FIT])
-    expect(reasons([offSet], { group: DemandGroup.PLANNED })).toEqual([SalvageReason.FIT])
+  it('keeps a few copies of the same kind, and the best ones', () => {
+    const relics = Array.from({ length: 20 }, (_, i) => great({ ageIndex: i }))
+    const best = great({ substats: [line(Stats.CR, 3), line(Stats.CD, 2.4), line(Stats.ATK_P), line(Stats.SPD, 2)] })
+    const kept = (demand: SalvageDemand, strictness: -1 | 0 | 1 = 0) =>
+      evaluate([...relics, best], { demands: [demand], options: { ...DEFAULT_SALVAGE_OPTIONS, strictness } })
+        .filter((result) => result.verdict === SalvageVerdict.KEEP)
+    // The next upgrade is all that counts for someone in use
+    expect(kept(makeDemand())).toHaveLength(2)
+    expect(kept(planned())).toHaveLength(3)
+    expect(kept(owned())).toHaveLength(3)
+    expect(kept(owned(), -1)).toHaveLength(4)
+    expect(kept(owned()).map(({ relicId }) => relicId)).toContain(best.id)
   })
 
-  it.each([DemandGroup.OWNED, DemandGroup.UNOWNED])('lets characters the player does not play save a relic, but never level it: %s', (group) => {
-    const other = makeDemand({ group, tier: Tier.T0 })
-    const own = makeDemand({ characterId: Pela.id, meta: scorer.getMeta(Pela.id), sets: { ...SETS, fourPiece: [UNWANTED] } })
-
-    expect(evaluate([finished()], { demands: [other] })[0]).toMatchObject({ verdict: SalvageVerdict.KEEP, characterId: Acheron.id })
-    expect(evaluate([strong()], { demands: [other] })[0].verdict).not.toBe(SalvageVerdict.LEVEL)
-    expect(evaluate([weak()], { demands: [own, other] })[0]).toMatchObject({ verdict: SalvageVerdict.SALVAGE, characterId: Pela.id })
-    expect(evaluate([strong()], { demands: [other, makeDemand()] })[0].verdict).toBe(SalvageVerdict.LEVEL)
+  it('limits what is kept for characters nobody plays, all of them together', () => {
+    const sets = FARMING_DOMAINS.filter(({ type }) => type === 'cavern').flatMap((domain) => domain.sets) as Relic['set'][]
+    const relics = sets.flatMap((set) => [Parts.Head, Parts.Hands].flatMap((part) => [great({ set, part }), great({ set, part })]))
+    const demands = [owned({ sets: { ...SETS, fourPiece: sets as typeof SETS.fourPiece } })]
+    const results = evaluate(relics, { demands })
+    expect(relics.length).toBeGreaterThan(50)
+    expect(results.filter(({ reason }) => reason === SalvageReason.GOOD)).toHaveLength(futureLimit(DEFAULT_SALVAGE_OPTIONS))
+    expect(results.some(({ reason }) => reason === SalvageReason.LIMIT)).toBe(true)
   })
 
-  const spareOptions = { ...DEFAULT_SALVAGE_OPTIONS, protectLastUsable: false }
-  const isSpare = (result: SalvageResult) => result.reason === SalvageReason.SPARE
-
-  it('keeps three spares for a character in use, and one for everyone else', () => {
-    const relics = Array.from({ length: 20 }, () => finished())
-    const kept = (demands: SalvageDemand[]) => evaluate(relics, { demands }).filter((result) => result.verdict === SalvageVerdict.KEEP).length
-    const owned = makeDemand({ group: DemandGroup.OWNED, tier: Tier.T0 })
-    expect(kept([makeDemand()])).toBe(3)
-    expect(kept([makeDemand({ group: DemandGroup.PLANNED })])).toBe(2)
-    expect(kept([owned])).toBe(1)
-    expect(kept([owned, makeDemand()])).toBe(3)
-    expect(evaluate(relics, { demands: [owned] })[19]).toMatchObject({ verdict: SalvageVerdict.SALVAGE, reason: SalvageReason.SPARE, spares: 1 })
-  })
-
-  it('counts spares per main stat and keeps the best ones', () => {
-    const better = finished({ substats: [line(Stats.CR, 4), line(Stats.CD, 4), line(Stats.ATK_P), line(Stats.SPD)] })
-    const body = (stat: typeof Stats.CR | typeof Stats.CD) => finished({ part: Parts.Body, main: { stat, value: 32 } })
-    const demands = [makeDemand({ group: DemandGroup.UNOWNED, tier: Tier.T0, sets: { ...SETS } })]
-    const fit = { ...DEFAULT_FIT_TARGETS, tiers: { ...DEFAULT_FIT_TARGETS.tiers, [Tier.T0]: 40 } }
-    const results = evaluate([finished(), better, body(Stats.CR), body(Stats.CD)], { demands, options: { ...spareOptions, fit } })
-    expect(results.map(isSpare)).toEqual([true, false, false, false])
-  })
-
-  it('does not keep a relic an unused character already wears better than', () => {
-    const owned = (equipped: SalvageDemand['equipped']) => [makeDemand({ group: DemandGroup.OWNED, tier: Tier.T0, equipped })]
-    const best = finished({ substats: [line(Stats.CR, 4), line(Stats.CD, 4), line(Stats.ATK_P), line(Stats.SPD)] })
-    expect(evaluate([finished()], { demands: owned({}) })[0].verdict).toBe(SalvageVerdict.KEEP)
-    expect(evaluate([finished()], { demands: owned({ Head: best }) })[0].verdict).not.toBe(SalvageVerdict.KEEP)
-  })
-
-  it('does not count unlevelled relics with only a better average as better for a character in use', () => {
-    const done = finished({ substats: [line(Stats.CR, 2), line(Stats.CD, 2), line(Stats.ATK_P), line(Stats.SPD)] })
-    const [result, ...others] = evaluate([done, ...Array.from({ length: 3 }, () => strong())], { options: spareOptions })
-    expect(others[0].fits[0].averageFit).toBeGreaterThan(result.fits[0].averageFit)
-    expect(isSpare(result)).toBe(false)
-  })
-
-  it('never turns a level verdict into a spare', () => {
-    const relics = [strong(), finished({ substats: [line(Stats.CR, 6), line(Stats.CD, 4), line(Stats.ATK_P), line(Stats.SPD)] })]
-    relics.push({ ...relics[1], id: 'copy-1' as Relic['id'] }, { ...relics[1], id: 'copy-2' as Relic['id'] })
-    expect(evaluate(relics, { options: { ...spareOptions, minChance: 0.01 } })[0].verdict).toBe(SalvageVerdict.LEVEL)
+  it('does not let a fresh drop push out a relic that turned out well', () => {
+    const [done, ...others] = evaluate([solid(), ...Array.from({ length: 5 }, () => strong())])
+    expect(others[0].fits[0].averagePct).toBeGreaterThan(0)
+    expect(done.reason).toBe(SalvageReason.BACKUP)
   })
 
   it('never keeps more when asked to salvage more', () => {
-    const relics = [strong(), weak(), finished(), strong({ set: UNWANTED }), makeRelic({ enhance: 6 })]
+    const relics = [strong(), weak(), solid(), great(), poor(), strong({ set: UNWANTED }), makeRelic({ enhance: 6 })]
+    const demands = [makeDemand({ equipped: { Head: poor() } }), owned()]
     const salvaged = ([-1, 0, 1] as const).map((strictness) =>
-      evaluate(relics, { options: { ...spareOptions, strictness } }).filter((result) => result.verdict === SalvageVerdict.SALVAGE).length
+      evaluate(relics, { demands, options: { ...DEFAULT_SALVAGE_OPTIONS, strictness } }).filter((result) => result.verdict === SalvageVerdict.SALVAGE).length
     )
     expect(salvaged).toEqual(salvaged.slice().sort((a, b) => a - b))
   })
@@ -409,30 +342,12 @@ describe('evaluateSalvage', () => {
     expect(evaluate([strong()], { demands: [] })[0].verdict).toBe(SalvageVerdict.REVIEW)
   })
 
-  it('bases the bar on equipped gear, within limits', () => {
-    const used = (equippedFit?: number) => computeBar({ group: DemandGroup.USED }, equippedFit, DEFAULT_SALVAGE_OPTIONS)
-    expect([used(), used(60), used(99)]).toEqual([30, 55, 75])
-  })
-
-  it('asks for more the lower the tier, and follows custom percentages', () => {
-    const bars = (group: DemandGroup) => JUDGED_TIERS.map((tier) => computeBar({ group, tier }, 50, DEFAULT_SALVAGE_OPTIONS))
-    expect(bars(DemandGroup.UNOWNED)).toEqual([65, 70, 75, 80, 85, 90, 95])
-    expect(bars(DemandGroup.OWNED)).toEqual([60, 65, 70, 75, 80, 85, 90])
-
-    const fit = { ...DEFAULT_FIT_TARGETS, usedMin: 40, planned: 45, tiers: { ...DEFAULT_FIT_TARGETS.tiers, [Tier.T1]: 60 } }
-    const options = { ...DEFAULT_SALVAGE_OPTIONS, fit }
-    expect(computeBar({ group: DemandGroup.USED }, undefined, options)).toBe(40)
-    expect(computeBar({ group: DemandGroup.PLANNED }, undefined, options)).toBe(45)
-    expect(computeBar({ group: DemandGroup.UNOWNED, tier: Tier.T1 }, undefined, options)).toBe(60)
-  })
-
-  it('moves low bars more than high ones, and never to 100', () => {
-    const bars = (strictness: Strictness) =>
-      [Tier.T0, Tier.T2, Tier.T4].map((tier) =>
-        Math.round(computeBar({ group: DemandGroup.UNOWNED, tier: tier as JudgedTier }, undefined, { ...DEFAULT_SALVAGE_OPTIONS, strictness }))
-      )
-    expect(bars(-1)).toEqual([58, 82, 94])
-    expect(bars(1)).toEqual([72, 88, 96])
+  it('asks for more the lower the tier', () => {
+    const share = (tier: Tier, strictness: -1 | 0 | 1 = 0) =>
+      keepShare({ group: DemandGroup.UNOWNED, tier: tier as SalvageDemand['tier'] }, { ...DEFAULT_SALVAGE_OPTIONS, strictness })
+    expect([Tier.T0, Tier.T1, Tier.T3].map((tier) => share(tier))).toEqual([0.1, 0.05, 0.02])
+    expect([share(Tier.T0, -1), share(Tier.T0, 1)]).toEqual([0.2, 0.05])
+    expect(keepShare({ group: DemandGroup.PLANNED }, DEFAULT_SALVAGE_OPTIONS)).toBe(0.2)
   })
 })
 
@@ -445,9 +360,10 @@ describe('demands', () => {
 
   it('uses geared characters until the player picks some', () => {
     const owned = { group: DemandGroup.OWNED, tier: Tier.T4 }
-    expect([...groupCharacters(DEFAULT_SALVAGER_SESSION, characters)]).toEqual([[Kafka.id, { group: DemandGroup.USED }], [Pela.id, owned]])
+    const own = { ...DEFAULT_SALVAGER_SESSION, options: { ...DEFAULT_SALVAGE_OPTIONS, considerTopTier: false } }
+    expect([...groupCharacters(own, characters)]).toEqual([[Kafka.id, { group: DemandGroup.USED }], [Pela.id, owned]])
 
-    const session = { ...DEFAULT_SALVAGER_SESSION, usedCharacters: [Pela.id], plannedCharacters: [Acheron.id], ignoredCharacters: [Kafka.id] }
+    const session = { ...own, usedCharacters: [Pela.id], plannedCharacters: [Acheron.id], ignoredCharacters: [Kafka.id] }
     expect([...groupCharacters(session, characters)]).toEqual([
       [Pela.id, { group: DemandGroup.USED }],
       [Acheron.id, { group: DemandGroup.PLANNED }],
@@ -459,9 +375,6 @@ describe('demands', () => {
     const withArlan = [...characters, character(ARLAN)]
     expect(groupCharacters(DEFAULT_SALVAGER_SESSION, withArlan).has(ARLAN)).toBe(false)
     expect(groupCharacters({ ...DEFAULT_SALVAGER_SESSION, usedCharacters: [ARLAN] }, withArlan).get(ARLAN)?.group).toBe(DemandGroup.USED)
-
-    const targets = getExceptionalTargets([Acheron.id, Pela.id, ARLAN], (id) => scorer.getMeta(id), DEFAULT_FIT_TARGETS)
-    expect(targets.map(({ minPct }) => minPct)).toEqual([80, 95])
   })
 
   it('has a tier for every character in the game', () => {
@@ -476,7 +389,7 @@ describe('demands', () => {
       return [...groups].filter(([, { group }]) => group === DemandGroup.UNOWNED).map(([id]) => id as string)
     }
 
-    expect(unowned([], { options: DEFAULT_SALVAGE_OPTIONS })).toEqual([])
+    expect(unowned([], { options: { ...DEFAULT_SALVAGE_OPTIONS, considerTopTier: false } })).toEqual([])
     const all = unowned([])
     expect(all).toEqual(expect.arrayContaining([Acheron.id, '1217b1', '8010', Pela.id]))
     expect(all).not.toContain('1217')
@@ -494,31 +407,34 @@ describe('demands', () => {
     expect(load({ teams, usedCharacters: [] })).toMatchObject({ teams, usedCharacters: [], plannedCharacters: [] })
   })
 
+  it('keeps a character on their first team', () => {
+    const session = normalizeSalvagerSession({ usedCharacters: [], teams: [[Kafka.id, Pela.id], [Acheron.id, Kafka.id]] }, () => true, () => true)
+    expect(session.teams).toEqual([[Kafka.id, Pela.id, null, null], [Acheron.id, null, null, null]])
+  })
+
+  it('drops settings that no longer exist', () => {
+    const options = { strictness: -20, minChance: 0.2, rules: { copies: 5 } } as unknown as typeof DEFAULT_SALVAGE_OPTIONS
+    expect(normalizeSalvagerSession({ options }, () => true, () => true).options).toEqual({
+      ...DEFAULT_SALVAGE_OPTIONS,
+      strictness: -1,
+      rules: { ...DEFAULT_SALVAGE_OPTIONS.rules, copies: 5 },
+    })
+  })
+
+  it('weighs characters by how they count', () => {
+    const weights = (changes: Partial<typeof DEFAULT_SALVAGER_SESSION>) => {
+      const session = { ...DEFAULT_SALVAGER_SESSION, usedCharacters: [Kafka.id], plannedCharacters: [Acheron.id], ...changes }
+      const demands = buildSalvageDemands(session, characters, {}, (id) => scorer.getMeta(id), getScoringMetadata)
+      return [Kafka.id, Acheron.id, Pela.id].map((id) => demands.find(({ characterId }) => characterId === id)?.weight)
+    }
+    expect(weights({})).toEqual([1, 0.5, 0])
+    expect(weights({ priorityCharacters: [Kafka.id] })).toEqual([2, 0.5, 0])
+    expect(weights({ options: { ...DEFAULT_SALVAGE_OPTIONS, farmForPlanned: false } })).toEqual([1, 0, 0])
+  })
+
   it('collects equipped relics', () => {
     const [kafka] = buildSalvageDemands(DEFAULT_SALVAGER_SESSION, characters, { [relic.id]: relic }, (id) => scorer.getMeta(id), getScoringMetadata)
     expect(kafka.equipped).toEqual({ Head: relic })
-  })
-})
-
-describe('farming priority', () => {
-  it('ranks the domains of wanted sets first and is repeatable', () => {
-    const results = computeFarmingPriority([makeDemand()])
-    const domainOf = (set: string) => FARMING_DOMAINS.find((domain) => (domain.sets as string[]).includes(set))!.id
-    const top = results.filter((result) => result.gainPerRun > 0).map((result) => result.domainId)
-    expect(top.slice().sort()).toEqual([WANTED, Sets.MusketeerOfWildWheat, Sets.IzumoGenseiAndTakamaDivineRealm].map(domainOf).sort())
-    expect(top.indexOf(domainOf(WANTED))).toBeLessThan(top.indexOf(domainOf(Sets.MusketeerOfWildWheat)))
-    expect(computeFarmingPriority([makeDemand()])).toEqual(results)
-  })
-
-  it('gives less for slots that are already good', () => {
-    const wanted = (demand: SalvageDemand) => computeFarmingPriority([demand])[0]
-    const filled = makeDemand({ equipped: { Head: finished(), Hands: finished({ part: Parts.Hands, main: { stat: Stats.ATK, value: 352 } }) } })
-    expect(wanted(filled).gainPerRun).toBeLessThan(wanted(makeDemand()).gainPerRun)
-    expect(wanted(filled).runsPerUpgrade).toBeGreaterThan(wanted(makeDemand()).runsPerUpgrade)
-  })
-
-  it('ignores characters that are not in use', () => {
-    expect(computeFarmingPriority([makeDemand({ group: DemandGroup.OWNED })])).toEqual([])
   })
 })
 
@@ -556,9 +472,8 @@ describe('build check', () => {
     const results = [SalvageVerdict.SALVAGE, SalvageVerdict.REVIEW, SalvageVerdict.LEVEL].map((verdict, i): SalvageResult => ({
       relicId: `r${i}` as Relic['id'],
       verdict,
-      reason: SalvageReason.FIT,
+      reason: SalvageReason.WEAK,
       fits: [],
-      stopPoints: [],
     }))
     const checked = applyBuildCheck(results, results.map(({ relicId }) => ({ relicId, characterId: Kafka.id, gain: 0.1 })))
     expect(checked.map(({ verdict }) => verdict)).toEqual([SalvageVerdict.KEEP, SalvageVerdict.KEEP, SalvageVerdict.LEVEL])
@@ -570,30 +485,24 @@ describe('build check', () => {
     const byId = Object.fromEntries(relics.map((relic) => [relic.id, relic]))
     const acheron = { id: Acheron.id, equipped: {}, builds: [], form: {} } as unknown as Character
     const gallagher = { ...acheron, id: '1301' as CharacterId }
-    const results = relics.map((relic): SalvageResult => ({
-      relicId: relic.id,
-      verdict: SalvageVerdict.SALVAGE,
-      reason: SalvageReason.FIT,
-      fits: [],
-      stopPoints: [],
-    }))
     const session = { ...DEFAULT_SALVAGER_SESSION, usedCharacters: [Acheron.id, gallagher.id] }
-    const { input, unsupported } = prepareBuildCheck(session, [acheron, gallagher], byId, results)
+    const { scenarios, unsupported } = prepareBuilds(session, [acheron, gallagher], byId)
     expect(unsupported).toEqual([gallagher.id])
+    const loose = relics.map((relic) => ({ ...toStages(relic).maxed, atRisk: true }))
     // It has to survive the trip to the worker
-    expect(checkBuilds(structuredClone(input))).toMatchObject([{ relicId: relics[0].id, characterId: Acheron.id }])
+    expect(checkBuilds(structuredClone({ scenarios, loose }))).toMatchObject([{ relicId: relics[0].id, characterId: Acheron.id }])
   })
 })
 
 describe('salvage checklist', () => {
-  const entry = (ageIndex: number, averageFit: number, overrides: Partial<Relic> = {}, verdict = SalvageVerdict.SALVAGE) => {
+  const entry = (ageIndex: number, betterThan: number, overrides: Partial<Relic> = {}, verdict = SalvageVerdict.SALVAGE) => {
     const relic = makeRelic({ ageIndex, ...overrides })
-    const fits = [{ averageFit, bar: 50 }] as SalvageResult['fits']
-    return { ...relic, result: { relicId: relic.id, verdict, reason: SalvageReason.FIT, fits, stopPoints: [] } }
+    const fits = [{ betterThan, chance: 0 }] as SalvageResult['fits']
+    return { ...relic, result: { relicId: relic.id, verdict, reason: SalvageReason.WEAK, fits } }
   }
 
   it('lists the oldest first, and picks the weakest for a goal', () => {
-    const entries = [entry(3, 10), entry(1, 40), entry(2, 20), entry(4, 45, { grade: 3 }), entry(0, 5, {}, SalvageVerdict.KEEP)]
+    const entries = [entry(3, 0.1), entry(1, 0.4), entry(2, 0.2), entry(4, 0.45, { grade: 3 }), entry(0, 0.05, {}, SalvageVerdict.KEEP)]
     const ages = (goal: number | null) => getSalvageChecklist(entries, goal).map(({ ageIndex }) => ageIndex)
     expect(ages(null)).toEqual([1, 2, 3, 4])
     expect(ages(2)).toEqual([3, 4])

@@ -2,7 +2,8 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: clamp(1260px, 100%, 1400px);
+  width: min(100%, 1400px);
+  padding-right: 20px;
   margin-bottom: 100px;
 }
 
@@ -14,37 +15,10 @@
   box-shadow: var(--shadow-card-flat);
 }
 
-.options {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px 28px;
-  align-items: start;
-}
-
 .hint {
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 1.4;
-}
-
-.fitTargets {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 24px;
-}
-
-.percentages {
-  display: grid;
-  grid-template-columns: repeat(4, 96px);
-  align-items: end;
-  gap: 12px;
-}
-
-.hints {
-  display: flex;
-  justify-content: space-between;
-  gap: 24px;
 }
 
 .checklist {
@@ -59,7 +33,7 @@
 
 .split {
   display: grid;
-  grid-template-columns: 1fr 380px;
+  grid-template-columns: minmax(0, 1fr) 380px;
   gap: 12px;
   align-items: start;
 }
@@ -86,14 +60,6 @@
   text-align: center;
 }
 
-.stops {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding-left: 18px;
-}
-
 .row {
   display: flex;
   align-items: center;
@@ -113,30 +79,10 @@
   gap: 12px;
 }
 
-.columns {
-  display: grid;
-  grid-template-columns: 1fr 480px;
-  gap: 12px;
-  align-items: start;
-}
-
-.teamSlots {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
 .avatar {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-}
-
-.roster {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
 }
 
 .tiles {
@@ -213,4 +159,100 @@
 .setIcon {
   width: 32px;
   height: 32px;
+}
+
+.options {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.optionsText {
+  flex: 1;
+}
+
+.percentages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  background: var(--layer-1);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.list > * {
+  padding: 12px 14px;
+}
+
+.list > * + * {
+  border-top: var(--border-subtle);
+}
+
+.todo {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr) 130px minmax(0, 1.1fr);
+  gap: 20px;
+  align-items: center;
+}
+
+.todo > button {
+  justify-self: start;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+
+.instruction {
+  font-weight: 600;
+}
+
+.helps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px 16px;
+}
+
+@media (max-width: 900px) {
+  .options,
+  .checklist,
+  .titleRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .split,
+  .todo,
+  .step {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
 }

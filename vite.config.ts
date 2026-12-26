@@ -1,9 +1,27 @@
 import react from '@vitejs/plugin-react'
 import { i18nextHMRPlugin } from 'i18next-hmr/vite'
+import { createHash } from 'node:crypto'
+import {
+  readdirSync,
+  readFileSync,
+} from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 
+// Changes with the texts, so a new version never shows texts the browser kept from the last one
+function hashLocales(): string {
+  const dir = resolve(import.meta.dirname, 'public/locales')
+  const hash = createHash('sha256')
+  for (const file of readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.yaml')).sort()) {
+    hash.update(file).update(readFileSync(resolve(dir, file)))
+  }
+  return hash.digest('hex').slice(0, 10)
+}
+
 export default defineConfig({
+  define: {
+    'import.meta.env.VITE_LOCALES_VERSION': JSON.stringify(hashLocales()),
+  },
   base: '/star-rail-optimizer',
   plugins: [
     i18nextHMRPlugin({ localesDir: 'public/locales' }),

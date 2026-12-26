@@ -8,6 +8,7 @@ import { NavigationRail } from 'lib/layout/NavigationRail'
 import { SceneBackdrop } from 'lib/layout/SceneBackdrop'
 import { GlobalModals } from 'lib/overlays/GlobalModals'
 import { Gradient } from 'lib/rendering/gradient'
+import { AdvisorWatcher } from 'lib/stores/advisor/AdvisorWatcher'
 import { useThemeStore } from 'lib/stores/themeStore'
 import {
   ScannerWebsocket,
@@ -53,6 +54,7 @@ export function App() {
           </div>
           <GlobalModals />
           <LiveScanner />
+          <AdvisorWatcher />
         </ConfirmModalProvider>
       </ModalsProvider>
     </MantineProvider>

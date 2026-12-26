@@ -37,6 +37,11 @@ describe('setStatus', () => {
     expect(session().usedCharacters).toEqual([ACHERON, PELA])
   })
 
+  it('takes the starting guess over once confirmed', () => {
+    SalvagerController.confirmUsed()
+    expect(session().usedCharacters).toEqual([KAFKA, ACHERON])
+  })
+
   it('leaves who is in use open if the change is about someone else', () => {
     SalvagerController.setStatus(ELLEN, CharacterStatus.PLANNED)
     expect(session()).toMatchObject({ usedCharacters: [], plannedCharacters: [ELLEN] })
@@ -48,5 +53,33 @@ describe('setStatus', () => {
     expect(session().ignoredCharacters).toEqual([])
     SalvagerController.setStatus(PELA, CharacterStatus.IGNORED)
     expect(session()).toMatchObject({ usedCharacters: [KAFKA, ACHERON], ignoredCharacters: [PELA] })
+  })
+})
+
+describe('teams', () => {
+  beforeEach(() => {
+    useGlobalStore.getState().setSavedSessionKey('relicSalvager', { ...DEFAULT_SALVAGER_SESSION, usedCharacters: [KAFKA] })
+    useCharacterStore.getState().setCharacters([KAFKA, PELA].map((id) => ({ id, equipped: {}, builds: [], form: {} } as unknown as Character)))
+    SalvagerController.addTeam()
+    SalvagerController.addTeam()
+  })
+
+  it('moves a character to their new team', () => {
+    SalvagerController.setTeamMember(0, 0, KAFKA)
+    SalvagerController.setTeamMember(1, 2, KAFKA)
+    expect(session().teams).toEqual([[null, null, null, null], [null, null, KAFKA, null]])
+  })
+
+  it('counts everyone on a team as played or planned', () => {
+    SalvagerController.setTeamMember(0, 0, PELA)
+    SalvagerController.setTeamMember(0, 1, ELLEN)
+    expect(session()).toMatchObject({ usedCharacters: [KAFKA, PELA], plannedCharacters: [ELLEN] })
+  })
+
+  it('takes characters nobody plays off their team', () => {
+    SalvagerController.setTeamMember(0, 0, KAFKA)
+    SalvagerController.togglePriority(KAFKA)
+    SalvagerController.setStatus(KAFKA, CharacterStatus.TIER)
+    expect(session()).toMatchObject({ teams: [[null, null, null, null], [null, null, null, null]], priorityCharacters: [] })
   })
 })

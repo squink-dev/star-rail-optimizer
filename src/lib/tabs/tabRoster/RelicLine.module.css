@@ -1,0 +1,22 @@
+.line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+
+.text {
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.note {
+  color: var(--text-secondary);
+  font-size: 12px;
+}

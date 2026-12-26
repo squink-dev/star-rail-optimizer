@@ -47,7 +47,9 @@
 }
 
 .icon {
+  position: relative;
   display: grid;
+  width: 100%;
   place-items: center;
   height: 24px;
 }
@@ -102,4 +104,21 @@
   .rail {
     display: none;
   }
+}
+
+.badge {
+  position: absolute;
+  top: -5px;
+  left: calc(50% + 6px);
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  color: #14161f;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  background: #ece6d8;
+  border-radius: 8px;
 }

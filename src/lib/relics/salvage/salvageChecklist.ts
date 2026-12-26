@@ -18,5 +18,5 @@ export function getSalvageChecklist<T extends Entry>(entries: T[], goal: number 
 
 /** How close it comes to being good enough for someone. */
 function margin({ result }: Entry): number {
-  return Math.max(-Infinity, ...result.fits.map((fit) => fit.averageFit - fit.bar))
+  return Math.max(-Infinity, ...result.fits.map((fit) => fit.betterThan + fit.chance))
 }

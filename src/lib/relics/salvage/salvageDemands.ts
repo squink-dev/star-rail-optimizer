@@ -23,11 +23,17 @@ import type {
   RelicId,
 } from 'types/relic'
 
-type DemandSession = Pick<RelicSalvagerSession, 'usedCharacters' | 'plannedCharacters' | 'ignoredCharacters' | 'setPreferences' | 'options'>
+type DemandSession = Pick<
+  RelicSalvagerSession,
+  'usedCharacters' | 'plannedCharacters' | 'ignoredCharacters' | 'priorityCharacters' | 'setPreferences' | 'options'
+>
 type Grouped = { group: DemandGroup, tier?: JudgedTier }
 
 // Characters newer than the tier list are judged like the best ones, so nothing good for them is lost
 const UNKNOWN_TIER = Tier.T0
+// Gear for someone who isn't here yet can wait a little
+const PLANNED_WEIGHT = 0.5
+const PRIORITY_FACTOR = 2
 
 /** The characters in use. Until the player picks some, those are the ones wearing relics. */
 export function getUsedCharacters(session: Pick<DemandSession, 'usedCharacters'>, characters: Character[]): CharacterId[] {
@@ -89,11 +95,18 @@ export function buildSalvageDemands(
       characterId,
       group,
       tier,
+      weight: getWeight(session, characterId, group),
       meta: getScorerMetadata(characterId),
       sets: resolveSetPreference(characterId, getMetadata(characterId), session.setPreferences).sets,
       equipped,
     }
   })
+}
+
+function getWeight({ priorityCharacters, options }: DemandSession, id: CharacterId, group: DemandGroup): number {
+  if (group === DemandGroup.PLANNED && !options.farmForPlanned) return 0
+  const base = group === DemandGroup.USED ? 1 : (group === DemandGroup.PLANNED ? PLANNED_WEIGHT : 0)
+  return priorityCharacters.includes(id) ? base * PRIORITY_FACTOR : base
 }
 
 export function savedBuildRelicIds(characters: Character[]): RelicId[] {

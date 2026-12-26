@@ -36,6 +36,7 @@ const PAGE_IMPORTS: Record<AppPages, () => Promise<ComponentType>> = {
   [AppPages.OPTIMIZER]: () => import('lib/tabs/tabOptimizer/OptimizerTab').then((m) => m.OptimizerTab),
   [AppPages.CHARACTERS]: () => import('lib/tabs/tabCharacters/CharacterTab').then((m) => m.CharacterTab),
   [AppPages.RELICS]: () => import('lib/tabs/tabRelics/RelicsTab').then((m) => m.RelicsTab),
+  [AppPages.TEAMS]: () => import('lib/tabs/tabRoster/RosterTab').then((m) => m.RosterTab),
   [AppPages.SALVAGER]: () => import('lib/tabs/tabSalvager/SalvagerTab').then((m) => m.SalvagerTab),
   [AppPages.IMPORT]: () => import('lib/tabs/tabImport/ImportTab').then((m) => m.ImportTab),
   [AppPages.SHOWCASE]: () => import('lib/tabs/tabShowcase/ShowcaseTab').then((m) => m.ShowcaseTab),
@@ -55,7 +56,7 @@ const PAGE_ELEMENTS = Object.fromEntries(PAGES.map((page) => {
 })) as Record<AppPages, ReactElement>
 
 /** Fetched while the browser is idle, so the first visit does not wait on the network. The pages themselves mount on that visit. */
-const PRELOADED_PAGES = [AppPages.OPTIMIZER, AppPages.CHARACTERS, AppPages.RELICS, AppPages.SALVAGER]
+const PRELOADED_PAGES = [AppPages.OPTIMIZER, AppPages.CHARACTERS, AppPages.RELICS, AppPages.TEAMS, AppPages.SALVAGER]
 const PRELOAD_DELAY_MS = 1500
 
 let optimizerInitialized = false

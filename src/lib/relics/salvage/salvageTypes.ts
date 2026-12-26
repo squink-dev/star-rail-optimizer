@@ -1,11 +1,9 @@
 import type {
+  MainStats,
   Parts,
   SubStats,
 } from 'lib/constants/constants'
-import {
-  type JudgedTier,
-  Tier,
-} from 'lib/relics/salvage/characterTiers'
+import type { JudgedTier } from 'lib/relics/salvage/characterTiers'
 import type { ScorerMetadata } from 'lib/relics/scoring/types'
 import type { SetPreference } from 'lib/sets/recommendations/setPreferences'
 import type { CharacterId } from 'types/character'
@@ -22,31 +20,33 @@ export enum DemandGroup {
   UNOWNED = 'UNOWNED',
 }
 
-/** Characters the player plays or wants to play. Only these are worth spending materials on. */
+/** Characters the player plays or is preparing for. Only these are worth more than a cheap test. */
 export function isActiveGroup(group: DemandGroup): boolean {
   return group === DemandGroup.USED || group === DemandGroup.PLANNED
 }
 
-/** Fit a relic needs, 0-100. */
-export type FitTargets = {
-  // Characters in use need about what they wear now, within these limits
-  usedMin: number,
-  usedMax: number,
-  planned: number,
-  // Subtracted from the tier's number for characters the player owns but doesn't use
-  ownedLeniency: number,
-  tiers: Record<JudgedTier, number>,
-  // How many good relics to keep per character for the same set, slot and main stat
-  spares: { used: number, planned: number, others: number },
+/** Tiers that are judged alike. */
+export enum TierGroup {
+  TOP = 'TOP',
+  HIGH = 'HIGH',
+  LOW = 'LOW',
 }
 
-export const DEFAULT_FIT_TARGETS: FitTargets = {
-  usedMin: 30,
-  usedMax: 75,
-  planned: 50,
-  ownedLeniency: 5,
-  tiers: { [Tier.T0]: 65, [Tier.T0_5]: 70, [Tier.T1]: 75, [Tier.T1_5]: 80, [Tier.T2]: 85, [Tier.T3]: 90, [Tier.T4]: 95 },
-  spares: { used: 3, planned: 2, others: 1 },
+/** Shares are 0-1: 0.1 keeps a relic if it is among the best 10% of drops with the right set, slot and main stat. */
+export type KeepRules = {
+  tiers: Record<TierGroup, number>,
+  planned: number,
+  // Good relics to keep per character for the same set, slot and main stat
+  copies: number,
+  // Relics that passed their test to keep for characters nobody plays yet, all of them together
+  future: number,
+}
+
+export const DEFAULT_KEEP_RULES: KeepRules = {
+  tiers: { [TierGroup.TOP]: 0.1, [TierGroup.HIGH]: 0.05, [TierGroup.LOW]: 0.02 },
+  planned: 0.2,
+  copies: 3,
+  future: 30,
 }
 
 // Keep more, balanced, salvage more
@@ -58,33 +58,31 @@ export type SalvageDemand = {
   group: DemandGroup,
   // Only matters for characters that aren't used or planned
   tier?: JudgedTier,
+  // How much an upgrade for this character counts compared to others
+  weight: number,
   meta: ScorerMetadata,
   sets: SetPreference,
+  // What a relic has to beat: the relics worn now, or the better loadout the app suggests
   equipped: Partial<Record<Parts, Relic>>,
 }
 
 export type SalvageOptions = {
-  // Moves every bar by a share of what is left up to 100, so high bars barely change
   strictness: Strictness,
-  // Lowest chance (0-1) of reaching the target that still justifies leveling
-  minChance: number,
-  protectLocked: boolean,
-  protectLastUsable: boolean,
-  // Also judge relics for characters the player doesn't own
+  // Also keep relics for characters the player doesn't own
   considerTopTier: boolean,
-  // Keep relics that the best build of a character in use can't do without
-  checkBuilds: boolean,
-  fit: FitTargets,
+  // Prepare relics for planned pulls now instead of only keeping good ones
+  farmForPlanned: boolean,
+  // Never salvage relics locked in game
+  protectLocked: boolean,
+  rules: KeepRules,
 }
 
 export const DEFAULT_SALVAGE_OPTIONS: SalvageOptions = {
   strictness: 0,
-  minChance: 0.2,
+  considerTopTier: true,
+  farmForPlanned: true,
   protectLocked: false,
-  protectLastUsable: true,
-  considerTopTier: false,
-  checkBuilds: true,
-  fit: DEFAULT_FIT_TARGETS,
+  rules: DEFAULT_KEEP_RULES,
 }
 
 export enum SalvageVerdict {
@@ -95,29 +93,45 @@ export enum SalvageVerdict {
 }
 
 export enum SalvageReason {
-  FIT = 'FIT',
-  MANUAL = 'MANUAL',
-  LOCKED = 'LOCKED',
-  SAVED_BUILD = 'SAVED_BUILD',
-  LAST_USABLE = 'LAST_USABLE',
-  EXCEPTIONAL = 'EXCEPTIONAL',
-  SPARE = 'SPARE',
-  LOW_RARITY = 'LOW_RARITY',
+  // Level up
+  UPGRADE = 'UPGRADE',
+  TEST = 'TEST',
+  // Keep
+  LOADOUT = 'LOADOUT',
+  RESERVED = 'RESERVED',
+  GOOD = 'GOOD',
+  PROMISING = 'PROMISING',
+  BACKUP = 'BACKUP',
   BUILD = 'BUILD',
+  EXCEPTIONAL = 'EXCEPTIONAL',
+  LAST_MAIN_STAT = 'LAST_MAIN_STAT',
+  MANUAL = 'MANUAL',
+  SAVED_BUILD = 'SAVED_BUILD',
+  LOCKED = 'LOCKED',
+  // Your call
+  CLOSE = 'CLOSE',
+  NEW_SET = 'NEW_SET',
+  // Salvage
+  WEAK = 'WEAK',
+  SPARE = 'SPARE',
+  LIMIT = 'LIMIT',
+  LOW_RARITY = 'LOW_RARITY',
+  NO_CHARACTERS = 'NO_CHARACTERS',
 }
 
-/** How well a relic serves one character. All fits are potential percentages times the set factor. */
+/** How well a relic serves one character. */
 export type RelicFit = {
   characterId: CharacterId,
   group: DemandGroup,
-  setFactor: number,
-  currentFit: number,
-  averageFit: number,
-  bar: number,
-  // Worth leveling only if it can beat this: the highest of the bar, the equipped relic and a fixed minimum
-  target: number,
-  keepChance: number,
-  upgradeChance: number,
+  wantedSet: boolean,
+  wantedMain: boolean,
+  // Potential as shown elsewhere in the app, 0-100
+  currentPct: number,
+  averagePct: number,
+  // Share of drops (0-1) that turn out worse than this relic's average outcome
+  betterThan: number,
+  // Chance (0-1) to end up good enough to keep for this character
+  chance: number,
 }
 
 /** After leveling to `level`, continue only if the check passes. */
@@ -125,9 +139,7 @@ export type StopPoint =
   | {
     type: 'rolls',
     level: number,
-    // Continue at or above this potential, as shown elsewhere in the app (no set factor)
-    minScore: number,
-    // The same check in rolls the player can count in game
+    // The check in rolls the player can count in game
     minGoodRolls: number,
     rollsDone: number,
     goodStats: SubStats[],
@@ -138,6 +150,32 @@ export type StopPoint =
     goodStats: SubStats[],
   }
 
+export enum LevelKind {
+  // The character has nothing usable in this slot
+  OPEN_SLOT = 'OPEN_SLOT',
+  // It can beat what the character has
+  UPGRADE = 'UPGRADE',
+  // The character already wears it
+  WORN = 'WORN',
+  // Only cheap levels, to see whether it is worth keeping for later
+  TEST = 'TEST',
+}
+
+export type LevelAdvice = {
+  relicId: RelicId,
+  characterId: CharacterId,
+  kind: LevelKind,
+  // Where to stop next: the first check, or the goal if there is none
+  levelTo: number,
+  // How far it goes if every check passes
+  goal: number,
+  stopPoints: StopPoint[],
+  // Chance (0-1) to end up better than what the character has, or good enough to keep
+  chance: number,
+  // Relic EXP to the next stop
+  exp: number,
+}
+
 export type SalvageResult = {
   relicId: RelicId,
   verdict: SalvageVerdict,
@@ -146,29 +184,59 @@ export type SalvageResult = {
   characterId?: CharacterId,
   // Best first
   fits: RelicFit[],
-  // Only for relics worth leveling: the first stop point, or the maximum if there is none
-  levelTo?: number,
-  stopPoints: StopPoint[],
+  advice?: LevelAdvice,
   // Only for the reason BUILD: how much better the character's best build is with this relic, 0.05 is 5%
   buildGain?: number,
-  // For the spare reason: how many better ones the character has
-  spares?: number,
 }
 
-export type FarmingBeneficiary = {
+/** A better set of relics for a character, from relics nobody else in use needs. */
+export type LoadoutSuggestion = {
   characterId: CharacterId,
-  // Share of the domain's total gain, 0-1
-  share: number,
+  changes: { part: Parts, from?: RelicId, to: RelicId }[],
+  // 0.1 is 10% better. Null if the character has an empty slot, so there is nothing fair to compare with
+  gain: number | null,
+  before: LoadoutStats | null,
+  after: LoadoutStats | null,
+}
+
+export const LOADOUT_STATS = ['HP', 'ATK', 'DEF', 'SPD', 'CR', 'CD', 'BE', 'EHR', 'RES', 'ERR', 'OHB'] as const
+/** Stats as the game shows them outside of combat. */
+export type LoadoutStats = Record<typeof LOADOUT_STATS[number], number>
+
+export type FarmingHelp = {
+  characterId: CharacterId,
+  // Slots with the most to gain first
   parts: Parts[],
 }
 
-export type FarmingResult = {
+export type FarmingDomainResult = {
   domainId: string,
-  // Average fit points gained per run
-  gainPerRun: number,
+  // Gain after a day of farming, compared to the best domain (0-1)
+  relativeGain: number,
   // Infinity if no simulated drop was an upgrade
   runsPerUpgrade: number,
-  beneficiaries: FarmingBeneficiary[],
+  helps: FarmingHelp[],
+}
+
+export type FarmingStep = {
+  domainId: string,
+  days: number,
+  helps: FarmingHelp[],
+  // Other domains that are about as good
+  alternatives: string[],
+}
+
+/** A piece with a rare main stat that is worth crafting instead of farming. */
+export type CraftSuggestion = {
+  characterId: CharacterId,
+  part: Parts,
+  main: MainStats,
+}
+
+export type FarmingPlan = {
+  steps: FarmingStep[],
+  domains: FarmingDomainResult[],
+  crafts: CraftSuggestion[],
 }
 
 export type SalvagerTeam = (CharacterId | null)[]
@@ -176,10 +244,12 @@ export type SalvagerTeam = (CharacterId | null)[]
 /** Saved with the rest of the session. */
 export type RelicSalvagerSession = {
   usedCharacters: CharacterId[],
-  // Optional. The build check uses them as teammates
+  // A character is on one team at most
   teams: SalvagerTeam[],
   plannedCharacters: CharacterId[],
   ignoredCharacters: CharacterId[],
+  // Upgrades for them count double
+  priorityCharacters: CharacterId[],
   setPreferences: Partial<Record<CharacterId, SetPreference>>,
   keptRelicIds: RelicId[],
   // Ticked off in the salvage list, until the next import removes them
@@ -196,6 +266,7 @@ export const DEFAULT_SALVAGER_SESSION: RelicSalvagerSession = {
   teams: [],
   plannedCharacters: [],
   ignoredCharacters: [],
+  priorityCharacters: [],
   setPreferences: {},
   keptRelicIds: [],
   salvagedRelicIds: [],

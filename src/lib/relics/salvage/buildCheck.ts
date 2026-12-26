@@ -2,9 +2,15 @@ import {
   type Parts,
   PartsArray,
 } from 'lib/constants/constants'
-import { BasicStatsArrayCore } from 'lib/optimization/basicStatsArray'
+import {
+  BasicKey,
+  BasicStatsArrayCore,
+} from 'lib/optimization/basicStatsArray'
+import { StatKey } from 'lib/optimization/engine/config/keys'
 import { ComputedStatsContainer } from 'lib/optimization/engine/container/computedStatsContainer'
 import {
+  LOADOUT_STATS,
+  type LoadoutStats,
   SalvageReason,
   type SalvageResult,
   SalvageVerdict,
@@ -75,7 +81,38 @@ export function checkBuilds({ scenarios, loose }: BuildCheckInput): NeededRelic[
   return [...needed.values()]
 }
 
-function createBuildScore({ context, metadata, configType }: BuildScenario): BuildScore {
+function createBuildScore(scenario: BuildScenario): BuildScore {
+  const run = createSimulation(scenario)
+  return (build) => run(build).simScore
+}
+
+export type StatBuildScore = {
+  (build: Build): { score: number, basic: LoadoutStats, combat: LoadoutStats },
+  configType: ScoringConfigType,
+}
+
+/** Also returns the character's stats with a build. Repeated builds are free. */
+export function createStatBuildScore(scenario: BuildScenario): StatBuildScore {
+  const run = createSimulation(scenario)
+  const cache = new Map<string, ReturnType<StatBuildScore>>()
+  const score = (build: Build) => {
+    const key = buildKey(build)
+    let value = cache.get(key)
+    if (!value) {
+      const { simScore, x } = run(build)
+      value = {
+        score: simScore,
+        basic: Object.fromEntries(LOADOUT_STATS.map((stat) => [stat, x.c.a[BasicKey[stat]]])) as LoadoutStats,
+        combat: Object.fromEntries(LOADOUT_STATS.map((stat) => [stat, x.getSelfValue(StatKey[stat])])) as LoadoutStats,
+      }
+      cache.set(key, value)
+    }
+    return value
+  }
+  return Object.assign(score, { configType: scenario.configType })
+}
+
+function createSimulation({ context, metadata, configType }: BuildScenario): (build: Build) => RunStatSimulationsResult {
   initializeContextConditionals(context)
   const stats = new BasicStatsArrayCore(false)
   const container = new ComputedStatsContainer()
@@ -85,7 +122,7 @@ function createBuildScore({ context, metadata, configType }: BuildScenario): Bui
     const relics = { ...build } as unknown as SimulationRelicByPart
     const result = simulateBuild(relics, context, stats, container) as unknown as RunStatSimulationsResult
     applyScoringFunction(result, metadata, true, false, context, configType)
-    return result.simScore
+    return result
   }
 }
 
@@ -113,10 +150,14 @@ export function findNeededRelics(pool: BuildRelic[], scoreBuild: BuildScore): { 
   })
 }
 
+function buildKey(build: Build): string {
+  return PartsArray.map((part) => build[part] ? `${build[part].id}/${build[part].set}` : '').join('|')
+}
+
 function cacheScores(scoreBuild: BuildScore): BuildScore {
   const cache = new Map<string, number>()
   return (build) => {
-    const key = PartsArray.map((part) => build[part] ? `${build[part].id}/${build[part].set}` : '').join('|')
+    const key = buildKey(build)
     let score = cache.get(key)
     if (score == null) {
       score = scoreBuild(build)
@@ -209,7 +250,7 @@ export function applyBuildCheck(results: SalvageResult[], needed: NeededRelic[])
   return results.map((result) => {
     const entry = byId.get(result.relicId)
     if (!entry || !isAtRisk(result.verdict)) return result
-    return { ...result, verdict: SalvageVerdict.KEEP, reason: SalvageReason.BUILD, characterId: entry.characterId, buildGain: entry.gain, stopPoints: [] }
+    return { ...result, verdict: SalvageVerdict.KEEP, reason: SalvageReason.BUILD, characterId: entry.characterId, buildGain: entry.gain }
   })
 }
 

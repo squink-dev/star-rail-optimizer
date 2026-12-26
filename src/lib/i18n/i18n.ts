@@ -30,6 +30,7 @@ const namespaces = [
   'optimizerTab',
   'relicScorerTab',
   'relicsTab',
+  'rosterTab',
   'salvagerTab',
   'settings',
   'sidebar',
@@ -71,7 +72,7 @@ i18n.init<HttpBackendOptions>({
     escapeValue: false, // not needed for react as it escapes by default
   },
   backend: {
-    loadPath: BASE_PATH + '/locales/{{lng}}/{{ns}}.yaml',
+    loadPath: BASE_PATH + `/locales/{{lng}}/{{ns}}.yaml?v=${import.meta.env.VITE_LOCALES_VERSION}`,
     parse: function(data: string) {
       // Untranslated namespaces can be blank, which js-yaml 5 rejects.
       if (!data.trim()) return {}

@@ -1,11 +1,16 @@
 Views:
-  Relics: Relics
-  Farming: Farming priority
-  Characters: Characters
+  Todo: To do
+  Salvage: Safe to salvage
+  Farming: Farming
+  All: All relics
+  Teams: Change characters
+FirstRun:
+  Title: Who do you play?
+  Hint: For now, everyone wearing relics counts. Choose the characters you really use to get better advice.
 Verdict:
   LEVEL: Level up
   KEEP: Keep
-  REVIEW: Review
+  REVIEW: Your call
   SALVAGE: Salvage
   All: All
 Options:
@@ -13,33 +18,70 @@ Options:
   KeepMore: Keep more
   Balanced: Balanced
   SalvageMore: Salvage more
-  AmountHint: "Relics need {{min}}% to {{max}}% fit for characters you use, {{planned}}% for planned pulls, and {{top}}% (T0) to {{low}}% (T4) for everyone else."
-  MinChance: Minimum chance to level
-  MinChanceHint: A relic is worth leveling if it has at least this chance to reach its target.
-  ProtectLocked: Keep locked relics
+  KeepMoreHint: Keeps relics with a smaller chance to become good, and one more copy of each kind.
+  BalancedHint: Keeps relics that can beat what you wear, and the best drops for other characters.
+  SalvageMoreHint: Keeps only clear upgrades and the very best drops. Use it when your inventory is full.
+  Advanced: Advanced
+  FarmForPlanned: Prepare for characters you want to get
+  FarmForPlannedHint: Levels and farms relics for them at half priority. Good relics are kept for them either way.
+  ConsiderTopTier: Keep relics for characters you don't have
+  ConsiderTopTierHint_one: Keeps the best drops for {{count}} more character, by their tier on Prydwen ({{date}}). T5 is left out.
+  ConsiderTopTierHint_other: Keeps the best drops for {{count}} more characters, by their tier on Prydwen ({{date}}). T5 is left out.
+  ProtectLocked: Never salvage locked relics
   ProtectLockedHint: "{{lockedCount}} of {{looseCount}} loose relics are locked in game."
   NoLockData: Your import has no lock data. Import a new scan to use this.
-  ProtectLastUsable: Keep the last usable piece
-  ProtectLastUsableHint: For characters you use or plan to pull, keeps their best piece for a slot without a wanted set and main stat. If a character you use has nothing there, any set counts.
-  ConsiderTopTier: Keep relics for characters you don't have
-  ConsiderTopTierHint_one: Also judges relics for {{count}} character you don't have, by their tier on Prydwen ({{date}}). T5 is left out.
-  ConsiderTopTierHint_other: Also judges relics for {{count}} characters you don't have, by their tier on Prydwen ({{date}}). T5 is left out.
-  CheckBuilds: Keep relics your best builds need
-  CheckBuildsHint: Looks for the best build of each character you use and keeps relics it would be more than {{percent}}% worse without.
-  CheckBuildsSkipped: "Can't check {{names}}."
-  CheckBuildsRunning: Looking for the best builds...
-  CheckBuildsFailed: The builds could not be checked. Change a setting or reload the page to try again.
+  Rules:
+    Title: How good a drop has to be
+    Hint: "10% keeps a relic if it is among the best 10% of drops with the same main stat for that character. For characters you play, a relic has to beat what they wear instead."
+    Planned: Want to get
+    TOP: T0 and T0.5
+    HIGH: T1 and T1.5
+    LOW: T2 to T4
+    Copies: Copies to keep
+    CopiesHint: Good relics of the same set, slot and main stat. The best ones stay.
+    Future: For characters you don't play
+    FutureHint: How many leveled relics to keep for all of them together. The best ones stay.
+    InEffect_one: "With your choice for how much to keep, that is {{share}}% for characters you want to get, and {{count}} copy."
+    InEffect_other: "With your choice for how much to keep, that is {{share}}% for characters you want to get, and {{count}} copies."
+    Reset: Reset to defaults
 Empty:
   NoRelics: Import your relics to see what to keep, level and salvage.
   NoCharacters: Add characters so relics can be judged for someone.
-  NoMatches: No relics with this verdict.
-  Error: The relics could not be evaluated. Change a setting or reload the page to try again.
-FitHint: Fit is how close a relic comes to a perfect one for that character at max level. What a relic needs depends on who it is for.
+  NoMatches: No relics here.
+  Loading: Looking through your relics...
+  Error: The relics could not be judged. Change a setting or reload the page to try again.
 Import:
   Today: Relics imported today.
   DaysAgo_one: Relics imported {{count}} day ago.
   DaysAgo_other: Relics imported {{count}} days ago.
   Stale: Import again if you have new ones.
+Todo:
+  Level:
+    Title: Level next
+    Hint: The best use of your relic EXP comes first. Stop as soon as a check fails, then import again to see what's next.
+    None: Nothing worth leveling right now. Farm more relics or change who you play.
+  Test:
+    Title: Quick tests
+    Hint: Good starts for characters you don't play yet. A few cheap levels show whether they are worth keeping. If a check fails, salvage them.
+  Call:
+    Title: Your call
+    Hint: Too close to say. Salvage them if you need the space.
+    Keep: Keep
+  ShowMore_one: Show {{count}} more
+  ShowMore_other: Show {{count}} more
+Level:
+  To: Level to +{{level}}
+  OPEN_SLOT: "{{character}} has nothing in this slot"
+  UPGRADE: "{{chance}}% chance to beat what {{character}} has"
+  SURE: "Will beat what {{character}} has"
+  WORN: "{{character}} wears it"
+  SHOULD_WEAR: "{{character}} should wear it"
+  TEST: "{{chance}}% chance to be worth keeping for {{character}}"
+  CheckReveal: "At +{{level}}, go on only if the new substat is one of: {{stats}}"
+  CheckRevealNone: "At +{{level}}, import again to see if it is worth more"
+  CheckRolls_one: "At +{{level}}, go on only if {{hits}} of {{count}} upgrade went into: {{stats}}"
+  CheckRolls_other: "At +{{level}}, go on only if at least {{hits}} of {{count}} upgrades went into: {{stats}}"
+  CheckAny: "At +{{level}}, import again unless the upgrades went into: {{stats}}"
 Checklist:
   Goal: How many to salvage
   GoalAll: All {{count}}
@@ -47,140 +89,77 @@ Checklist:
   GoalTooHigh_other: Only {{count}} relics are safe to salvage. Choose Salvage more to find more.
   Progress: "{{done}} of {{count}} done"
   Hint: Work from the top. The oldest relics come first, so salvaging them doesn't move the others. Your next import clears the ticks.
+  LockedHint_one: "{{count}} is locked, so unlock it in game first."
+  LockedHint_other: "{{count}} are locked, so unlock them in game first."
+  Locked: Locked in game
   Clear: Clear ticks
-Columns:
   Done: Done
   Position: Position
+  Empty: Nothing to salvage. Every loose relic is worth keeping for now.
+Columns:
   Verdict: Verdict
   Set: Set
   Part: Part
   MainStat: Main stat
-  LevelTo: Level to
-  Fit: Fit
-  Needs: Needs
+  Level: Level
   Reason: Why
 Reason:
-  GoodEnough: "Good enough for {{character}}"
-  JustShort: "Just short of what {{character}} needs"
-  TooWeak: "Too weak, even for {{character}}"
-  Chance: "{{chance}}% chance to be good enough for {{character}}"
-  LowChance: "Only {{chance}}% chance to be good enough for {{character}}"
-  MANUAL: You marked it to keep
-  LOCKED: Locked in game
-  SAVED_BUILD: Used in a saved build
-  LAST_USABLE: "Best piece {{character}} has for this slot"
-  EXCEPTIONAL: Exceptional rolls
-  SPARE_one: "{{character}} has a better one"
-  SPARE_other: "{{character}} has {{count}} better ones"
-  LOW_RARITY: 3★ or lower
+  LOADOUT: "{{character}} should wear it now"
+  RESERVED: "Set aside for {{character}}"
+  GOOD: "A good one for {{character}}"
+  PROMISING: "Could still turn out well for {{character}}"
+  BACKUP: "Good enough for {{character}}"
   BUILD: "Makes {{character}}'s best build {{gain}}% better"
-  NoCharacters: No characters to judge it for
+  EXCEPTIONAL: Exceptional rolls
+  LAST_MAIN_STAT: "{{character}} needs this rare main stat"
+  LAST_MAIN_STAT_ALL: Your only one with this rare main stat
+  MANUAL: You chose to keep it
+  SAVED_BUILD: Used in a saved build
+  LOCKED: Locked in game
+  CLOSE: "Almost as good as what {{character}} has"
+  NEW_SET: From a new set that has no recommendations yet
+  WEAK: "Too weak, even for {{character}}"
+  WEAK_USED: "Worse than what {{character}} has"
+  WEAK_ALL: Nobody wants this set with this main stat
+  SPARE: "You have better ones for {{character}}"
+  LIMIT: "Fine for {{character}}, but you keep enough better ones for characters you don't play"
+  LOW_RARITY: 3★ or lower
+  NO_CHARACTERS: No characters to judge it for
   NotOwned: "{{character}} (not owned)"
 Detail:
-  SelectRelic: Select a relic to see who it fits and when to stop leveling.
+  SelectRelic: Select a relic to see who it suits.
   Keep: Always keep
   Unkeep: Stop keeping
-  StopTitle: Level to +{{level}}
-  StopTarget: "Goal: at least {{target}}% fit for {{character}} ({{chance}}% chance)"
-  NoStops: No need to check on the way.
-  StopRolls: "At +{{level}}: keep leveling if its current fit is {{fit}}% or more"
-  StopHits: "about {{hits}} of {{rolls}} rolls in {{stats}}"
-  StopReveal: "At +{{level}}: keep leveling if the new substat is {{stats}}, and import again for the next level"
-  StopRevealNone: "At +{{level}}: import again to see the new substat"
+  Locked: This relic is locked. Unlock it in game before you salvage it.
   FitsTitle: Best characters
+  FitsHint: Compared to other drops with the same main stat, at max level. The chance is for beating what they wear, or for being good enough to keep.
   Character: Character
-  Now: Now
-  Average: At max
-  Bar: Needs
+  BetterThan: Better than
+  OfDrops: "{{share}}% of drops"
   Chance: Chance
   NotOwned: not owned
-  NotUsed: not used
-  OffSet: off-set
-  TwoPiece: 2-piece
+  NotUsed: not played
+  Planned: want to get
+  OtherSet: other set
+  OtherMain: wrong main stat
 Farming:
-  Intro: Average improvement per 40 Trailblaze Power for the characters you use. Only drops from sets they want count.
-  NoTeams: Pick the characters you use under Characters to see what to farm.
-  Domain: Domain
-  Gain: Gain per run
-  Upgrade: Runs per upgrade
-  For: Helps most
-  Never: No upgrades
+  Title: This week
+  Hint: Based on simulated drops, compared to what your characters wear and the loose relics you have. Follow it from the top and import again after a few days.
+  None: Choose who you play on the Teams page to see what to farm.
+  ForPlanned: Farm for characters you want to get
+  Days_one: "{{count}} day"
+  Days_other: "{{count}} days"
+  Alternatives: "About as good: {{names}}"
   Cavern: Relics
   Planar: Ornaments
-FitTargets:
-  Open: Customize percentages
-  OpenHint: How good a relic has to be for the characters you use, plan to pull, or don't use.
-  Title: Fit a relic needs
-  Used: Characters you use
-  UsedHint: A relic needs 5% less than what they wear in that slot, within these limits. An empty slot needs the lowest.
-  UsedMin: Lowest
-  UsedMax: Highest
-  Planned: Planned pulls
-  PlannedAll: Everyone
-  Others: Everyone else, by tier
-  OthersHint: For characters you own but don't use, and those you don't have. Tiers are from Prydwen ({{date}}), and T5 is left out.
-  OwnedLeniency: Less for characters you own
-  Spares: Spares to keep
-  SparesHint: How many good relics to keep per character with the same set, slot and main stat. The best ones stay.
-  SpareGroups:
-    used: You use
-    planned: Planned
-    others: Everyone else
-  Reset: Reset to defaults
-Characters:
-  Groups:
-    USED:
-      Title: Characters you use
-      Hint: Relics are kept and leveled for them first. Select someone to change how they count.
-    PLANNED:
-      Title: Planned pulls
-      Hint: Characters you want but don't have yet. Good relics are kept and leveled for them.
-    TIER:
-      Title: Judged by tier
-      Hint: You own them but don't use them, so only very good relics are kept.
-    IGNORED:
-      Title: Left out
-      Hint: No relics are kept for them. This includes everyone in T5.
-  Fallback: Everyone wearing relics counts until you choose. Select someone to change that.
-  Add: Add
-  CopyWarp: Copy from Warps
-  StatusLabel: "How {{character}} counts"
-  Status:
-    USED: I use them
-    PLANNED: Planned pull
-    TIER: Judge by tier
-    IGNORED: Leave out
-  Needs:
-    USED: "A relic needs {{min}}% to {{max}}% fit, depending on what they wear in that slot."
-    PLANNED: "A relic needs {{need}}% fit."
-    TIER: "{{tier}} on Prydwen. A relic needs {{need}}% fit and has to be better than what they wear."
-    UNOWNED: "{{tier}} on Prydwen. A relic needs {{need}}% fit, if you keep relics for characters you don't have."
-    IGNORED: No relics are kept for them.
-    LowestTier: T5 on Prydwen, so no relics are kept for them unless you use or plan to pull them.
-  Teammates: Teammates
-  TeammatesHint: "Teammates' buffs change which relics {{character}}'s best build needs. Without a choice, typical teammates are assumed."
-  AddTeam: Choose teammates
-  AddAnotherTeam: Add another team
-  RemoveTeam: Remove team
-Sets:
-  Title: Wanted sets
-  FourPiece: 4-piece sets
-  TwoPiece: 2-piece sets
-  Ornaments: Ornaments
-  Reset: Reset to defaults
-  ResetAll: Reset all characters
-  ResetAllConfirm:
-    Title: Reset wanted sets?
-    Content_one: This clears your own set list for {{count}} character and goes back to the defaults.
-    Content_other: This clears your own set lists for {{count}} characters and goes back to the defaults.
-    Confirm: Reset
-    Cancel: Cancel
-  Specialist: Specialist sets
-  SpecialistHint: Only good in certain teams, so they are off by default. Select one to add it to the wanted sets.
-  SpecialistTwoPiece: '{{set}} (2-piece)'
-  Factors: Wanted sets count in full, 2-piece sets at 85% and off-set pieces at 50%.
-  Source:
-    USER: Your choice
-    PRYDWEN: "From Prydwen's guide, updated {{date}}"
-    OPTIMIZER: From this optimizer's defaults
-    NONE: No list for this character, so every set counts as wanted
+  Craft:
+    Title: Craft instead of farming
+    Hint: These main stats drop so rarely that crafting them with Self-Modeling Resin is faster.
+    Piece: "{{part}} with {{stat}} for {{character}}"
+  ShowAll: Show all domains
+  HideAll: Hide all domains
+  Domain: Domain
+  Compared: Compared to the best
+  Upgrade: Runs per upgrade
+  For: Helps
+  Never: No upgrades

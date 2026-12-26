@@ -1,0 +1,89 @@
+Toast:
+  Title: Better relics available
+  Message_one: You have relics that would make {{count}} character stronger.
+  Message_other: You have relics that would make {{count}} characters stronger.
+  View: View
+Upgrades:
+  Title: Better relics available
+  Hint: Found with relics you already have. Nothing is taken from another character you play, and each character's filters from the optimizer count.
+  Searching: Looking for better relics...
+  None: The characters you play already wear the best relics you have for them.
+  NoData: Import your relics and characters to see upgrades.
+  Failed: The relics could not be compared. Change a setting or reload the page to try again.
+  Gain: "About {{percent}}% better"
+  Fills_one: Fills {{count}} empty slot.
+  Fills_other: Fills {{count}} empty slots.
+  Swaps_one: Replaces {{count}} relic.
+  Swaps_other: Replaces {{count}} relics.
+  Now: Wearing now
+  Better: Better
+  Nothing: Nothing
+  WornBy: "{{set}}, worn by {{character}}"
+  Equip: Equip in this app
+  EquipHint: This only changes the app. Swap the relics in game too, or your next import brings back the old ones.
+  Equipped: "Equipped in this app: {{character}}"
+  OpenOptimizer: Open in optimizer
+Teams:
+  Title: Teams
+  Hint: Teammates' buffs change which relics are best. Each character can be on one team. Without a team, the teammates from the optimizer count.
+  Add: Add team
+  Remove: Remove team
+  Pick: Choose a character
+  Change: "Change {{character}}"
+  Empty: Empty
+Pick:
+  Open: Choose who you play
+  Title: Who do you play?
+  Hint: Select everyone you use. Upgrades, leveling and farming are worked out for them. Good relics are still kept for the others.
+  Count_one: "{{count}} character selected"
+  Count_other: "{{count}} characters selected"
+  Done: Done
+Characters:
+  Groups:
+    USED:
+      Title: Characters you play
+      Hint: Relics are equipped, leveled and farmed for them.
+    PLANNED:
+      Title: Want to get
+      Hint: Characters you don't have yet. Relics are set aside, leveled and farmed for them at half priority.
+    TIER:
+      Title: Own, don't play
+      Hint: Only the best drops are kept for them, by their tier on Prydwen.
+    IGNORED:
+      Title: Ignored
+      Hint: No relics are kept for them. Everyone in T5 is here unless you play them.
+  Fallback: For now, everyone wearing relics counts. Choose who you play to get better advice.
+  Add: Add
+  CopyWarp: Copy from Warps
+  StatusLabel: "How {{character}} counts"
+  Status:
+    USED: I play them
+    PLANNED: Want to get
+    TIER: Own, don't play
+    NOT_OWNED: Don't have
+    IGNORED: Ignore
+  LowestTier: They are in T5 on Prydwen, so no relics are kept for them unless you play them.
+  Priority: Build first
+  PriorityHint: They get first pick of relics, and their upgrades count double for leveling and farming.
+  OpenOptimizer: Open in optimizer
+Sets:
+  Title: Wanted sets
+  FourPiece: 4-piece sets
+  TwoPiece: 2-piece sets
+  Ornaments: Ornaments
+  Reset: Reset to defaults
+  ResetAll: Reset all characters
+  ResetAllConfirm:
+    Title: Reset wanted sets?
+    Content_one: This clears your own set list for {{count}} character and goes back to the defaults.
+    Content_other: This clears your own set lists for {{count}} characters and goes back to the defaults.
+    Confirm: Reset
+    Cancel: Cancel
+  Specialist: Specialist sets
+  SpecialistHint: Only good in certain teams, so they are off by default. Select one to add it to the wanted sets.
+  SpecialistTwoPiece: '{{set}} (2-piece)'
+  Source:
+    USER: Your choice
+    PRYDWEN: "From Prydwen's guide, updated {{date}}"
+    OPTIMIZER: From this optimizer's defaults
+    NONE: No list for this character, so every set counts as wanted

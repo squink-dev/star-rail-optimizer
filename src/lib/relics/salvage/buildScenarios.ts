@@ -1,24 +1,23 @@
 import { getCharacterConfig } from 'lib/conditionals/resolver/characterConfigRegistry'
 import {
+  Constants,
   DEFAULT_TEAM,
-  type Parts,
   SubStatValues,
 } from 'lib/constants/constants'
 import { calculateTeammateSets } from 'lib/optimization/teammateSetUtils'
 import { RelicFilters } from 'lib/relics/relicFilters'
 import { calculateRelicMainStatValue } from 'lib/relics/relicUtils'
-import {
-  type BuildCheckInput,
-  type BuildRelic,
-  type BuildScenario,
-  isAtRisk,
+import type { RelicStages } from 'lib/relics/salvage/advisor'
+import type {
+  BuildRelic,
+  BuildScenario,
 } from 'lib/relics/salvage/buildCheck'
-import { MIN_GRADE } from 'lib/relics/salvage/evaluateSalvage'
+import type { LoadoutProfile } from 'lib/relics/salvage/loadouts'
 import { getUsedCharacters } from 'lib/relics/salvage/salvageDemands'
 import {
+  LOADOUT_STATS,
+  type LoadoutStats,
   type RelicSalvagerSession,
-  type SalvageResult,
-  SalvageVerdict,
 } from 'lib/relics/salvage/salvageTypes'
 import {
   GRADE_CONFIG,
@@ -37,27 +36,31 @@ import type {
   Character,
   CharacterId,
 } from 'types/character'
-import type { Teammate } from 'types/form'
+import type {
+  Form,
+  Teammate,
+} from 'types/form'
 import type {
   Relic,
   RelicId,
 } from 'types/relic'
 
-export type BuildCheckSetup = {
-  input: BuildCheckInput,
+export type BuildSetup = {
+  scenarios: BuildScenario[],
+  profiles: Map<CharacterId, LoadoutProfile>,
   // Characters in use that this app has no damage or support model for
   unsupported: CharacterId[],
 }
 
-/** Collects what is needed to look for the best build of every character in use with the relics nobody else wears. */
-export function prepareBuildCheck(
-  session: RelicSalvagerSession,
+/** Collects what is needed to look for the best build of every character in use. */
+export function prepareBuilds(
+  session: Pick<RelicSalvagerSession, 'usedCharacters' | 'teams'>,
   characters: Character[],
   relicsById: Partial<Record<RelicId, Relic>>,
-  results: SalvageResult[],
-): BuildCheckSetup {
+): BuildSetup {
   const charactersById = new Map(characters.map((character) => [character.id, character]))
   const unsupported = new Set<CharacterId>()
+  const profiles = new Map<CharacterId, LoadoutProfile>()
   const scenarios: BuildScenario[] = []
 
   for (const { id, teammates: teammateIds } of getLineups(session, characters)) {
@@ -65,9 +68,11 @@ export function prepareBuildCheck(
     if (!configTypes.length) unsupported.add(id)
 
     const teammates = teammateIds.map((other) => toTeammate(other, charactersById.get(other), relicsById))
+    const profile = toProfile(charactersById.get(id)?.form)
+    if (profile) profiles.set(id, profile)
     const equipped = Object.values(charactersById.get(id)?.equipped ?? {}).flatMap((relicId) => {
       const relic = relicId ? relicsById[relicId] : undefined
-      return relic ? [toBuildRelic(relic)] : []
+      return relic ? [toStages(relic).maxed] : []
     })
 
     for (const configType of configTypes) {
@@ -87,20 +92,56 @@ export function prepareBuildCheck(
     }
   }
 
-  const loose = results.flatMap((result) => {
-    const relic = relicsById[result.relicId]
-    return relic && relic.grade >= MIN_GRADE ? [toBuildRelic(relic, result.verdict)] : []
-  })
-  return { input: { scenarios, loose }, unsupported: [...unsupported] }
+  return { scenarios, profiles, unsupported: [...unsupported] }
 }
 
-/** Every team a character in use is on. Without one, they are checked with their default teammates. */
-function getLineups(session: RelicSalvagerSession, characters: Character[]): { id: CharacterId, teammates: CharacterId[] }[] {
-  const teams = session.teams.map((team) => team.filter((id): id is CharacterId => id != null))
-  return getUsedCharacters(session, characters).flatMap((id) => {
-    const lineups = teams.filter((team) => team.includes(id)).map((team) => ({ id, teammates: team.filter((other) => other !== id) }))
-    return lineups.length ? lineups : [{ id, teammates: [] }]
+/** The team of every character in use. Without one, the teammates picked in the optimizer count, and otherwise the default ones. */
+function getLineups(
+  session: Pick<RelicSalvagerSession, 'usedCharacters' | 'teams'>,
+  characters: Character[],
+): { id: CharacterId, teammates: CharacterId[] }[] {
+  const charactersById = new Map(characters.map((character) => [character.id, character]))
+  return getUsedCharacters(session, characters).map((id) => {
+    const team = session.teams.find((members) => members.includes(id)) ?? []
+    const teammates = team.filter((other): other is CharacterId => other != null && other !== id)
+    if (teammates.length) return { id, teammates }
+    const form = charactersById.get(id)?.form
+    const saved = [form?.teammate0, form?.teammate1, form?.teammate2].flatMap((teammate) => teammate?.characterId ?? [])
+    return { id, teammates: saved.length === 3 ? saved : [] }
   })
+}
+
+const MAIN_STAT_FILTERS = { Body: 'mainBody', Feet: 'mainFeet', PlanarSphere: 'mainPlanarSphere', LinkRope: 'mainLinkRope' } as const
+const STAT_LIMITS: Record<keyof LoadoutStats, [min: keyof Form, max: keyof Form] | null> = {
+  HP: ['minHp', 'maxHp'],
+  ATK: ['minAtk', 'maxAtk'],
+  DEF: ['minDef', 'maxDef'],
+  SPD: ['minSpd', 'maxSpd'],
+  CR: ['minCr', 'maxCr'],
+  CD: ['minCd', 'maxCd'],
+  BE: ['minBe', 'maxBe'],
+  EHR: ['minEhr', 'maxEhr'],
+  RES: ['minRes', 'maxRes'],
+  ERR: ['minErr', 'maxErr'],
+  OHB: null,
+}
+
+/** The filters the player saved for a character in the optimizer. */
+function toProfile(form: Form | undefined): LoadoutProfile | null {
+  if (!form) return null
+  return {
+    mains: Object.fromEntries(Object.entries(MAIN_STAT_FILTERS).map(([part, key]) => [part, form[key] ?? []])),
+    relicSets: form.relicSets ?? [],
+    ornamentSets: form.ornamentSets ?? [],
+    inCombat: form.statDisplay !== 'base',
+    limits: LOADOUT_STATS.flatMap((stat) => {
+      const keys = STAT_LIMITS[stat]
+      if (!keys) return []
+      const min = (form[keys[0]] as number | undefined) || 0
+      const max = (form[keys[1]] as number | undefined) || Constants.MAX_INT
+      return min > 0 || max < Constants.MAX_INT ? [{ stat, min, max }] : []
+    }),
+  }
 }
 
 function toTeammate(id: CharacterId, character: Character | undefined, relicsById: Partial<Record<RelicId, Relic>>): Teammate {
@@ -117,32 +158,31 @@ function toTeammate(id: CharacterId, character: Character | undefined, relicsByI
   } as Teammate
 }
 
-/** Main stats count at max level. Relics to level up also get the average of their remaining rolls. */
-function toBuildRelic(relic: Relic, verdict?: SalvageVerdict): BuildRelic {
+export function toStages(relic: Relic): RelicStages {
   const { maxEnhance } = GRADE_CONFIG[relic.grade as ValidGrade] ?? GRADE_CONFIG[5]
-  const { stat } = relic.main
-  const upgrades = verdict === SalvageVerdict.LEVEL ? Math.max(0, Math.ceil((maxEnhance - relic.enhance) / 3) - (4 - relic.substats.length)) : 0
-  const substats = relic.substats.map((substat) => ({
+  const upgrades = Math.max(0, Math.ceil((maxEnhance - relic.enhance) / 3) - (4 - relic.substats.length))
+  const averageRolls = relic.substats.map((substat) => ({
     ...substat,
     value: substat.value + SubStatValues[substat.stat][relic.grade as ValidGrade].mid * upgrades / relic.substats.length,
   }))
+  return {
+    now: toBuildRelic(relic, relic.enhance, relic.substats),
+    maxed: toBuildRelic(relic, maxEnhance, relic.substats),
+    finished: toBuildRelic(relic, maxEnhance, averageRolls),
+  }
+}
 
+function toBuildRelic(relic: Relic, level: number, substats: Relic['substats']): BuildRelic {
+  const { stat } = relic.main
   const leveled: Relic = {
     ...relic,
     substats,
     augmentedStats: {
       ...relic.augmentedStats,
       mainStat: stat,
-      mainValue: calculateRelicMainStatValue(stat, relic.grade, maxEnhance) / (isFlat(stat) ? 1 : 100),
+      mainValue: calculateRelicMainStatValue(stat, relic.grade, level) / (isFlat(stat) ? 1 : 100),
     },
   }
   RelicFilters.condenseRelicSubstatsForOptimizerSingle([leveled])
-
-  return {
-    id: relic.id,
-    part: relic.part as Parts,
-    set: relic.set,
-    condensedStats: leveled.condensedStats!,
-    atRisk: verdict != null && isAtRisk(verdict),
-  }
+  return { id: relic.id, part: relic.part, set: relic.set, condensedStats: leveled.condensedStats!, atRisk: false }
 }

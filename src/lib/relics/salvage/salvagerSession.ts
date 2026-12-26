@@ -1,5 +1,5 @@
 import {
-  DEFAULT_FIT_TARGETS,
+  DEFAULT_KEEP_RULES,
   DEFAULT_SALVAGE_OPTIONS,
   DEFAULT_SALVAGER_SESSION,
   type RelicSalvagerSession,
@@ -22,31 +22,36 @@ export function normalizeSalvagerSession(
   const session = { ...DEFAULT_SALVAGER_SESSION, ...saved }
   const inTeams = saved.usedCharacters ? [] : [...new Set(session.teams.flat())].filter((id): id is CharacterId => id != null && characterExists(id))
 
+  // Older saves could have a character on several teams. The first one counts
+  const placed = new Set<CharacterId>()
+  const teams = session.teams.map((team) =>
+    Array.from({ length: TEAM_SIZE }, (_, i) => {
+      const id = team[i]
+      if (!id || !characterExists(id) || placed.has(id)) return null
+      placed.add(id)
+      return id
+    })
+  )
+
+  const { strictness, considerTopTier, farmForPlanned, protectLocked, rules } = { ...DEFAULT_SALVAGE_OPTIONS, ...session.options }
   return {
     ...session,
-    teams: session.teams.map((team) =>
-      Array.from({ length: TEAM_SIZE }, (_, i) => {
-        const id = team[i]
-        return id && characterExists(id) ? id : null
-      })
-    ),
+    teams,
     usedCharacters: [...session.usedCharacters.filter(characterExists), ...inTeams.filter(isOwned)],
     plannedCharacters: [...new Set([...session.plannedCharacters.filter(characterExists), ...inTeams.filter((id) => !isOwned(id))])],
     ignoredCharacters: session.ignoredCharacters.filter(characterExists),
+    priorityCharacters: session.priorityCharacters.filter(characterExists),
     setPreferences: Object.fromEntries(
       Object.entries(session.setPreferences).filter(([id]) => characterExists(id as CharacterId)),
     ),
+    // Picked one by one to drop settings that no longer exist
     options: {
-      ...DEFAULT_SALVAGE_OPTIONS,
-      ...session.options,
       // Older saves have a number from -20 to 20
-      strictness: Math.sign(session.options.strictness ?? 0) as Strictness,
-      fit: {
-        ...DEFAULT_FIT_TARGETS,
-        ...session.options.fit,
-        tiers: { ...DEFAULT_FIT_TARGETS.tiers, ...session.options.fit?.tiers },
-        spares: { ...DEFAULT_FIT_TARGETS.spares, ...session.options.fit?.spares },
-      },
+      strictness: Math.sign(strictness ?? 0) as Strictness,
+      considerTopTier,
+      farmForPlanned,
+      protectLocked,
+      rules: { ...DEFAULT_KEEP_RULES, ...rules, tiers: { ...DEFAULT_KEEP_RULES.tiers, ...rules?.tiers } },
     },
   }
 }

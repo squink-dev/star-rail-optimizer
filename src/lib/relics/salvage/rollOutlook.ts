@@ -35,9 +35,10 @@ type Branch = {
 export type RollOutlook = {
   rolls: number,
   hiddenLines: number,
+  // Weighted value of the substats that are already visible
+  knownBase: number,
   branches: Branch[],
   toPct: (raw: number) => number,
-  toRaw: (pct: number) => number,
   levelUps: number,
   maxEnhance: number,
 }
@@ -114,9 +115,10 @@ export function computeRollOutlook(relic: Relic, meta: ScorerMetadata, idealScor
   const rolls = Math.max(0, levelUps - (4 - relic.substats.length))
   const hiddenLines = Math.min(levelUps, Math.max(0, 4 - known.length))
 
+  const knownBase = known.reduce((sum, substat) => sum + substat.value * contribution(substat.stat), 0)
   let branches: Branch[] = [{
     probability: 1,
-    base: known.reduce((sum, substat) => sum + substat.value * contribution(substat.stat), 0),
+    base: knownBase,
     lines: known.map((substat) => toLine(substat.stat)),
     revealed: [],
   }]
@@ -128,9 +130,9 @@ export function computeRollOutlook(relic: Relic, meta: ScorerMetadata, idealScor
   return {
     rolls,
     hiddenLines,
+    knownBase,
     branches,
     toPct: (raw) => usable ? Math.max(0, (raw + deduction) * 100 / idealScore) : 0,
-    toRaw: (pct) => usable ? pct * idealScore / 100 - deduction : Infinity,
     levelUps,
     maxEnhance,
   }
@@ -153,9 +155,8 @@ function revealLine(branch: Branch, relic: Relic, meta: ScorerMetadata, toLine: 
   })
 }
 
-/** Chance that the relic's potential reaches `pct` once fully leveled. */
-export function chanceToReach(outlook: RollOutlook, pct: number): number {
-  const target = outlook.toRaw(pct)
+/** Chance that the weighted sum of the substats reaches `target` once fully leveled. */
+export function chanceToReachUnits(outlook: RollOutlook, target: number): number {
   if (target === Infinity) return 0
   return outlook.branches.reduce(
     (sum, branch) => sum + branch.probability * chanceOfAtLeast(branch.lines, outlook.rolls, target - branch.base),
@@ -171,6 +172,44 @@ export function averageOutcome(outlook: RollOutlook): number {
   return outlook.toPct(raw)
 }
 
+/** Average gain over `target` units and average cost, if leveling stops as soon as a check fails. */
+export function expectLeveling(
+  outlook: RollOutlook,
+  target: number,
+  chanceAt: (level: number) => number,
+  costOf: (fromLevel: number, toLevel: number) => number,
+): { gain: number, cost: number } {
+  const { rolls, levelUps, maxEnhance, branches } = outlook
+  if (levelUps === 0) return { gain: 0, cost: 0 }
+  const revealUps = levelUps - rolls
+  const levelAfter = (levelUp: number) => maxEnhance - 3 * (levelUps - levelUp)
+
+  let gain = 0
+  let cost = costOf(levelAfter(0), levelAfter(revealUps))
+  for (const { probability, base, lines } of branches) {
+    if (revealUps > 0 && chanceOfAtLeast(lines, rolls, target - base) < chanceAt(levelAfter(revealUps))) continue
+    const steps = lines.flatMap((line) => [line.low, line.mid, line.high]).map((value) => Math.round(value / GRID))
+    const maxStep = Math.max(...steps)
+    let distribution = new Float64Array([probability])
+    for (let done = 1; done <= rolls; done++) {
+      const reached = distribution.reduce((sum, value) => sum + value, 0)
+      cost += reached * costOf(levelAfter(revealUps + done - 1), levelAfter(revealUps + done))
+      const next = new Float64Array(distribution.length + maxStep)
+      for (let i = 0; i < distribution.length; i++) {
+        if (distribution[i] === 0) continue
+        for (const step of steps) next[i + step] += distribution[i] / steps.length
+      }
+      if (done < rolls) {
+        const needed = requiredGain(lines, rolls - done, target - base, chanceAt(levelAfter(revealUps + done)))
+        next.fill(0, 0, Math.min(next.length, Math.max(0, Math.ceil(needed / GRID - EPSILON))))
+      }
+      distribution = next
+    }
+    for (let i = 0; i < distribution.length; i++) gain += distribution[i] * Math.max(0, base + i * GRID - target)
+  }
+  return { gain, cost }
+}
+
 /** Lowest value gained so far that still leaves `minChance` to reach the target with the rolls left. */
 export function requiredGain(lines: LineRolls[], rollsLeft: number, missing: number, minChance: number): number {
   const tail = getTail(lines, rollsLeft)
@@ -179,9 +218,12 @@ export function requiredGain(lines: LineRolls[], rollsLeft: number, missing: num
   return missing - steps * GRID
 }
 
-export function computeStopPoints(outlook: RollOutlook, targetPct: number, minChance: number): StopPoint[] {
+/**
+ * Where to check a relic on its way to `target` units of substats, and what it needs there to go on.
+ * `chanceAt` is the lowest chance worth paying for at a level: the later levels cost far more.
+ */
+export function computeStopPoints(outlook: RollOutlook, target: number, chanceAt: (level: number) => number): StopPoint[] {
   const { rolls, levelUps, maxEnhance, hiddenLines } = outlook
-  const target = outlook.toRaw(targetPct)
   if (target === Infinity || levelUps === 0) return []
 
   const revealUps = levelUps - rolls
@@ -198,8 +240,9 @@ export function computeStopPoints(outlook: RollOutlook, targetPct: number, minCh
         chances.set(stat, entry)
       }
     }
-    const goodStats = [...chances].filter(([, x]) => x.reached / x.total >= minChance).map(([stat]) => stat)
-    return [{ type: 'reveal', level: levelAfter(revealUps), goodStats }]
+    const goodStats = [...chances].filter(([, x]) => x.reached / x.total >= chanceAt(levelAfter(revealUps))).map(([stat]) => stat)
+    // Nothing to check if every substat is fine
+    return goodStats.length === chances.size ? [] : [{ type: 'reveal', level: levelAfter(revealUps), goodStats }]
   }
 
   const { base, lines } = outlook.branches[0]
@@ -213,7 +256,8 @@ export function computeStopPoints(outlook: RollOutlook, targetPct: number, minCh
 
   const stopPoints: StopPoint[] = []
   for (let done = 1; done < rolls; done++) {
-    const gain = requiredGain(lines, rolls - done, target - base, minChance)
+    const level = levelAfter(revealUps + done)
+    const gain = requiredGain(lines, rolls - done, target - base, chanceAt(level))
     // Skip checks that can't fail
     if (gain <= done * worstRoll + EPSILON) continue
     let minGoodRolls = 0
@@ -221,8 +265,7 @@ export function computeStopPoints(outlook: RollOutlook, targetPct: number, minCh
 
     stopPoints.push({
       type: 'rolls',
-      level: levelAfter(revealUps + done),
-      minScore: outlook.toPct(base + gain),
+      level,
       minGoodRolls,
       rollsDone: done,
       goodStats: good.map((line) => line.stat),
