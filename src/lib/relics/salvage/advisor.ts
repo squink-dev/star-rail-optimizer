@@ -1,27 +1,25 @@
 import {
   applyBuildCheck,
-  type BuildRelic,
   type BuildScenario,
   checkBuilds,
   isAtRisk,
 } from 'lib/relics/salvage/buildCheck'
 import { DropQuantiles } from 'lib/relics/salvage/dropQuantiles'
-import {
-  evaluateSalvage,
-  keepShare,
-} from 'lib/relics/salvage/evaluateSalvage'
+import { evaluateSalvage } from 'lib/relics/salvage/evaluateSalvage'
 import { planFarming } from 'lib/relics/salvage/farmingPlan'
 import { planLeveling } from 'lib/relics/salvage/levelPlan'
 import {
   type LoadoutProfile,
   suggestLoadouts,
 } from 'lib/relics/salvage/loadouts'
+import type { RelicStages } from 'lib/relics/salvage/relicStages'
 import {
   type FarmingPlan,
   type LevelAdvice,
   type LoadoutSuggestion,
   type SalvageDemand,
   type SalvageOptions,
+  SalvageReason,
   type SalvageResult,
   SalvageVerdict,
 } from 'lib/relics/salvage/salvageTypes'
@@ -33,15 +31,6 @@ import type {
 
 // Relics to level that are this likely to work out count as worn when planning what to farm
 const COUNT_ON_CHANCE = 0.8
-
-/** The stats of a relic for the damage model, at three stages. */
-export type RelicStages = {
-  now: BuildRelic,
-  // With its main stat at max level
-  maxed: BuildRelic,
-  // The same, plus the average of the rolls it still gets
-  finished: BuildRelic,
-}
 
 export type AdvisorInput = {
   relics: Relic[],
@@ -77,8 +66,7 @@ export function advise(input: AdvisorInput): AdvisorOutput {
   const { demands, reserved } = loadouts
 
   const quantiles = new DropQuantiles()
-  const goodDrop = (relic: Relic, demand: SalvageDemand) => quantiles.unitsForBest(keepShare(demand, options), relic.main.stat, demand.meta)
-  const levelPlan = planLeveling(relics.filter((relic) => !relic.equippedBy), demands, goodDrop)
+  const levelPlan = planLeveling({ relics, demands, profiles, scenarios })
   const results = evaluateSalvage({
     relics,
     demands,
@@ -90,9 +78,12 @@ export function advise(input: AdvisorInput): AdvisorOutput {
     options,
   })
 
-  const loose = results.flatMap(({ relicId, verdict }) => {
+  const loose = results.flatMap(({ relicId, verdict, reason }) => {
     const stage = stages.get(relicId)
-    return stage ? [{ ...(verdict === SalvageVerdict.LEVEL ? stage.finished : stage.maxed), atRisk: isAtRisk(verdict) }] : []
+    if (!stage || reason === SalvageReason.LOW_RARITY) return []
+    // Relics that aren't worth leveling have to help as they are
+    if (isAtRisk(verdict)) return [{ ...stage.now, atRisk: true }]
+    return [verdict === SalvageVerdict.LEVEL ? stage.finished : stage.maxed]
   })
   const needed = checkBuilds({ scenarios, loose })
 

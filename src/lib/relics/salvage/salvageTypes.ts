@@ -160,6 +160,8 @@ export enum LevelKind {
   OPEN_SLOT = 'OPEN_SLOT',
   // It can beat what the character has
   UPGRADE = 'UPGRADE',
+  // Off-set, but it has a main stat that rarely drops and the character has none like it
+  MAIN_STAT = 'MAIN_STAT',
   // The character already wears it
   WORN = 'WORN',
   // Only cheap levels, to see whether it is worth keeping for later
@@ -175,6 +177,8 @@ export type LevelAdvice = {
   // How far it goes if every check passes
   goal: number,
   stopPoints: StopPoint[],
+  // How much better the character gets on average (0-1), if known
+  gain?: number,
   // Chance (0-1) to end up better than what the character has, or good enough to keep
   chance: number,
   // Relic EXP to the next stop

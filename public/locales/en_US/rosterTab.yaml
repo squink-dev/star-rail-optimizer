@@ -45,7 +45,7 @@ Characters:
       Hint: Relics are equipped, leveled and farmed for them.
     PLANNED:
       Title: Want to get
-      Hint: Characters you don't have yet. Relics are set aside, leveled and farmed for them at half priority.
+      Hint: Characters you don't have yet. Relics are set aside and farmed for them at half priority. Leveling waits until you have them.
     TIER:
       Title: Own, don't play
       Hint: Only the best drops are kept for them, by their tier on Prydwen.

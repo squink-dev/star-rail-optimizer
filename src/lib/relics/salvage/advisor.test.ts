@@ -20,7 +20,9 @@ import {
 import { FARMING_DOMAINS } from 'lib/relics/salvage/farmingDomains'
 import { planFarming } from 'lib/relics/salvage/farmingPlan'
 import { planLeveling } from 'lib/relics/salvage/levelPlan'
+import { createWeakerCheck } from 'lib/relics/salvage/loadouts'
 import { prepareAdvisor } from 'lib/relics/salvage/prepareAdvisor'
+import { toStages } from 'lib/relics/salvage/relicStages'
 import {
   acheronMeta,
   finished,
@@ -62,6 +64,8 @@ const fullSet = (make: (overrides: Partial<Relic>) => Relic, overrides: Partial<
   ACHERON_MAINS.map(([part, stat], i) => make({ part, main: { stat, value: 1 }, set: i < 4 ? WANTED : ORNAMENT, ...overrides }))
 const wearing = (relics: Relic[]): SalvageDemand['equipped'] => Object.fromEntries(relics.map((relic) => [relic.part, relic]))
 
+const plan = (relics: Relic[], demands: SalvageDemand[]) => planLeveling({ relics, demands, profiles: new Map(), scenarios: [] })
+
 describe('simulated drops', () => {
   const quantiles = new DropQuantiles()
 
@@ -87,9 +91,6 @@ describe('simulated drops', () => {
 })
 
 describe('leveling plan', () => {
-  const goodDrop = () => 30
-  const plan = (loose: Relic[], demands: SalvageDemand[]) => planLeveling(loose, demands, goodDrop)
-
   it('fills empty slots before chasing upgrades, one relic per slot', () => {
     const [head, hands] = [strong(), strong({ part: Parts.Hands, main: { stat: Stats.ATK, value: 1 } })]
     const worn = finished({ substats: [line(Stats.CR, 2), line(Stats.HP, 3), line(Stats.DEF, 2), line(Stats.RES, 2)] })
@@ -114,7 +115,7 @@ describe('leveling plan', () => {
   })
 
   it('stops at the first check', () => {
-    const worn = finished({ substats: [line(Stats.CR, 3), line(Stats.CD, 3), line(Stats.ATK_P), line(Stats.DEF, 2)] })
+    const worn = finished({ substats: [line(Stats.CR, 2), line(Stats.CD), line(Stats.HP, 3), line(Stats.DEF, 3)] })
     const [advice] = plan([strong()], [makeDemand({ equipped: { Head: worn } })])
     expect(advice.stopPoints.length).toBeGreaterThan(0)
     expect(advice.levelTo).toBe(advice.stopPoints[0].level)
@@ -124,6 +125,33 @@ describe('leveling plan', () => {
     const best = finished({ substats: [line(Stats.CR, 6), line(Stats.CD, 4), line(Stats.ATK_P), line(Stats.SPD)] })
     expect(plan([finished(), weak()], [makeDemand({ equipped: { Head: best } })])).toEqual([])
     expect(plan([strong()], [makeDemand({ group: DemandGroup.OWNED, weight: 0 })])).toEqual([])
+  })
+})
+
+describe('leveling rules', () => {
+  const dps = [line(Stats.CR), line(Stats.CD), line(Stats.ATK_P), line(Stats.SPD)]
+
+  it('never levels 4★ relics or unwanted sets, not even for an empty slot', () => {
+    expect(plan([strong({ grade: 4 }), strong({ set: UNWANTED })], [makeDemand()])).toEqual([])
+  })
+
+  it('makes an exception for rare main stats, but only for a few levels', () => {
+    const meta = scorer.getMeta(Pela.id)
+    const rope = (enhance: Relic['enhance']) => makeRelic({ set: UNWANTED, part: Parts.LinkRope, main: { stat: Stats.ERR, value: 4 }, enhance, substats: dps })
+    const demand = makeDemand({ characterId: Pela.id, meta: { ...meta, parts: { ...meta.parts, [Parts.LinkRope]: [Stats.ERR] } } })
+    expect(plan([rope(0)], [demand])).toMatchObject([{ kind: LevelKind.MAIN_STAT, levelTo: 9, goal: 9 }])
+    expect(plan([rope(9)], [demand])).toEqual([])
+  })
+
+  it('does not count on levels that a worn relic of an unwanted set never gets', () => {
+    const substats = [line(Stats.CR), line(Stats.CD), line(Stats.HP, 3), line(Stats.DEF, 2)]
+    const adviceOver = (worn: Partial<Relic>) => plan([strong({ enhance: 9 })], [makeDemand({ equipped: { Head: finished({ substats, ...worn }) } })])[0]
+    expect(adviceOver({ set: UNWANTED, enhance: 9 })).toMatchObject({ kind: LevelKind.UPGRADE, gain: adviceOver({ set: UNWANTED, enhance: 15 }).gain })
+    expect(adviceOver({ enhance: 9 }).kind).toBe(LevelKind.WORN)
+  })
+
+  it('makes planned characters wait', () => {
+    expect(plan([strong()], [makeDemand({ group: DemandGroup.PLANNED, weight: 0.5 })])).toEqual([])
   })
 })
 
@@ -150,7 +178,7 @@ describe('farming plan', () => {
     const meta = { ...acheronMeta, parts: { ...acheronMeta.parts, [Parts.Body]: [Stats.OHB] } }
     const demand = makeDemand({ meta })
     const body = makeRelic({ part: Parts.Body, main: { stat: Stats.OHB, value: 5.5 } })
-    const levelPlan = planLeveling([body], [demand], () => 0)
+    const levelPlan = plan([body], [demand])
     expect(levelPlan.map(({ relicId }) => relicId)).toEqual([body.id])
     const crafted = (demands: SalvageDemand[]) => planFarming(demands).crafts.map(({ part }) => part)
     expect(crafted([demand])).toContain(Parts.Body)
@@ -189,6 +217,18 @@ describe('advise', () => {
     expect(run([makeCharacter(Acheron.id, worn)], [...worn, ...fullSet(finished, poorly)]).loadouts).toEqual([])
   })
 
+  it('does not break a full wanted set or drop the energy rope of a support', () => {
+    const sets = { fourPiece: [WANTED], twoPiece: [], ornaments: [ORNAMENT] }
+    const rope = (stat: MainStats) => finished({ part: Parts.LinkRope, set: ORNAMENT, main: { stat, value: 1 } })
+    const wear = (relics: Relic[]) => Object.fromEntries(relics.map((relic) => [relic.part, toStages(relic).now]))
+    const support = [...fullSet(finished).filter(({ part }) => part !== Parts.LinkRope), rope(Stats.ERR)]
+    const isWeaker = createWeakerCheck(makeDemand({ sets }), [], undefined, wear(support))
+    expect(isWeaker(wear(support))).toBe(false)
+    expect(isWeaker(wear([...support, finished()]))).toBe(false)
+    expect(isWeaker(wear([...support, finished({ set: UNWANTED })]))).toBe(true)
+    expect(isWeaker(wear([...support, rope(Stats.ATK_P)]))).toBe(true)
+  })
+
   it('never takes relics from another character in use, but does from others', () => {
     const relics = fullSet(finished, { equippedBy: Pela.id })
     const characters = [makeCharacter(Acheron.id), makeCharacter(Pela.id, relics)]
@@ -220,7 +260,45 @@ describe('advise', () => {
       }
     }
     expect(loose.length).toBeGreaterThan(15)
-    expect(loose.length).toBeLessThan(100)
+    // Up to 100 for characters nobody plays, and a few more for Acheron
+    expect(loose.length).toBeLessThan(130)
+  }, 60000)
+
+  it('spends relic EXP on relics that end up being worn', () => {
+    const random = createRandom(5)
+    const sets = FARMING_DOMAINS.filter((domain) => (domain.sets as string[]).some((set) => set === WANTED || set === ORNAMENT)).map((domain) => domain.sets)
+    let relics = fullSet(finished, { ...poorly, equippedBy: Acheron.id })
+    const spent = new Map<string, number>()
+    const everWorn = new Set<string>()
+    let id = 0
+
+    for (let week = 0; week < 4; week++) {
+      for (let i = 0; i < 80; i++) relics.push(simulateDrop(`drop-${id++}`, sets[i % sets.length], random))
+      for (let round = 0; round < 10; round++) {
+        const worn = relics.filter(({ equippedBy }) => equippedBy)
+        const { loadouts, levelPlan } = run([makeCharacter(Acheron.id, worn)], relics)
+        if (loadouts.length) {
+          const wear = new Map(loadouts[0].changes.flatMap(({ from, to }) => [[from, undefined], [to, Acheron.id]] as const))
+          loadouts[0].changes.forEach(({ to }) => everWorn.add(to))
+          relics = relics.map((relic) => wear.has(relic.id) ? { ...relic, equippedBy: wear.get(relic.id) } : relic)
+          continue
+        }
+        if (!levelPlan.length) break
+        const advice = new Map(levelPlan.map((entry) => [entry.relicId, entry]))
+        relics = relics.map((relic) => {
+          const next = advice.get(relic.id)
+          if (!next) return relic
+          spent.set(relic.id, (spent.get(relic.id) ?? 0) + next.exp)
+          return simulateLeveling(relic, next.levelTo, random)
+        })
+      }
+    }
+    const neverWorn = relics.filter(({ id: relicId }) => spent.has(relicId) && !everWorn.has(relicId))
+    const sum = (values: Iterable<number>) => [...values].reduce((total, exp) => total + exp, 0)
+    expect(sum(spent.values())).toBeGreaterThan(100000)
+    // Some relics fail their checks, but nothing gets all the way without being worn
+    expect(sum(neverWorn.map((relic) => spent.get(relic.id)!)) / sum(spent.values())).toBeLessThan(0.2)
+    expect(neverWorn.filter(({ enhance }) => enhance === 15)).toEqual([])
   }, 60000)
 
   it('has something to say about an empty account', () => {

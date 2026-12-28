@@ -1,21 +1,45 @@
 import {
+  type Parts,
+  PartsArray,
+} from 'lib/constants/constants'
+import { probabilityOfCorrectStat } from 'lib/relics/estTbp/estTbp'
+import {
+  type BuildRelic,
+  type BuildScenario,
+  createStatBuildScore,
+  findBestBuild,
+} from 'lib/relics/salvage/buildCheck'
+import {
+  createRandom,
+  simulateLeveling,
+} from 'lib/relics/salvage/dropSimulation'
+import {
+  finishedUnits,
   isFinished,
   mainStatUnits,
   maxLevel,
   relicUnits,
-  setChange,
-  unitsToBeat,
   wantsMainStat,
 } from 'lib/relics/salvage/gearValue'
 import {
-  chanceToReachUnits,
+  allowsMainStat,
+  createLoadoutScore,
+  createWeakerCheck,
+  dropSmallSwaps,
+  type Loadout,
+  type LoadoutProfile,
+  MIN_LOADOUT_GAIN,
+} from 'lib/relics/salvage/loadouts'
+import {
+  toBuildRelic,
+  toStages,
+} from 'lib/relics/salvage/relicStages'
+import {
   computeRollOutlook,
   computeStopPoints,
-  expectLeveling,
 } from 'lib/relics/salvage/rollOutlook'
 import {
   DemandGroup,
-  isActiveGroup,
   type LevelAdvice,
   LevelKind,
   type SalvageDemand,
@@ -25,7 +49,11 @@ import {
   getSetFactor,
   OFF_SET_FACTOR,
 } from 'lib/sets/recommendations/setPreferences'
-import type { Relic } from 'types/relic'
+import type { CharacterId } from 'types/character'
+import type {
+  Relic,
+  RelicId,
+} from 'types/relic'
 
 /** Relic EXP to a level, from the game's data. */
 const EXP_TO_LEVEL: Record<number, Record<number, number>> = {
@@ -34,18 +62,28 @@ const EXP_TO_LEVEL: Record<number, Record<number, number>> = {
 }
 
 const MAX_ADVICE = 8
-// The later levels cost far more, so they need better odds
+// Chance to still become good enough that a relic needs to be worth keeping. The later levels cost far more
 const CHANCE_AT: Record<number, number> = { 0: 0.2, 3: 0.2, 6: 0.3, 9: 0.45, 12: 0.65 }
+// Leveling for a build costs far more than waiting, so it needs better odds than that
+const LEVEL_CHANCE_AT: Record<number, number> = { 0: 0.5, 3: 0.5, 6: 0.55, 9: 0.65, 12: 0.8 }
 // The last levels cost the most, so even a sure upgrade stops here first to see whether something else needs the EXP more
 const STAGES = [9, 12, 15]
-// Under this an upgrade isn't worth the materials. About 1% of the character's damage
-const MIN_GAIN = 5
-// A relic counts as better if it wins by at least this much
-const CLEAR_WIN = 2
+const OUTCOMES = 60
+const SEED = 20261227
+const MIN_WORN_GAIN = 0.01
+// Main stats this rare are worth a few levels in any set until the right one drops
+const RARE_MAIN_STAT = 0.1
+const STOPGAP_LEVEL = 9
+// About what a main stat is worth at that level
+const STOPGAP_GAIN = 0.08
 export const TEST_LEVEL = 6
 
 export function chanceAt(level: number): number {
   return CHANCE_AT[level] ?? 0
+}
+
+function levelChanceAt(level: number): number {
+  return LEVEL_CHANCE_AT[Math.floor(level / 3) * 3] ?? 0
 }
 
 export function expBetween(relic: Pick<Relic, 'grade'>, from: number, to: number): number {
@@ -55,130 +93,196 @@ export function expBetween(relic: Pick<Relic, 'grade'>, from: number, to: number
   return Math.max(0, at(to) - at(from))
 }
 
-/** Substat units that make a relic one of the better drops for a character. */
-export type GoodDrop = (relic: Relic, demand: SalvageDemand) => number
+export type LevelPlanInput = {
+  relics: Relic[],
+  // Wearing what is suggested for them
+  demands: SalvageDemand[],
+  profiles: Map<CharacterId, LoadoutProfile>,
+  scenarios: BuildScenario[],
+}
 
-type Option = { advice: LevelAdvice, demand: SalvageDemand, relic: Relic, priority: number }
+type Option = { advice: LevelAdvice, relic: Relic, priority: number }
 
 /**
- * Which relics to level next, best use of relic EXP first. Every pick raises what the next one for that slot has to beat,
- * so a slot only shows up once, and a relic that suits several characters goes to whoever gains the most.
+ * Which relics to level next, best use of relic EXP first.
+ * A relic only gets here if it is part of the best build its character could have once everything is leveled, judged like the loadout suggestions.
+ * Only relics of wanted sets count, as everything else gets replaced. Characters that nobody plays yet have to wait.
  */
-export function planLeveling(loose: Relic[], demands: SalvageDemand[], goodDrop: GoodDrop, limit = MAX_ADVICE): LevelAdvice[] {
-  const active = demands.filter((demand) => isActiveGroup(demand.group) && demand.weight > 0)
-  const unfinished = loose.filter((relic) => relic.grade >= 4 && !isFinished(relic))
-  const options = active.flatMap((demand) => {
-    const suggested = Object.values(demand.equipped).filter((relic): relic is Relic => !!relic && !isFinished(relic))
-    const ids = new Set(suggested.map((relic) => relic.id))
-    return [
-      ...suggested.map((relic) => rateWorn(relic, demand)),
-      ...unfinished.filter((relic) => !ids.has(relic.id)).map((relic) => rateLoose(relic, demand, goodDrop)),
-    ]
-  }).filter((option): option is Option => option != null).sort((a, b) => b.priority - a.priority)
+export function planLeveling({ relics, demands, profiles, scenarios }: LevelPlanInput, limit = MAX_ADVICE): LevelAdvice[] {
+  const used = demands.filter((demand) => demand.group === DemandGroup.USED && demand.weight > 0)
+  const taken = new Set(used.flatMap((demand) => Object.values(demand.equipped).map((relic) => relic.id)))
+  const loose = relics.filter((relic) => relic.grade === 5 && !relic.equippedBy && !taken.has(relic.id))
+  const options = used
+    .flatMap((demand) => planCharacter(demand, loose, profiles.get(demand.characterId), scenarios))
+    .sort((a, b) => b.priority - a.priority)
 
-  const usedRelics = new Set<string>()
+  const usedRelics = new Set<RelicId>()
   const usedSlots = new Set<string>()
   const plan: LevelAdvice[] = []
-  for (const { advice, demand, relic } of options) {
-    const slot = `${demand.characterId}|${relic.part}`
+  for (const { advice, relic } of options) {
+    const slot = `${advice.characterId}|${relic.part}`
     if (plan.length >= limit) break
-    if (usedRelics.has(relic.id) || usedSlots.has(slot)) continue
-    usedRelics.add(relic.id)
+    if (usedRelics.has(advice.relicId) || usedSlots.has(slot)) continue
+    usedRelics.add(advice.relicId)
     usedSlots.add(slot)
     plan.push(advice)
   }
   return plan
 }
 
-/** A relic the character wears, or should wear, can only get better. */
-function rateWorn(relic: Relic, demand: SalvageDemand): Option | null {
-  const outlook = computeRollOutlook(relic, demand.meta, 1)
-  const now = relicUnits(relic, demand.meta, relic.enhance, outlook)
-  const steps = nextLevels(relic).map((level) => {
-    const gain = relicUnits(relic, demand.meta, level, outlook) - now
-    return { level, gain, exp: expBetween(relic, relic.enhance, level) }
+function planCharacter(demand: SalvageDemand, loose: Relic[], profile: LoadoutProfile | undefined, scenarios: BuildScenario[]): Option[] {
+  // The last levels cost the most, so they only count on relics that have proven themselves. Others may fail their checks
+  const proven = planBuild(demand, loose.filter((relic) => relic.enhance >= STAGES[0]), profile, scenarios)
+  const hopeful = planBuild(demand, loose, profile, scenarios)
+  return [
+    ...proven.options,
+    ...hopeful.options.filter(({ relic }) => relic.enhance < STAGES[0] && relic.id !== demand.equipped[relic.part]?.id),
+    ...planStopgaps(demand, loose, hopeful.build, profile),
+  ]
+}
+
+function planBuild(
+  demand: SalvageDemand,
+  loose: Relic[],
+  profile: LoadoutProfile | undefined,
+  scenarios: BuildScenario[],
+): { build: Loadout, options: Option[] } {
+  const { meta, equipped } = demand
+  const isWanted = (relic: Relic) => relic.grade === 5 && getSetFactor(relic, demand.sets) !== OFF_SET_FACTOR && allowsMainStat(relic, demand, profile)
+  const candidates = loose.filter(isWanted)
+  const relicsById = new Map([...Object.values(equipped), ...candidates].map((relic) => [relic.id, relic]))
+
+  // Relics that are worth leveling count as if they were finished, or anything would look better than a relic that is halfway there.
+  // The others stay as they are. Otherwise the plan relies on stats, like Speed for a breakpoint, that never come
+  const units = new Map([...relicsById].map(([id, relic]) => [id, isWanted(relic) ? finishedUnits(relic, meta) : relicUnits(relic, meta)]))
+  const finished = new Map([...relicsById].map(([id, relic]) => [id, isWanted(relic) ? toStages(relic).finished : toBuildRelic(relic)]))
+  const current: Loadout = {}
+  for (const part of PartsArray) {
+    if (equipped[part]) current[part] = finished.get(equipped[part].id)
+  }
+  const models = scenarios.filter(({ characterId }) => characterId === demand.characterId).map((scenario) => createStatBuildScore(scenario))
+  const score = createLoadoutScore(demand, units, models, profile, current)
+  const isWeaker = createWeakerCheck(demand, models, profile, current)
+  const scoreAllowed = (option: Loadout) => isWeaker(option) ? 0 : score(option)
+  const best = findBestBuild([...finished.values()], scoreAllowed, current).build
+  const goal = dropSmallSwaps(best, current, scoreAllowed)
+
+  const hasGap = PartsArray.some((part) => !current[part] && goal[part])
+  const isBetter = hasGap || score(goal) / score(current) - 1 >= MIN_LOADOUT_GAIN
+  const build = isBetter ? goal : current
+
+  const options = PartsArray.flatMap((part): Option[] => {
+    const relic = relicsById.get(build[part]?.id as RelicId)
+    if (!relic || isFinished(relic) || !isWanted(relic)) return []
+    return relic.id === equipped[part]?.id ? rateWorn(relic) : rateUpgrade(relic)
   })
-  const best = steps.filter(({ gain }) => gain >= MIN_GAIN).sort((a, b) => b.gain / b.exp - a.gain / a.exp)[0]
-  if (!best) return null
-  return {
-    demand,
-    relic,
-    priority: demand.weight * best.gain / best.exp,
-    advice: {
-      relicId: relic.id,
-      characterId: demand.characterId,
-      kind: LevelKind.WORN,
-      levelTo: best.level,
-      goal: maxLevel(relic),
-      stopPoints: [],
-      chance: 1,
-      exp: best.exp,
-    },
-  }
-}
+  return { build, options }
 
-function rateLoose(relic: Relic, demand: SalvageDemand, goodDrop: GoodDrop): Option | null {
-  const { meta } = demand
-  if (!wantsMainStat(relic, meta)) return null
-  const isPlanned = demand.group === DemandGroup.PLANNED
-  // Stopgaps are for characters that fight today
-  if (isPlanned && (relic.grade < 5 || getSetFactor(relic, demand.sets) === OFF_SET_FACTOR)) return null
-  const outlook = computeRollOutlook(relic, meta, 1)
-  const toBeat = unitsToBeat(demand, relic)
-  const isOpen = !demand.equipped[relic.part] && !isPlanned
-  const wanted = toBeat + CLEAR_WIN - mainStatUnits(relic, meta)
-  const target = isPlanned ? Math.max(wanted, goodDrop(relic, demand)) : wanted
-  const chance = chanceToReachUnits(outlook, target)
+  /** Tries many ways its remaining upgrades can go, in the build it is meant for. It only counts if it would be suggested even without other changes. */
+  function rateUpgrade(relic: Relic): Option[] {
+    const without = { ...build, [relic.part]: current[relic.part] }
+    if (!without[relic.part]) delete without[relic.part]
+    const before = score(without)
+    const mainUnits = mainStatUnits(relic, meta)
+    const random = createRandom(SEED)
+    const outcomes = Array.from({ length: OUTCOMES }, (_, i) => {
+      const outcome = simulateLeveling(relic, maxLevel(relic), random)
+      const variant: BuildRelic = { ...toBuildRelic(outcome), id: `${relic.id}#${i}` as RelicId }
+      const value = relicUnits(outcome, meta)
+      units.set(variant.id, value)
+      return { units: value - mainUnits, gain: scoreAllowed({ ...build, [relic.part]: variant }) / before - 1 }
+    })
+    const chance = outcomes.filter(({ gain }) => gain >= MIN_LOADOUT_GAIN).length / OUTCOMES
+    if (chance < levelChanceAt(relic.enhance)) return []
 
-  if (isOpen) {
-    // The main stat alone is worth it, so there is nothing to check on the way
-    const now = relicUnits(relic, meta, relic.enhance, outlook)
-    const levelTo = nextStage(relic)
-    const gain = relicUnits(relic, meta, levelTo, outlook) - now + setChange(demand.equipped, relic, demand.sets)
-    const exp = expBetween(relic, relic.enhance, levelTo)
-    if (gain < MIN_GAIN) return null
-    return {
-      demand,
+    const stopPoints = computeStopPoints(computeRollOutlook(relic, meta, 1), unitsForGain(outcomes), levelChanceAt)
+    const levelTo = Math.min(stopPoints[0]?.level ?? maxLevel(relic), nextStage(relic))
+    const gain = outcomes.reduce((sum, outcome) => sum + Math.max(0, outcome.gain), 0) / OUTCOMES
+    const isOpen = !current[relic.part]
+    return [{
       relic,
-      priority: demand.weight * gradeFactor(relic) * gain / exp,
-      advice: { relicId: relic.id, characterId: demand.characterId, kind: LevelKind.OPEN_SLOT, levelTo, goal: maxLevel(relic), stopPoints: [], chance: 1, exp },
-    }
+      priority: demand.weight * Math.min(gain, 1) / expBetween(relic, relic.enhance, maxLevel(relic)),
+      advice: {
+        relicId: relic.id,
+        characterId: demand.characterId,
+        kind: isOpen ? LevelKind.OPEN_SLOT : LevelKind.UPGRADE,
+        levelTo,
+        goal: maxLevel(relic),
+        stopPoints,
+        gain: isOpen ? undefined : gain,
+        chance,
+        exp: expBetween(relic, relic.enhance, levelTo),
+      },
+    }]
   }
 
-  if (chance < chanceAt(Math.floor(relic.enhance / 3) * 3)) return null
-  const { gain, cost } = expectLeveling(outlook, target - CLEAR_WIN, chanceAt, (from, to) => expBetween(relic, from, to))
-  // The average includes the failures, so compare the gain if it works out
-  if (cost <= 0 || gain / chance < MIN_GAIN) return null
-  const stopPoints = computeStopPoints(outlook, target, chanceAt)
-  const levelTo = Math.min(stopPoints[0]?.level ?? maxLevel(relic), nextStage(relic))
-  return {
-    demand,
-    relic,
-    priority: demand.weight * gradeFactor(relic) * gain / cost,
-    advice: {
-      relicId: relic.id,
-      characterId: demand.characterId,
-      kind: LevelKind.UPGRADE,
-      levelTo,
-      goal: maxLevel(relic),
-      stopPoints,
-      chance,
-      exp: expBetween(relic, relic.enhance, levelTo),
-    },
+  function rateWorn(relic: Relic): Option[] {
+    const now = toStages(relic).now
+    const id = `${relic.id}#now` as RelicId
+    units.set(id, relicUnits(relic, meta))
+    const gain = score(build) / score({ ...build, [relic.part]: { ...now, id } }) - 1
+    if (gain < MIN_WORN_GAIN) return []
+    const levelTo = nextStage(relic)
+    return [{
+      relic,
+      priority: demand.weight * gain / expBetween(relic, relic.enhance, maxLevel(relic)),
+      advice: {
+        relicId: relic.id,
+        characterId: demand.characterId,
+        kind: LevelKind.WORN,
+        levelTo,
+        goal: maxLevel(relic),
+        stopPoints: [],
+        gain,
+        chance: 1,
+        exp: expBetween(relic, relic.enhance, levelTo),
+      },
+    }]
   }
 }
 
-/** 4★ relics are cheap to level but soon replaced. */
-function gradeFactor(relic: Relic): number {
-  return relic.grade < 5 ? 0.5 : 1
+/** The substat units that best separate the outcomes that are worth it from those that aren't. */
+function unitsForGain(outcomes: { units: number, gain: number }[]): number {
+  const sorted = outcomes.slice().sort((a, b) => a.units - b.units)
+  let correct = sorted.filter(({ gain }) => gain >= MIN_LOADOUT_GAIN).length
+  let best = { correct, units: -Infinity }
+  sorted.forEach(({ gain }, i) => {
+    correct += gain >= MIN_LOADOUT_GAIN ? -1 : 1
+    if (correct > best.correct) best = { correct, units: sorted[i + 1]?.units ?? Infinity }
+  })
+  return best.units
+}
+
+/** Energy ropes and the like: a few levels in any set beat an empty slot or a useless main stat until the right one drops. */
+function planStopgaps(demand: SalvageDemand, loose: Relic[], build: Loadout, profile: LoadoutProfile | undefined): Option[] {
+  return PartsArray.flatMap((part): Option[] => {
+    const worn = demand.equipped[part]
+    if ((worn && wantsMainStat(worn, demand.meta)) || (build[part] && build[part].id !== worn?.id)) return []
+    const relic = loose
+      .filter((option) => option.part === part && option.enhance < STOPGAP_LEVEL && allowsMainStat(option, demand, profile))
+      .filter((option) => probabilityOfCorrectStat(part, option.main.stat) <= RARE_MAIN_STAT + 1e-9)
+      .sort((a, b) => finishedUnits(b, demand.meta) - finishedUnits(a, demand.meta))[0]
+    if (!relic) return []
+    const exp = expBetween(relic, relic.enhance, STOPGAP_LEVEL)
+    return [{
+      relic,
+      priority: demand.weight * STOPGAP_GAIN / exp,
+      advice: {
+        relicId: relic.id,
+        characterId: demand.characterId,
+        kind: LevelKind.MAIN_STAT,
+        levelTo: STOPGAP_LEVEL,
+        goal: STOPGAP_LEVEL,
+        stopPoints: [],
+        chance: 1,
+        exp,
+      },
+    }]
+  })
 }
 
 function nextStage(relic: Relic): number {
   return STAGES.find((level) => level > relic.enhance && level <= maxLevel(relic)) ?? maxLevel(relic)
-}
-
-function nextLevels(relic: Relic): number[] {
-  return [3, 6, 9, 12, 15].filter((level) => level > relic.enhance && level <= maxLevel(relic))
 }
 
 /** Cheap levels for a relic that might be worth keeping for a character nobody plays yet. Null once the cheap levels are done. */

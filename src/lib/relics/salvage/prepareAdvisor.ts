@@ -1,9 +1,6 @@
 import type { AdvisorInput } from 'lib/relics/salvage/advisor'
-import {
-  prepareBuilds,
-  toStages,
-} from 'lib/relics/salvage/buildScenarios'
-import { MIN_GRADE } from 'lib/relics/salvage/evaluateSalvage'
+import { prepareBuilds } from 'lib/relics/salvage/buildScenarios'
+import { toStages } from 'lib/relics/salvage/relicStages'
 import {
   buildSalvageDemands,
   savedBuildRelicIds,
@@ -30,7 +27,7 @@ export function prepareAdvisor(
     unsupported,
     input: {
       relics,
-      stages: new Map(relics.filter((relic) => relic.grade >= MIN_GRADE).map((relic) => [relic.id, toStages(relic)])),
+      stages: new Map(relics.filter((relic) => relic.grade >= 4).map((relic) => [relic.id, toStages(relic)])),
       demands: buildSalvageDemands(session, characters, relicsById, (id) => scorer.getMeta(id), getScoringMetadata),
       scenarios,
       profiles,

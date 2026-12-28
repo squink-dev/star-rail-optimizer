@@ -2,27 +2,19 @@ import { getCharacterConfig } from 'lib/conditionals/resolver/characterConfigReg
 import {
   Constants,
   DEFAULT_TEAM,
-  SubStatValues,
+  type Parts,
+  PartsMainStats,
 } from 'lib/constants/constants'
 import { calculateTeammateSets } from 'lib/optimization/teammateSetUtils'
-import { RelicFilters } from 'lib/relics/relicFilters'
-import { calculateRelicMainStatValue } from 'lib/relics/relicUtils'
-import type { RelicStages } from 'lib/relics/salvage/advisor'
-import type {
-  BuildRelic,
-  BuildScenario,
-} from 'lib/relics/salvage/buildCheck'
+import type { BuildScenario } from 'lib/relics/salvage/buildCheck'
 import type { LoadoutProfile } from 'lib/relics/salvage/loadouts'
+import { toStages } from 'lib/relics/salvage/relicStages'
 import { getUsedCharacters } from 'lib/relics/salvage/salvageDemands'
 import {
   LOADOUT_STATS,
   type LoadoutStats,
   type RelicSalvagerSession,
 } from 'lib/relics/salvage/salvageTypes'
-import {
-  GRADE_CONFIG,
-  type ValidGrade,
-} from 'lib/relics/scoring/scoringConstants'
 import {
   CONFIG_DISPLAY_ORDER,
   hasConfig,
@@ -31,7 +23,6 @@ import { BenchmarkSimulationOrchestrator } from 'lib/simulations/orchestrator/be
 import { resolveSimulationMetadata } from 'lib/simulations/orchestrator/runDpsScoreBenchmarkOrchestrator'
 import { getScoringMetadata } from 'lib/stores/scoring/scoringStore'
 import { clone } from 'lib/utils/objectUtils'
-import { isFlat } from 'lib/utils/statUtils'
 import type {
   Character,
   CharacterId,
@@ -130,7 +121,12 @@ const STAT_LIMITS: Record<keyof LoadoutStats, [min: keyof Form, max: keyof Form]
 function toProfile(form: Form | undefined): LoadoutProfile | null {
   if (!form) return null
   return {
-    mains: Object.fromEntries(Object.entries(MAIN_STAT_FILTERS).map(([part, key]) => [part, form[key] ?? []])),
+    mains: Object.fromEntries(
+      Object.entries(MAIN_STAT_FILTERS)
+        .map(([part, key]) => [part, form[key] ?? []] as const)
+        // Allowing every main stat means that none is preferred
+        .filter(([part, mains]) => mains.length < PartsMainStats[part as Parts].length),
+    ),
     relicSets: form.relicSets ?? [],
     ornamentSets: form.ornamentSets ?? [],
     inCombat: form.statDisplay !== 'base',
@@ -156,33 +152,4 @@ function toTeammate(id: CharacterId, character: Character | undefined, relicsByI
     teamRelicSet,
     teamOrnamentSet,
   } as Teammate
-}
-
-export function toStages(relic: Relic): RelicStages {
-  const { maxEnhance } = GRADE_CONFIG[relic.grade as ValidGrade] ?? GRADE_CONFIG[5]
-  const upgrades = Math.max(0, Math.ceil((maxEnhance - relic.enhance) / 3) - (4 - relic.substats.length))
-  const averageRolls = relic.substats.map((substat) => ({
-    ...substat,
-    value: substat.value + SubStatValues[substat.stat][relic.grade as ValidGrade].mid * upgrades / relic.substats.length,
-  }))
-  return {
-    now: toBuildRelic(relic, relic.enhance, relic.substats),
-    maxed: toBuildRelic(relic, maxEnhance, relic.substats),
-    finished: toBuildRelic(relic, maxEnhance, averageRolls),
-  }
-}
-
-function toBuildRelic(relic: Relic, level: number, substats: Relic['substats']): BuildRelic {
-  const { stat } = relic.main
-  const leveled: Relic = {
-    ...relic,
-    substats,
-    augmentedStats: {
-      ...relic.augmentedStats,
-      mainStat: stat,
-      mainValue: calculateRelicMainStatValue(stat, relic.grade, level) / (isFlat(stat) ? 1 : 100),
-    },
-  }
-  RelicFilters.condenseRelicSubstatsForOptimizerSingle([leveled])
-  return { id: relic.id, part: relic.part, set: relic.set, condensedStats: leveled.condensedStats!, atRisk: false }
 }

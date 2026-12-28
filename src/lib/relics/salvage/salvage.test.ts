@@ -16,10 +16,7 @@ import {
   findBestBuild,
   findNeededRelics,
 } from 'lib/relics/salvage/buildCheck'
-import {
-  prepareBuilds,
-  toStages,
-} from 'lib/relics/salvage/buildScenarios'
+import { prepareBuilds } from 'lib/relics/salvage/buildScenarios'
 import {
   getTier,
   Tier,
@@ -33,6 +30,7 @@ import {
 } from 'lib/relics/salvage/evaluateSalvage'
 import { FARMING_DOMAINS } from 'lib/relics/salvage/farmingDomains'
 import { IdealScores } from 'lib/relics/salvage/gearValue'
+import { toStages } from 'lib/relics/salvage/relicStages'
 import {
   averageOutcome,
   chanceToReachUnits,
@@ -289,9 +287,17 @@ describe('evaluateSalvage', () => {
     ])
   })
 
-  it('keeps relics with exceptional rolls even if nobody wants the set', () => {
+  it('always salvages 4★ relics, even good ones that a character could wear', () => {
+    const relic = finished({ grade: 4, enhance: 12 })
+    expect(evaluate([relic], { demands: [makeDemand()] })[0]).toMatchObject({ verdict: SalvageVerdict.SALVAGE, reason: SalvageReason.LOW_RARITY })
+    expect(evaluate([relic], { keptRelicIds: [relic.id] })[0].verdict).toBe(SalvageVerdict.KEEP)
+  })
+
+  it('does not keep relics of unwanted sets, whatever their rolls', () => {
     const relic = finished({ set: UNWANTED, substats: [line(Stats.CR, 5), line(Stats.CD, 4), line(Stats.ATK_P), line(Stats.SPD)] })
-    expect(evaluate([relic], { demands: [owned()] })[0]).toMatchObject({ verdict: SalvageVerdict.KEEP, reason: SalvageReason.EXCEPTIONAL })
+    for (const demand of [owned(), makeDemand()]) {
+      expect(evaluate([relic], { demands: [demand] })[0].verdict).toBe(SalvageVerdict.SALVAGE)
+    }
   })
 
   it('keeps the last relic with a rare main stat, but not a second one', () => {

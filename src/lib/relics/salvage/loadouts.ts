@@ -2,7 +2,9 @@ import {
   type Parts,
   PartsArray,
   RelicSetFilterOptions,
+  Stats,
 } from 'lib/constants/constants'
+import { BasicStatToKey } from 'lib/optimization/basicStatsArray'
 import {
   type BuildRelic,
   type BuildScenario,
@@ -10,6 +12,7 @@ import {
   findBestBuild,
   type StatBuildScore,
 } from 'lib/relics/salvage/buildCheck'
+import { CAVERN_PARTS } from 'lib/relics/salvage/dropSimulation'
 import {
   relicUnits,
   setUnits,
@@ -21,6 +24,10 @@ import {
   type LoadoutSuggestion,
   type SalvageDemand,
 } from 'lib/relics/salvage/salvageTypes'
+import {
+  getSetFactor,
+  OFF_SET_FACTOR,
+} from 'lib/sets/recommendations/setPreferences'
 import type { CharacterId } from 'types/character'
 import type { RelicSetFilters } from 'types/form'
 import { ScoringConfigType } from 'types/metadata'
@@ -32,6 +39,8 @@ import type {
 // A relic below this level has too little of its main stat to be worth wearing yet
 const MIN_LEVEL = 9
 export const MIN_LOADOUT_GAIN = 0.03
+// Rounding aside, a suggestion never costs damage
+const MAX_LOSS = 0.002
 // Swaps that add less than this are left out
 const MIN_SWAP_GAIN = 0.005
 // One unit of relic score is worth about 0.2% damage (see gearValue.ts)
@@ -71,7 +80,7 @@ export type LoadoutOutput = {
   reserved: Map<RelicId, SalvageDemand>,
 }
 
-type Loadout = Partial<Record<Parts, BuildRelic>>
+export type Loadout = Partial<Record<Parts, BuildRelic>>
 
 /**
  * Finds the best relics each character in use could wear right now, and puts relics aside for planned ones.
@@ -83,7 +92,7 @@ export function suggestLoadouts({ relics, buildRelics, demands, profiles, scenar
   const usedIds = new Set(used.map((demand) => demand.characterId))
   const available = new Map(
     relics
-      .filter((relic) => relic.grade >= 4 && relic.enhance >= MIN_LEVEL && !(relic.equippedBy && usedIds.has(relic.equippedBy)))
+      .filter((relic) => relic.grade === 5 && relic.enhance >= MIN_LEVEL && !(relic.equippedBy && usedIds.has(relic.equippedBy)))
       .map((relic) => [relic.id, relic]),
   )
 
@@ -120,6 +129,11 @@ export function suggestLoadouts({ relics, buildRelics, demands, profiles, scenar
   return { suggestions, reserved, demands: demands.map((demand) => ({ ...demand, equipped: equipped.get(demand.characterId) ?? demand.equipped })) }
 }
 
+export function allowsMainStat(relic: Relic, demand: SalvageDemand, profile: LoadoutProfile | undefined): boolean {
+  const mains = profile?.mains[relic.part]
+  return mains?.length ? mains.includes(relic.main.stat) : wantsMainStat(relic, demand.meta)
+}
+
 function suggest(
   demand: SalvageDemand,
   candidates: Relic[],
@@ -134,8 +148,7 @@ function suggest(
   }
   const allowed = PartsArray.flatMap((part) => {
     const inSlot = candidates.filter((relic) => relic.part === part)
-    const mains = profile?.mains[part]
-    const matching = inSlot.filter((relic) => mains?.length ? mains.includes(relic.main.stat) : wantsMainStat(relic, demand.meta))
+    const matching = inSlot.filter((relic) => allowsMainStat(relic, demand, profile))
     // Anything is better than an empty slot
     return matching.length || current[part] ? matching : inSlot
   })
@@ -143,11 +156,12 @@ function suggest(
 
   const units = new Map([...allowed, ...Object.values(demand.equipped)].map((relic) => [relic.id, relicUnits(relic, demand.meta)]))
   const models = scenarios.filter((entry) => entry.characterId === demand.characterId).map((scenario) => createStatBuildScore(scenario))
-  const score = createScore(demand, units, models, profile, current)
+  const score = createLoadoutScore(demand, units, models, profile, current)
 
+  const isWeaker = createWeakerCheck(demand, models, profile, current)
   const pool = [...Object.values(current), ...allowed.map((relic) => buildRelics.get(relic.id)!)]
-  const best = findBestBuild(pool, score, current)
-  const build = dropSmallSwaps(best.build, current, score)
+  const best = findBestBuild(pool, (option) => isWeaker(option) ? 0 : score(option), current)
+  const build = dropSmallSwaps(best.build, current, (option) => isWeaker(option) ? 0 : score(option))
   const changes = PartsArray.flatMap((part) => {
     const to = build[part]?.id
     return to && to !== current[part]?.id ? [{ part, from: current[part]?.id, to }] : []
@@ -166,7 +180,8 @@ function suggest(
   }
 }
 
-function createScore(
+/** Judges builds the same way everywhere, so nothing is leveled that wouldn't be suggested afterwards. */
+export function createLoadoutScore(
   demand: SalvageDemand,
   units: Map<RelicId, number>,
   models: StatBuildScore[],
@@ -194,6 +209,43 @@ function createScore(
     }
     return score * setFilterFactor(build, profile)
   }
+}
+
+/**
+ * Whether a build gives up something the scores can't make up for:
+ * damage of a damage dealer, or a support's full set or energy, which help the team in ways that no score here sees.
+ */
+export function createWeakerCheck(
+  demand: SalvageDemand,
+  models: StatBuildScore[],
+  profile: LoadoutProfile | undefined,
+  current: Loadout,
+): (build: Loadout) => boolean {
+  const checks: ((build: Loadout) => boolean)[] = []
+
+  if (!models.length || models.some((model) => model.configType !== ScoringConfigType.DPS)) {
+    const hasFullSet = (build: Loadout) => demand.sets.fourPiece.some((set) => CAVERN_PARTS.every((part) => build[part]?.set === set))
+    if (hasFullSet(current)) checks.push((build) => !hasFullSet(build))
+    if (givesEnergy(current)) checks.push((build) => !givesEnergy(build))
+  }
+
+  if (models.some((model) => model.configType === ScoringConfigType.DPS) && PartsArray.every((part) => current[part])) {
+    // Meeting the player's own limits can cost damage
+    const worn = models[0](current)
+    const stats = profile?.inCombat ? worn.combat : worn.basic
+    const meetsLimits = (profile?.limits ?? []).every(({ stat, min, max }) => limitFactor(stats[stat], min, max) === 1)
+      && setFilterFactor(current, profile) === 1
+    const strength = (build: Loadout) => models.reduce((product, model) => product * Math.max(model(build).score, 1e-9) ** (1 / models.length), 1)
+    const enough = strength(current) * (1 - MAX_LOSS)
+    if (meetsLimits) checks.push((build) => strength(build) < enough)
+  }
+
+  return (build) => checks.some((isWeaker) => isWeaker(build))
+}
+
+function givesEnergy({ LinkRope: rope }: Loadout): boolean {
+  // The main stat comes last
+  return rope?.condensedStats.at(-1)?.[0] === BasicStatToKey[Stats.ERR]
 }
 
 /** Builds that miss a limit lose to all builds that meet it, and closer is better. */
@@ -226,7 +278,7 @@ function setFilterFactor(build: Loadout, profile: LoadoutProfile | undefined): n
 }
 
 /** Undoes swaps that add almost nothing, least useful first. */
-function dropSmallSwaps(best: Loadout, current: Loadout, score: (build: Loadout) => number): Loadout {
+export function dropSmallSwaps(best: Loadout, current: Loadout, score: (build: Loadout) => number): Loadout {
   let build = best
   for (;;) {
     const total = score(build)
@@ -245,7 +297,7 @@ function pickByScore(demand: SalvageDemand, candidates: Relic[]): Partial<Record
   const byId = new Map(candidates.map((relic) => [relic.id, relic]))
   const units = new Map(candidates.map((relic) => [relic.id, relicUnits(relic, demand.meta)]))
   const pool = candidates
-    .filter((relic) => wantsMainStat(relic, demand.meta))
+    .filter((relic) => wantsMainStat(relic, demand.meta) && getSetFactor(relic, demand.sets) !== OFF_SET_FACTOR)
     .map((relic): BuildRelic => ({ id: relic.id, part: relic.part, set: relic.set, condensedStats: [], atRisk: false }))
   const { build } = findBestBuild(
     pool,

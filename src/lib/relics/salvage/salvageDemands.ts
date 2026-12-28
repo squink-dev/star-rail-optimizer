@@ -1,4 +1,9 @@
-import type { Parts } from 'lib/constants/constants'
+import {
+  type MainStats,
+  Parts,
+  PartsMainStats,
+  Stats,
+} from 'lib/constants/constants'
 import {
   getTier,
   guideOf,
@@ -96,11 +101,27 @@ export function buildSalvageDemands(
       group,
       tier,
       weight: getWeight(session, characterId, group),
-      meta: getScorerMetadata(characterId),
+      meta: withPreferredMains(getScorerMetadata(characterId)),
       sets: resolveSetPreference(characterId, getMetadata(characterId), session.setPreferences).sets,
       equipped,
     }
   })
+}
+
+// What supports wear when nothing in the slot matters to what they do
+const SURVIVAL_MAINS: MainStats[] = [Stats.HP_P, Stats.DEF_P]
+
+/** The metadata lists every main stat of a slot if none matters. That is not the same as wanting all of them, like DMG spheres on a healer. */
+function withPreferredMains(meta: ScorerMetadata): ScorerMetadata {
+  const open = ([Parts.Body, Parts.Feet, Parts.PlanarSphere, Parts.LinkRope] as const).filter((part) => meta.parts[part].length >= PartsMainStats[part].length)
+  if (!open.length) return meta
+  const parts = { ...meta.parts }
+  for (const part of open) {
+    const mains = PartsMainStats[part] as MainStats[]
+    const useful = mains.filter((stat) => (meta.stats[stat] ?? 0) > 0)
+    parts[part] = useful.length ? useful : mains.filter((stat) => SURVIVAL_MAINS.includes(stat))
+  }
+  return { ...meta, parts }
 }
 
 function getWeight({ priorityCharacters, options }: DemandSession, id: CharacterId, group: DemandGroup): number {

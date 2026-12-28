@@ -23,7 +23,7 @@ Options:
   SalvageMoreHint: Keeps only clear upgrades and the very best drops. Use it when your inventory is full.
   Advanced: Advanced
   FarmForPlanned: Prepare for characters you want to get
-  FarmForPlannedHint: Levels and farms relics for them at half priority. Good relics are kept for them either way.
+  FarmForPlannedHint: Farms relics for them at half priority. Leveling waits until you have them. Good relics are kept for them either way.
   ConsiderTopTier: Keep relics for characters you don't have
   ConsiderTopTierHint_one: Keeps the best drops for {{count}} more character, by their tier on Prydwen ({{date}}). T5 is left out.
   ConsiderTopTierHint_other: Keeps the best drops for {{count}} more characters, by their tier on Prydwen ({{date}}). T5 is left out.
@@ -58,11 +58,11 @@ Import:
 Todo:
   Level:
     Title: Level next
-    Hint: The best use of your relic EXP comes first. Stop as soon as a check fails, then import again to see what's next.
-    None: Nothing worth leveling right now. Farm more relics or change who you play.
+    Hint: Only 5★ relics from wanted sets that would make it into a character's best build. Stop as soon as a check fails, then import again to see what's next.
+    None: Nothing worth leveling right now, so save your relic EXP. Better relics will show up here as you farm.
   Test:
     Title: Quick tests
-    Hint: Promising relics that aren't the best use of your EXP. A few cheap levels show whether they are worth keeping. If a check fails, salvage them.
+    Hint: Promising relics that aren't the best use of your EXP. A few cheap levels show whether they are worth keeping. If a check fails, salvage them. Skip these while you are short on relic EXP.
   Call:
     Title: Your call
     Hint: Too close to say. Salvage them if you need the space.
@@ -74,7 +74,8 @@ Level:
   Again: Then import again. Take it to +{{goal}} only if it still shows up here.
   OPEN_SLOT: "{{character}} has nothing in this slot"
   UPGRADE: "{{chance}}% chance to beat what {{character}} has"
-  SURE: "Will beat what {{character}} has"
+  SURE: "Makes {{character}}'s build about {{gain}}% better"
+  MAIN_STAT: "{{character}} has nothing with this rare main stat. Fine until one from a wanted set drops"
   WORN: "{{character}} wears it"
   SHOULD_WEAR: "{{character}} should wear it"
   TEST: "{{chance}}% chance to be worth keeping for {{character}}"
@@ -124,7 +125,7 @@ Reason:
   WEAK_ALL: Nobody wants this set with this main stat
   SPARE: "You have better ones for {{character}}"
   LIMIT: "Fine for {{character}}, but you keep enough better ones for characters you don't play"
-  LOW_RARITY: 3★ or lower
+  LOW_RARITY: 4★ or lower
   NO_CHARACTERS: No characters to judge it for
   NotOwned: "{{character}} (not owned)"
 Detail:

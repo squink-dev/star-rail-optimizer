@@ -26,7 +26,11 @@ export function useReasons() {
       case LevelKind.OPEN_SLOT:
         return tLevel(($) => $.OPEN_SLOT, { character })
       case LevelKind.UPGRADE:
-        return chance >= 100 ? tLevel(($) => $.SURE, { character }) : tLevel(($) => $.UPGRADE, { character, chance })
+        return chance >= 100
+          ? tLevel(($) => $.SURE, { character, gain: Math.max(1, toPercent(advice.gain ?? 0)) })
+          : tLevel(($) => $.UPGRADE, { character, chance })
+      case LevelKind.MAIN_STAT:
+        return tLevel(($) => $.MAIN_STAT, { character })
       case LevelKind.WORN: {
         const wearer = useRelicStore.getState().relicsById[advice.relicId]?.equippedBy
         return wearer === advice.characterId ? tLevel(($) => $.WORN, { character }) : tLevel(($) => $.SHOULD_WEAR, { character })
