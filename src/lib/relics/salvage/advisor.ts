@@ -87,7 +87,12 @@ export function advise(input: AdvisorInput): AdvisorOutput {
   })
   const needed = checkBuilds({ scenarios, loose })
 
-  return { loadouts: loadouts.suggestions, levelPlan, results: applyBuildCheck(results, needed), farming: planFarming(wearLeveled(demands, levelPlan, relics)) }
+  return {
+    loadouts: loadouts.suggestions,
+    levelPlan,
+    results: applyBuildCheck(results, needed),
+    farming: planFarming(wearLeveled(demands, levelPlan, relics), relics.filter((relic) => !relic.equippedBy)),
+  }
 }
 
 /** What characters wear once the relics to level are done, so that neither farming nor crafting replaces a relic that is already there. */

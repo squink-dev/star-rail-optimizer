@@ -101,7 +101,9 @@ It runs shortly after relics, characters or settings change, never while the opt
 
 ## Farming
 
-A week is played out 120 times, day by day, with 240 Trailblaze Power a day. Each day goes to the domain that improves the characters most, and switching has to be at least 25% better. Upgrades found on one day raise the bar for the next. Relics from the leveling plan that will very likely work out count as worn. Main stats that rarely drop are suggested for crafting instead.
+A week is played out 120 times, day by day, with 240 Trailblaze Power a day. Each day goes to the domain that improves the characters most, and switching has to be at least 25% better. Upgrades found on one day raise the bar for the next. Relics from the leveling plan that will very likely work out count as worn.
+
+Crafting with Self-Modeling Resin is suggested for at most 3 slots, first for slots without a useful main stat, then for those where it is on a relic of an unwanted set or below 5★. Among those, pieces that give a set bonus right away come first, then the rarest main stat. All main stats the character can use there together have to be at most 10% of drops, except for Energy Regeneration Rate, which nothing replaces. The suggested set is the wanted one that goes best with the other relics. Nothing is suggested if a loose 5★ relic with a wanted set and that main stat only has to be leveled.
 
 ## Checked with simulations
 

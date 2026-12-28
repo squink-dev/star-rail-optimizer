@@ -156,8 +156,13 @@ Farming:
   Planar: Ornaments
   Craft:
     Title: Craft instead of farming
-    Hint: These main stats drop so rarely that crafting them with Self-Modeling Resin is faster.
+    Hint: These main stats drop so rarely that crafting them with Self-Modeling Resin is faster. Start at the top. Substats are random, so import again after each one.
     Piece: "{{part}} with {{stat}} for {{character}}"
+    Why:
+      MISSING: They have nothing with a useful main stat here.
+      OFF_SET: The one they have is from a set they don't want.
+      LOW_RARITY: The one they have is only 4★.
+    NoBonus: The set bonus needs another piece first.
   ShowAll: Show all domains
   HideAll: Hide all domains
   Domain: Domain

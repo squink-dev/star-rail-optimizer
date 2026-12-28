@@ -3,6 +3,8 @@ import {
   type Parts,
   PartsArray,
   PartsMainStats,
+  type Sets,
+  Stats,
 } from 'lib/constants/constants'
 import {
   probabilityOfCorrectSlot,
@@ -72,7 +74,7 @@ type Outcome = { gain: number, upgrades: number, byPart: Map<Parts, number>[] }
  * Plays out a week of farming many times, day by day, and always picks the domain that improved the characters the most that day.
  * Drops count at +15, compared with the best relics each character has, worn or not. Upgrades found on one day raise the bar for the next.
  */
-export function planFarming(demands: SalvageDemand[]): FarmingPlan {
+export function planFarming(demands: SalvageDemand[], spares: Relic[] = []): FarmingPlan {
   const active = demands.filter((demand) => isActiveGroup(demand.group) && demand.weight > 0)
   if (!active.length) return { steps: [], domains: [], crafts: [] }
 
@@ -111,7 +113,7 @@ export function planFarming(demands: SalvageDemand[]): FarmingPlan {
     const luck = createRandom(SEED + 100 + day)
     for (const trial of trials) farmDay(pick.domain, trial, active, slots, luck, emptyOutcome(active))
   }
-  return { steps, domains, crafts: suggestCrafts(active) }
+  return { steps, domains, crafts: suggestCrafts(active, spares) }
 }
 
 /** Drops don't depend on the set, so all domains share the same samples. */
@@ -210,21 +212,52 @@ function toHelps({ gain, byPart }: Outcome, active: SalvageDemand[]): FarmingHel
     .map(({ characterId, parts }) => ({ characterId, parts: [...parts].sort((a, b) => b[1] - a[1]).map(([part]) => part) }))
 }
 
-/** Slots that still lack a main stat so rare that crafting it beats waiting for a drop. */
-function suggestCrafts(active: SalvageDemand[]): CraftSuggestion[] {
+/**
+ * Main stats so rare that crafting them beats waiting for a drop, for slots without one, or with one from an unwanted set or below 5★.
+ * Substats of crafted relics are random, so a spare one that only has to be leveled is just as good.
+ */
+function suggestCrafts(active: SalvageDemand[], spares: Relic[]): CraftSuggestion[] {
+  // Resin is scarce, so the best use comes first: empty slots, then what gives a set bonus right away, then the rarest main stat
+  const rank = ({ replaces, hasSetBonus, part, main }: CraftSuggestion) => (replaces ? 2 : 0) + (hasSetBonus ? 0 : 1) + probabilityOfCorrectStat(part, main)
   return active
     .slice()
     .sort((a, b) => b.weight - a.weight)
-    .flatMap((demand) =>
-      PartsArray.flatMap((part): CraftSuggestion[] => {
-        const mains = demand.meta.parts[part] as MainStats[]
-        const worn = demand.equipped[part]
-        if (!mains?.length || (worn && wantsMainStat(worn, demand.meta))) return []
-        const chances = mains.map((main) => probabilityOfCorrectStat(part, main))
-        // With several good main stats one of them drops often enough
-        if (chances.reduce((sum, chance) => sum + chance, 0) > CRAFT_CHANCE + 1e-9 || !chances[0]) return []
-        return [{ characterId: demand.characterId, part, main: mains[0] }]
-      })
-    )
+    .flatMap((demand) => PartsArray.flatMap((part) => suggestCraft(demand, part, spares) ?? []))
+    .sort((a, b) => rank(a) - rank(b))
     .slice(0, MAX_CRAFTS)
+}
+
+function suggestCraft(demand: SalvageDemand, part: Parts, spares: Relic[]): CraftSuggestion | null {
+  const mains = demand.meta.parts[part] as MainStats[]
+  if (!mains?.length) return null
+  const isWanted = (relic: Relic) => getSetFactor(relic, demand.sets) !== OFF_SET_FACTOR
+
+  const worn = demand.equipped[part]
+  const covered = worn && wantsMainStat(worn, demand.meta) ? worn : null
+  if (covered && covered.grade === 5 && isWanted(covered)) return null
+
+  const main = covered ? covered.main.stat : mains[0]
+  const chance = mains.reduce((sum, stat) => sum + probabilityOfCorrectStat(part, stat), 0)
+  // With several good main stats one of them drops often enough. But nothing else makes up for energy
+  const isRare = chance > 0 && chance <= CRAFT_CHANCE + 1e-9
+  if (!isRare && covered?.main.stat !== Stats.ERR) return null
+  if (spares.some((relic) => relic.part === part && relic.grade === 5 && relic.main.stat === main && isWanted(relic))) return null
+
+  const set = pickCraftSet(demand, part)
+  if (!set) return null
+  return {
+    characterId: demand.characterId,
+    set,
+    part,
+    main,
+    replaces: covered ? (covered.grade < 5 ? 'LOW_RARITY' : 'OFF_SET') : undefined,
+    hasSetBonus: PartsArray.some((other) => other !== part && demand.equipped[other]?.set === set),
+  }
+}
+
+/** The wanted set that goes best with the other relics. */
+function pickCraftSet({ sets, equipped }: SalvageDemand, part: Parts): Sets | undefined {
+  const options: Sets[] = PLANAR_PARTS.includes(part) ? sets.ornaments : [...sets.fourPiece, ...sets.twoPiece]
+  const value = (set: Sets) => setUnits({ ...equipped, [part]: { set } }, sets)
+  return options.slice().sort((a, b) => value(b) - value(a))[0]
 }

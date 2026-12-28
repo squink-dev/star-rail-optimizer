@@ -185,6 +185,27 @@ describe('farming plan', () => {
     expect(crafted(wearLeveled([demand], levelPlan, [body]))).not.toContain(Parts.Body)
   })
 
+  it('crafts energy ropes to replace those of unwanted sets or below 5★, unless there is a spare one', () => {
+    const meta = { ...acheronMeta, parts: { ...acheronMeta.parts, [Parts.LinkRope]: [Stats.ERR, Stats.BE] } }
+    const rope = (overrides: Partial<Relic>) => finished({ part: Parts.LinkRope, set: ORNAMENT, main: { stat: Stats.ERR, value: 19 }, ...overrides })
+    const crafts = (worn: Relic, spares: Relic[] = []) =>
+      planFarming([makeDemand({ meta, equipped: wearing([worn]) })], spares).crafts.filter(({ part }) => part === Parts.LinkRope)
+    const suggestion = { characterId: Acheron.id, set: ORNAMENT, part: Parts.LinkRope, main: Stats.ERR, hasSetBonus: false }
+
+    expect(crafts(rope({ set: Sets.BrokenKeel }))).toEqual([{ ...suggestion, replaces: 'OFF_SET' }])
+    expect(crafts(rope({ grade: 4 }))).toEqual([{ ...suggestion, replaces: 'LOW_RARITY' }])
+    expect(crafts(rope({}))).toEqual([])
+    expect(crafts(rope({ set: Sets.BrokenKeel }), [rope({ enhance: 0 })])).toEqual([])
+    // With a sphere of the set the rope completes the bonus
+    const sphere = finished({ part: Parts.PlanarSphere, set: ORNAMENT, main: { stat: Stats.Lightning_DMG, value: 39 } })
+    const [completing] = planFarming([makeDemand({ meta, equipped: wearing([rope({ grade: 4 }), sphere]) })]).crafts.filter(({ part }) =>
+      part === Parts.LinkRope
+    )
+    expect(completing.hasSetBonus).toBe(true)
+    // Break Effect drops often enough to farm it
+    expect(crafts(rope({ set: Sets.BrokenKeel, main: { stat: Stats.BE, value: 64 } }))).toEqual([])
+  })
+
   it('counts planned characters unless told not to, and nobody else', () => {
     const steps = (group: DemandGroup, weight: number) => planFarming([makeDemand({ group, weight })]).steps.length
     expect(steps(DemandGroup.PLANNED, 0.5)).toBeGreaterThan(0)

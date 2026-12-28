@@ -128,15 +128,24 @@ function Helps({ helps }: { helps: FarmingHelp[] }) {
 function Craft({ craft }: { craft: CraftSuggestion }) {
   const { t } = useTranslation('salvagerTab', { keyPrefix: 'Farming' })
   const { t: tCommon } = useTranslation('common')
-  const { characterName } = useSalvagerNames()
+  const { characterName, setName } = useSalvagerNames()
   return (
     <div className={classes.row}>
       <img src={Assets.getCharacterAvatarById(craft.characterId)} alt='' className={classes.avatar} />
-      {t(($) => $.Craft.Piece, {
-        character: characterName(craft.characterId),
-        part: tCommon(($) => $.ReadableParts[craft.part]),
-        stat: tCommon(($) => $.ReadableStats[craft.main]),
-      })}
+      <img src={Assets.getSetImage(craft.set, craft.part, true)} alt='' className={classes.setIcon} />
+      <div>
+        <div>
+          {t(($) => $.Craft.Piece, {
+            character: characterName(craft.characterId),
+            part: tCommon(($) => $.ReadableParts[craft.part]),
+            stat: tCommon(($) => $.ReadableStats[craft.main]),
+          })}
+        </div>
+        <div className={classes.hint}>{setName(craft.set)}</div>
+        <div className={classes.hint}>
+          {t(($) => $.Craft.Why[craft.replaces ?? 'MISSING'])} {!craft.hasSetBonus && t(($) => $.Craft.NoBonus) /* The set bonus needs another piece first. */}
+        </div>
+      </div>
     </div>
   )
 }

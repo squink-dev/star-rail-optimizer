@@ -1,6 +1,7 @@
 import type {
   MainStats,
   Parts,
+  Sets,
   SubStats,
 } from 'lib/constants/constants'
 import type { JudgedTier } from 'lib/relics/salvage/characterTiers'
@@ -238,8 +239,13 @@ export type FarmingStep = {
 /** A piece with a rare main stat that is worth crafting instead of farming. */
 export type CraftSuggestion = {
   characterId: CharacterId,
+  set: Sets,
   part: Parts,
   main: MainStats,
+  // What is wrong with the one they have, if they have one
+  replaces?: 'OFF_SET' | 'LOW_RARITY',
+  // Whether a set bonus is active with it
+  hasSetBonus: boolean,
 }
 
 export type FarmingPlan = {
